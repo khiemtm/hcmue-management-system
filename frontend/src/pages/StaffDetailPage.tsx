@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate, useOutletContext } from 'react-router-dom
 import { ArrowLeft, CalendarCheck, Save, Briefcase, Presentation, CreditCard, Trash2, X } from 'lucide-react';
 import type { AdminOutletContext } from '../layouts/AdminLayout';
 import { api } from '../services/api';
+import { appConfirm } from '../components/AppDialog';
 import { formatDateTimeVN, formatDateVN, vnLabel } from '../utils/format';
 import { VN_ETHNICITIES } from '../constants/ethnicities';
 import { toast } from 'sonner';
@@ -162,7 +163,13 @@ export default function StaffDetailPage() {
 
   const handleDeleteStaff = async () => {
     if (!staff || !staffCode || deleting) return;
-    if (!window.confirm(`Xác nhận xóa vĩnh viễn hồ sơ cán bộ "${staff.fullName}" (${staff.studentNo})?`)) return;
+    const ok = await appConfirm({
+      title: 'Xóa vĩnh viễn hồ sơ cán bộ',
+      message: `Xác nhận xóa vĩnh viễn hồ sơ cán bộ "${staff.fullName}" (${staff.studentNo})?`,
+      tone: 'danger',
+      confirmText: 'Xóa vĩnh viễn',
+    });
+    if (!ok) return;
     setDeleting(true);
     try {
       await api.delete(`/students/${encodeURIComponent(staffCode)}`);

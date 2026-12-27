@@ -18,6 +18,7 @@ import { api } from '../services/api';
 import { formatDateVN, formatDateTimeVN, vnLabel } from '../utils/format';
 import { ShiftGroupRoster, exportShiftRoster } from '../components/ShiftGroupRoster';
 import DateInputVN from '../components/DateInputVN';
+import { appConfirm } from '../components/AppDialog';
 import { toast } from 'sonner';
 
 export default function ActivityDetailPage() {
@@ -164,9 +165,12 @@ export default function ActivityDetailPage() {
 
   const handleDeleteActivity = async () => {
     if (deletingActivity) return;
-    const ok = window.confirm(
-      `Xác nhận XÓA VĨNH VIỄN hoạt động "${activity?.name}" kèm lịch ca và danh sách đăng ký?`
-    );
+    const ok = await appConfirm({
+      title: 'Xóa vĩnh viễn hoạt động',
+      message: `Xác nhận XÓA VĨNH VIỄN hoạt động "${activity?.name}" kèm lịch ca và danh sách đăng ký?`,
+      tone: 'danger',
+      confirmText: 'Xóa vĩnh viễn',
+    });
     if (!ok) return;
     setDeletingActivity(true);
     try {
@@ -202,7 +206,13 @@ export default function ActivityDetailPage() {
 
   const handleDeleteShift = async (s: any) => {
     if (deletingShiftId) return;
-    if (!window.confirm(`Xóa Ca ${s.sessionLabel} (${formatDateVN(s.shiftDate)})?`)) return;
+    const ok = await appConfirm({
+      title: 'Xóa ca trực',
+      message: `Xóa Ca ${s.sessionLabel} (${formatDateVN(s.shiftDate)})?`,
+      tone: 'danger',
+      confirmText: 'Xóa ca',
+    });
+    if (!ok) return;
     setDeletingShiftId(s.id);
     try {
       await api.delete(`/activities/shifts/${s.id}`);

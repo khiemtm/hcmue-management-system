@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import type { AdminOutletContext } from '../layouts/AdminLayout';
 import NfcHardwareBar from '../components/NfcHardwareBar';
+import { appConfirm } from '../components/AppDialog';
 import { DELEGATE_ROLE_META, isStaffType, normalizeDelegateRole } from '../utils/conferenceHall';
 import { api } from '../services/api';
 import { formatDateTimeVN, playBeep, vnLabel } from '../utils/format';
@@ -282,7 +283,15 @@ export default function ConferenceScanPage() {
       toast.success(clean ? `Đã gán ghế ${clean}` : 'Đã xóa mã ghế');
     } catch (err: any) {
       const conflict = err?.data?.conflictParticipant;
-      if (conflict && window.confirm(`${err.message}\n\nHoán đổi ghế với ${conflict.fullName}?`)) {
+      if (
+        conflict &&
+        (await appConfirm({
+          title: 'Trùng vị trí ghế',
+          message: `${err.message}\n\nHoán đổi ghế với ${conflict.fullName}?`,
+          tone: 'warning',
+          confirmText: 'Hoán đổi ghế',
+        }))
+      ) {
         await api.patch(`/conferences/${id}/participants/${pid}/seat`, { seatCode: clean, forceSwap: true });
         setResult((prev: any) => (prev ? { ...prev, participant: { ...prev.participant, seatCode: clean } } : prev));
         toast.success(`Đã hoán đổi sang ghế ${clean}`);

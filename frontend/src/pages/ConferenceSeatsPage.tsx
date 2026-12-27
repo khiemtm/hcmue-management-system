@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import type { AdminOutletContext } from '../layouts/AdminLayout';
 import ConferenceHallBuilderModal from '../components/ConferenceHallBuilderModal';
+import { appConfirm } from '../components/AppDialog';
 import {
   compareSeatRows,
   DELEGATE_ROLE_META,
@@ -282,7 +283,15 @@ export default function ConferenceSeatsPage() {
       toast.success(cur ? `Đã gán ghế ${cur}` : 'Đã bỏ gán ghế');
     } catch (e: any) {
       const conflict = e?.data?.conflictParticipant;
-      if (conflict && window.confirm(`${e.message}\n\nBạn có muốn HOÁN ĐỔI ghế với ${conflict.fullName} (${conflict.personCode}) không?`)) {
+      if (
+        conflict &&
+        (await appConfirm({
+          title: 'Trùng vị trí ghế',
+          message: `${e.message}\n\nBạn có muốn HOÁN ĐỔI ghế với ${conflict.fullName} (${conflict.personCode}) không?`,
+          tone: 'warning',
+          confirmText: 'Hoán đổi ghế',
+        }))
+      ) {
         try {
           await api.patch(`/conferences/${id}/participants/${participantId}/seat`, { seatCode: cur, forceSwap: true });
           toast.success(`Đã hoán đổi ghế ${cur} thành công`);
@@ -374,7 +383,13 @@ export default function ConferenceSeatsPage() {
   const clearAllSeats = async () => {
     const assigned = participants.filter((p) => Boolean(p.seatCode));
     if (assigned.length === 0) return;
-    if (!window.confirm(`Xác nhận xóa toàn bộ ${assigned.length} mã ghế đã gán trong Hội nghị này?`)) return;
+    const ok = await appConfirm({
+      title: 'Xóa toàn bộ phân bổ ghế',
+      message: `Xác nhận xóa toàn bộ ${assigned.length} mã ghế đã gán trong Hội nghị này?`,
+      tone: 'danger',
+      confirmText: 'Xóa hết ghế',
+    });
+    if (!ok) return;
     setSavingAll(true);
     try {
       await api.post(`/conferences/${id}/seats/bulk`, {

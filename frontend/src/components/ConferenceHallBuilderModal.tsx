@@ -20,6 +20,7 @@ import {
   SeatMapConfig,
 } from '../utils/conferenceHall';
 import { toast } from 'sonner';
+import { appConfirm } from './AppDialog';
 
 interface ConferenceHallBuilderModalProps {
   initialConfig: SeatMapConfig | null;
@@ -186,7 +187,13 @@ export default function ConferenceHallBuilderModal({
   };
 
   const handleResetAuto = async () => {
-    if (!window.confirm('Xóa cấu hình sơ đồ vật lý để quay về chế độ tự động chia 2 cánh theo ghế đã gán?')) return;
+    const ok = await appConfirm({
+      title: 'Khôi phục sơ đồ mặc định',
+      message: 'Xóa cấu hình sơ đồ vật lý để quay về chế độ tự động chia 2 cánh theo ghế đã gán?',
+      tone: 'warning',
+      confirmText: 'Khôi phục',
+    });
+    if (!ok) return;
     setSaving(true);
     try {
       await onSave(null);

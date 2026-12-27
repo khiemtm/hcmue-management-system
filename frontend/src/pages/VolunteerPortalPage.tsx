@@ -13,6 +13,7 @@ import {
 import PublicLayout from '../layouts/PublicLayout';
 import type { AdminOutletContext } from '../layouts/AdminLayout';
 import { api } from '../services/api';
+import { appConfirm } from '../components/AppDialog';
 import { formatDateVN, formatDateTimeVN, vnLabel } from '../utils/format';
 import { toast } from 'sonner';
 
@@ -360,7 +361,13 @@ export default function VolunteerPortalPage() {
                                         type="button"
                                         disabled={cancelling !== null}
                                         onClick={async () => {
-                                          if (!window.confirm(`Bạn có chắc muốn hủy Ca ${s.sessionLabel} (${formatDateVN(s.shiftDate)})?`)) return;
+                                          const ok = await appConfirm({
+                                            title: 'Hủy đăng ký ca',
+                                            message: `Bạn có chắc muốn hủy Ca ${s.sessionLabel} (${formatDateVN(s.shiftDate)})?`,
+                                            tone: 'danger',
+                                            confirmText: 'Hủy ca',
+                                          });
+                                          if (!ok) return;
                                           setCancelling(s.id);
                                           try {
                                             await api.post('/activities/public/shifts/cancel', {

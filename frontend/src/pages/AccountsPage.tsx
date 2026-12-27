@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, Trash2, KeyRound, ShieldCheck, Ban, CheckCircle2, Search } from 'lucide-react';
 import { api } from '../services/api';
+import { appConfirm, appPrompt } from '../components/AppDialog';
 import { formatDateTimeVN } from '../utils/format';
 import { toast } from 'sonner';
 
@@ -236,12 +237,17 @@ export default function AccountsPage() {
   };
 
   const handleResetPassword = async (a: any) => {
-    const pw = window.prompt(`Nhập mật khẩu mới cho tài khoản "${a.username}" (tối thiểu 8 ký tự):`);
+    const pw = await appPrompt({
+      title: 'Đặt lại mật khẩu tài khoản',
+      message: `Nhập mật khẩu mới cho tài khoản "${a.username}" (tối thiểu 8 ký tự):`,
+      placeholder: 'Nhập mật khẩu mới...',
+      inputType: 'password',
+      minLength: 8,
+      minLengthMessage: 'Mật khẩu mới phải có ít nhất 8 ký tự',
+      confirmText: 'Cập nhật mật khẩu',
+      tone: 'primary',
+    });
     if (pw === null) return;
-    if (pw.trim().length < 8) {
-      toast.error('Mật khẩu mới phải có ít nhất 8 ký tự');
-      return;
-    }
     setBusyId(a.id);
     try {
       await api.patch(`/auth/admins/${a.id}`, { newPassword: pw.trim() });
@@ -254,7 +260,13 @@ export default function AccountsPage() {
   };
 
   const handleDelete = async (a: any) => {
-    if (!window.confirm(`Xác nhận xóa tài khoản "${a.username}"?`)) return;
+    const ok = await appConfirm({
+      title: 'Xóa tài khoản quản trị',
+      message: `Xác nhận xóa tài khoản "${a.username}"?`,
+      tone: 'danger',
+      confirmText: 'Xóa tài khoản',
+    });
+    if (!ok) return;
     setBusyId(a.id);
     try {
       await api.delete(`/auth/admins/${a.id}`);
@@ -615,7 +627,13 @@ export default function AccountsPage() {
                             onClick={async () => {
                               const nextLocked = !s.isLocked;
                               const label = accountTab === 'CAN_BO' ? 'cán bộ' : 'sinh viên';
-                              if (!window.confirm(nextLocked ? `Khóa tài khoản ${label} ${s.username}?` : `Mở khóa tài khoản ${label} ${s.username}?`)) return;
+                              const ok = await appConfirm({
+                                title: nextLocked ? 'Khóa tài khoản' : 'Mở khóa tài khoản',
+                                message: nextLocked ? `Khóa tài khoản ${label} ${s.username}?` : `Mở khóa tài khoản ${label} ${s.username}?`,
+                                tone: nextLocked ? 'danger' : 'primary',
+                                confirmText: nextLocked ? 'Khóa tài khoản' : 'Mở khóa',
+                              });
+                              if (!ok) return;
                               setBusyId(s.id);
                               try {
                                 await api.patch(`/auth/student-accounts/${s.id}/lock`, { isLocked: nextLocked });
@@ -638,7 +656,13 @@ export default function AccountsPage() {
                             disabled={busyId === s.id}
                             onClick={async () => {
                               const defaultHint = accountTab === 'CAN_BO' ? 'tên đăng nhập / Mã CB mặc định' : 'MSSV mặc định';
-                              if (!window.confirm(`Đặt lại mật khẩu tài khoản ${s.username} về ${defaultHint}?`)) return;
+                              const ok = await appConfirm({
+                                title: 'Đặt lại mật khẩu mặc định',
+                                message: `Đặt lại mật khẩu tài khoản ${s.username} về ${defaultHint}?`,
+                                tone: 'warning',
+                                confirmText: 'Đặt lại mật khẩu',
+                              });
+                              if (!ok) return;
                               setBusyId(s.id);
                               try {
                                 await api.post(`/auth/student-accounts/${s.id}/reset-password`);

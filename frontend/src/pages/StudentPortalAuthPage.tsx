@@ -18,6 +18,7 @@ import {
 import { api } from '../services/api';
 import { formatDateVN, vnLabel } from '../utils/format';
 import { toast } from 'sonner';
+import { appConfirm } from '../components/AppDialog';
 import FirstLoginPasswordModal from '../components/FirstLoginPasswordModal';
 
 export default function StudentPortalAuthPage() {
@@ -37,7 +38,14 @@ export default function StudentPortalAuthPage() {
   const volunteerLookupEnabled = useVolunteerLookupEnabled();
 
   const cancelShift = async (registrationId: string) => {
-    if (cancellingShift || !window.confirm('Hủy đăng ký ca này?')) return;
+    if (cancellingShift) return;
+    const ok = await appConfirm({
+      title: 'Hủy đăng ký ca',
+      message: 'Bạn có chắc chắn muốn hủy đăng ký ca tình nguyện này?',
+      tone: 'danger',
+      confirmText: 'Hủy đăng ký',
+    });
+    if (!ok) return;
     setCancellingShift(registrationId);
     try {
       await api.post('/activities/public/shifts/cancel', { registrationId });

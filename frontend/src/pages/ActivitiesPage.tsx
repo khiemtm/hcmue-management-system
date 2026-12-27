@@ -3,6 +3,7 @@ import { Link, useOutletContext } from 'react-router-dom';
 import { Plus, CheckCircle2, Users, Trash2, Eye, Copy } from 'lucide-react';
 import type { AdminOutletContext } from '../layouts/AdminLayout';
 import DateInputVN from '../components/DateInputVN';
+import { appConfirm } from '../components/AppDialog';
 import { api } from '../services/api';
 import { formatDateVN, vnLabel } from '../utils/format';
 import { toast } from 'sonner';
@@ -160,7 +161,13 @@ export default function ActivitiesPage() {
 
   const handleDeleteShift = async (shift: any) => {
     if (deletingShiftId) return;
-    if (!window.confirm(`Xác nhận xóa Ca ${shift.sessionLabel} (${formatDateVN(shift.shiftDate)})?`)) return;
+    const ok = await appConfirm({
+      title: 'Xóa ca trực tình nguyện',
+      message: `Xác nhận xóa Ca ${shift.sessionLabel} (${formatDateVN(shift.shiftDate)})?`,
+      tone: 'danger',
+      confirmText: 'Xóa ca',
+    });
+    if (!ok) return;
     setDeletingShiftId(shift.id);
     try {
       await api.delete(`/activities/shifts/${shift.id}`);
@@ -496,7 +503,13 @@ export default function ActivitiesPage() {
                         type="button"
                         disabled={deletingActivityId === a.id}
                         onClick={async () => {
-                          if (!window.confirm(`Xác nhận xóa vĩnh viễn hoạt động "${a.name}"?`)) return;
+                          const ok = await appConfirm({
+                            title: 'Xóa vĩnh viễn hoạt động',
+                            message: `Xác nhận xóa vĩnh viễn hoạt động "${a.name}"?`,
+                            tone: 'danger',
+                            confirmText: 'Xóa vĩnh viễn',
+                          });
+                          if (!ok) return;
                           setDeletingActivityId(a.id);
                           try {
                             await api.delete(`/activities/${a.id}?force=true`);

@@ -3,6 +3,7 @@ import { useOutletContext } from 'react-router-dom';
 import { Download, Search, Upload, Plus, Trash2 } from 'lucide-react';
 import type { AdminOutletContext } from '../layouts/AdminLayout';
 import DateInputVN from '../components/DateInputVN';
+import { appConfirm } from '../components/AppDialog';
 import { api } from '../services/api';
 import { formatDateVN } from '../utils/format';
 import { toast } from 'sonner';
@@ -133,7 +134,13 @@ export default function VolunteerPage() {
 
   const handleDelete = async (id: string) => {
     if (deletingId) return;
-    if (!window.confirm('Xác nhận xóa bản ghi kết quả tình nguyện này?')) return;
+    const ok = await appConfirm({
+      title: 'Xóa kết quả tình nguyện',
+      message: 'Xác nhận xóa bản ghi kết quả tình nguyện này?',
+      tone: 'danger',
+      confirmText: 'Xóa bản ghi',
+    });
+    if (!ok) return;
     setDeletingId(id);
     try {
       await api.delete(`/volunteer/records/${id}`);

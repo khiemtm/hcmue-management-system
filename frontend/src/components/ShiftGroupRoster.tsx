@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Download, Plus, UserMinus } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '../services/api';
+import { appConfirm } from './AppDialog';
 
 type Group = { id: string; name: string; description: string | null; maxPerShift: number | null; volunteerDays?: number | string | null };
 type Registration = { id: string; groupId: string | null; student: { studentNo: string; fullName: string } };
@@ -168,8 +169,14 @@ export function ShiftGroupRoster({
                   >
                     Sửa
                   </button>
-                  <button type="button" disabled={busy} onClick={() => {
-                    if (window.confirm(`Xóa nhóm "${group.name}"? Thành viên sẽ chuyển về Chưa phân nhóm.`)) {
+                  <button type="button" disabled={busy} onClick={async () => {
+                    const ok = await appConfirm({
+                      title: 'Xóa nhóm trực',
+                      message: `Xóa nhóm "${group.name}"? Thành viên sẽ chuyển về Chưa phân nhóm.`,
+                      tone: 'danger',
+                      confirmText: 'Xóa nhóm',
+                    });
+                    if (ok) {
                       void save(() => api.delete(`${endpoint}/groups/${group.id}`));
                     }
                   }} className="text-rose-600 dark:text-rose-400">Xóa</button>
@@ -196,8 +203,14 @@ export function ShiftGroupRoster({
                         )}
                         <button type="button" disabled={busy} aria-label={`Xóa ${student.fullName} khỏi ca`}
                           className="inline-flex items-center gap-1 px-1 py-1 font-medium text-rose-700 hover:underline disabled:opacity-50 dark:text-rose-400"
-                          onClick={() => {
-                            if (!window.confirm(`Xóa ${student.fullName} (${student.studentNo}) khỏi ca này?`)) return;
+                          onClick={async () => {
+                            const ok = await appConfirm({
+                              title: 'Xóa sinh viên khỏi ca',
+                              message: `Xóa ${student.fullName} (${student.studentNo}) khỏi ca này?`,
+                              tone: 'danger',
+                              confirmText: 'Xóa khỏi ca',
+                            });
+                            if (!ok) return;
                             void save(async () => {
                               await api.delete(`${endpoint}/registrations/${id}`);
                               toast.success('Đã xóa sinh viên khỏi ca');

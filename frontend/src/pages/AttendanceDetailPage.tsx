@@ -22,6 +22,7 @@ import {
   ChevronsRight,
 } from 'lucide-react';
 import NfcHardwareBar from '../components/NfcHardwareBar';
+import { appConfirm } from '../components/AppDialog';
 import type { AdminOutletContext } from '../layouts/AdminLayout';
 import { api } from '../services/api';
 import { getSocket } from '../services/socket';
@@ -285,7 +286,13 @@ export default function AttendanceDetailPage() {
   };
 
   const handleDeleteRecord = async (recordId: string) => {
-    if (!window.confirm('Xác nhận xóa bản ghi điểm danh này?')) return;
+    const ok = await appConfirm({
+      title: 'Xóa lượt điểm danh',
+      message: 'Xác nhận xóa bản ghi điểm danh này?',
+      tone: 'danger',
+      confirmText: 'Xóa bản ghi',
+    });
+    if (!ok) return;
     try {
       await api.delete(`/attendance/records/${recordId}`);
       toast.success('Đã xóa bản ghi');
@@ -297,7 +304,13 @@ export default function AttendanceDetailPage() {
 
   const handleDeleteStudentInSession = async (row: any) => {
     const label = `${row.fullName || ''} (${row.studentNo || ''})`.trim();
-    if (!window.confirm(`Xác nhận xóa toàn bộ lượt điểm danh của sinh viên ${label} khỏi buổi này?`)) return;
+    const ok = await appConfirm({
+      title: 'Xóa lượt điểm danh sinh viên',
+      message: `Xác nhận xóa toàn bộ lượt điểm danh của sinh viên ${label} khỏi buổi này?`,
+      tone: 'danger',
+      confirmText: 'Xóa toàn bộ',
+    });
+    if (!ok) return;
     const studentRecs = records.filter(
       (r: any) => r.studentId === row.studentId || r.student?.studentNo === row.studentNo
     );

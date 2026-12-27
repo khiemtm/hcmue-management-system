@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { api } from '../services/api';
 import DateInputVN from '../components/DateInputVN';
+import { appConfirm } from '../components/AppDialog';
 import { formatDateVN, vnLabel } from '../utils/format';
 import { toast } from 'sonner';
 
@@ -362,7 +363,13 @@ export default function RoomBookingPage() {
 
   const handleDeleteBooking = async (id: string) => {
     if (busyBookingId) return;
-    if (!window.confirm('Xóa lịch đăng ký mượn phòng này?')) return;
+    const ok = await appConfirm({
+      title: 'Xóa lịch mượn phòng',
+      message: 'Xóa lịch đăng ký mượn phòng này?',
+      tone: 'danger',
+      confirmText: 'Xóa lịch',
+    });
+    if (!ok) return;
     setBusyBookingId(id);
     try {
       await api.delete(`/rooms/${id}`);
@@ -394,7 +401,13 @@ export default function RoomBookingPage() {
 
   const handleDeleteCampus = async (c: CampusItem) => {
     if (deletingCampusId) return;
-    if (!window.confirm(`Xóa "${c.name}" và toàn bộ phòng trực thuộc?`)) return;
+    const ok = await appConfirm({
+      title: 'Xóa cơ sở',
+      message: `Xóa "${c.name}" và toàn bộ phòng trực thuộc?`,
+      tone: 'danger',
+      confirmText: 'Xóa cơ sở',
+    });
+    if (!ok) return;
     setDeletingCampusId(c.id);
     try {
       await api.delete(`/rooms/campuses/${c.id}`);
@@ -429,7 +442,13 @@ export default function RoomBookingPage() {
 
   const handleDeleteRoom = async (room: RoomItem) => {
     if (deletingRoomId) return;
-    if (!window.confirm(`Xác nhận xóa phòng "${room.name}"?`)) return;
+    const ok = await appConfirm({
+      title: 'Xóa phòng',
+      message: `Xác nhận xóa phòng "${room.name}"?`,
+      tone: 'danger',
+      confirmText: 'Xóa phòng',
+    });
+    if (!ok) return;
     setDeletingRoomId(room.id);
     try {
       await api.delete(`/rooms/catalog/${room.id}`);

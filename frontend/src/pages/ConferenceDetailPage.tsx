@@ -40,6 +40,7 @@ import {
 import type { AdminOutletContext } from '../layouts/AdminLayout';
 import ConferenceBadgePrintModal from '../components/ConferenceBadgePrintModal';
 import DateInputVN from '../components/DateInputVN';
+import { appConfirm } from '../components/AppDialog';
 import {
   DELEGATE_ROLE_META,
   DelegateRole,
@@ -447,11 +448,15 @@ export default function ConferenceDetailPage() {
 
   const removeConference = async () => {
     if (!conference || deleting) return;
-    const ok = window.confirm(
-      `Xác nhận xóa vĩnh viễn Hội nghị "${conference.name}" (${conference.code})?\n` +
+    const ok = await appConfirm({
+      title: 'Xóa vĩnh viễn Hội nghị',
+      message:
+        `Xác nhận xóa vĩnh viễn Hội nghị "${conference.name}" (${conference.code})?\n` +
         `• Toàn bộ ${participants.length.toLocaleString('vi-VN')} đại biểu và lịch sử điểm danh của Hội nghị này sẽ bị xóa.\n` +
-        `• Hồ sơ cán bộ/sinh viên và thẻ RFID trong hệ thống vẫn được giữ nguyên.`
-    );
+        `• Hồ sơ cán bộ/sinh viên và thẻ RFID trong hệ thống vẫn được giữ nguyên.`,
+      tone: 'danger',
+      confirmText: 'Xóa Hội nghị',
+    });
     if (!ok) return;
     setDeleting(true);
     try {
@@ -541,7 +546,15 @@ export default function ConferenceDetailPage() {
       toast.success(clean ? `Đã gán ghế ${clean}` : 'Đã bỏ gán ghế');
     } catch (e: any) {
       const conflict = e?.data?.conflictParticipant;
-      if (conflict && window.confirm(`${e.message}\n\nBạn có muốn HOÁN ĐỔI ghế với ${conflict.fullName} (${conflict.personCode}) không?`)) {
+      if (
+        conflict &&
+        (await appConfirm({
+          title: 'Trùng vị trí ghế',
+          message: `${e.message}\n\nBạn có muốn HOÁN ĐỔI ghế với ${conflict.fullName} (${conflict.personCode}) không?`,
+          tone: 'warning',
+          confirmText: 'Hoán đổi ghế',
+        }))
+      ) {
         try {
           await api.patch(`/conferences/${id}/participants/${participantId}/seat`, { seatCode: clean, forceSwap: true });
           toast.success(`Đã hoán đổi ghế ${clean} thành công`);
@@ -589,7 +602,15 @@ export default function ConferenceDetailPage() {
       await loadAll(true);
     } catch (e: any) {
       const conflict = e?.data?.conflictParticipant;
-      if (conflict && window.confirm(`${e.message}\n\nHoán đổi ghế với ${conflict.fullName} và lưu thông tin?`)) {
+      if (
+        conflict &&
+        (await appConfirm({
+          title: 'Trùng vị trí ghế',
+          message: `${e.message}\n\nHoán đổi ghế với ${conflict.fullName} và lưu thông tin?`,
+          tone: 'warning',
+          confirmText: 'Hoán đổi & Lưu',
+        }))
+      ) {
         try {
           await api.patch(`/conferences/${id}/participants/${editParticipant.id}`, {
             ...pEditForm,
@@ -613,7 +634,13 @@ export default function ConferenceDetailPage() {
   const removeParticipant = async (p: any) => {
     if (busyParticipantId) return;
     const name = p.fullNameSnapshot || p.student?.fullName || '';
-    if (!window.confirm(`Xóa đại biểu "${name}" khỏi danh sách Hội nghị này?`)) return;
+    const ok = await appConfirm({
+      title: 'Xóa đại biểu khỏi Hội nghị',
+      message: `Xóa đại biểu "${name}" khỏi danh sách Hội nghị này?`,
+      tone: 'danger',
+      confirmText: 'Xóa đại biểu',
+    });
+    if (!ok) return;
     setBusyParticipantId(p.id);
     try {
       await api.delete(`/conferences/${id}/participants/${p.id}`);
@@ -662,7 +689,13 @@ export default function ConferenceDetailPage() {
 
   const handleBulkRemove = async () => {
     if (!selectedRowIds.length || bulkBusy) return;
-    if (!window.confirm(`Xác nhận xóa ${selectedRowIds.length} đại biểu đã chọn khỏi Hội nghị?`)) return;
+    const ok = await appConfirm({
+      title: 'Xóa đại biểu hàng loạt',
+      message: `Xác nhận xóa ${selectedRowIds.length} đại biểu đã chọn khỏi Hội nghị?`,
+      tone: 'danger',
+      confirmText: `Xóa ${selectedRowIds.length} đại biểu`,
+    });
+    if (!ok) return;
     setBulkBusy(true);
     try {
       const res = await api.post(`/conferences/${id}/participants/bulk-remove`, { participantIds: selectedRowIds });
@@ -755,7 +788,14 @@ export default function ConferenceDetailPage() {
   };
 
   const revokeLiveToken = async () => {
-    if (tokenBusy || !window.confirm('Thu hồi liên kết trình chiếu Live hiện tại? Các màn hình đang dùng link cũ sẽ ngừng cập nhật.')) return;
+    if (tokenBusy) return;
+    const ok = await appConfirm({
+      title: 'Thu hồi liên kết trình chiếu Live',
+      message: 'Thu hồi liên kết trình chiếu Live hiện tại? Các màn hình đang dùng link cũ sẽ ngừng cập nhật.',
+      tone: 'danger',
+      confirmText: 'Thu hồi link',
+    });
+    if (!ok) return;
     setTokenBusy(true);
     try {
       await api.delete(`/conferences/${id}/live-token`);
@@ -2273,8 +2313,14 @@ export default function ConferenceDetailPage() {
                       <button
                         type="button"
                         disabled={addingParticipants}
-                        onClick={() => {
-                          if (window.confirm('Thêm toàn bộ Cán bộ / Giảng viên toàn trường vào Hội nghị này?')) {
+                        onClick={async () => {
+                          const ok = await appConfirm({
+                            title: 'Thêm toàn bộ Cán bộ toàn trường',
+                            message: 'Thêm toàn bộ Cán bộ / Giảng viên toàn trường vào Hội nghị này?',
+                            tone: 'primary',
+                            confirmText: 'Thêm toàn bộ',
+                          });
+                          if (ok) {
                             handleAddParticipants({ allStaff: true, delegateRole: addRole });
                           }
                         }}

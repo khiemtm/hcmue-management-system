@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { Toaster } from 'sonner';
+import { AppDialogHost } from './components/AppDialog';
 
 class AppErrorBoundary extends React.Component<
   { children: React.ReactNode },
@@ -123,6 +124,7 @@ export default function App() {
     <AppErrorBoundary>
       <BrowserRouter>
         <Toaster position="top-right" richColors />
+        <AppDialogHost />
         <Routes>
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<LoginPage />} />

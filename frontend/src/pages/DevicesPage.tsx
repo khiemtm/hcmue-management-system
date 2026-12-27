@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Plus, Trash2, Shield, Cpu, Copy, Power } from 'lucide-react';
 import { api } from '../services/api';
+import { appConfirm } from '../components/AppDialog';
 import { formatDateTimeVN, vnLabel } from '../utils/format';
 import { toast } from 'sonner';
 
@@ -82,7 +83,13 @@ export default function DevicesPage() {
 
   const removeDevice = async (dev: any) => {
     if (busyDeviceId) return;
-    if (!window.confirm(`Xác nhận thu hồi và xóa thiết bị "${dev.name}"?`)) return;
+    const ok = await appConfirm({
+      title: 'Thu hồi thiết bị quét',
+      message: `Xác nhận thu hồi và xóa thiết bị "${dev.name}"?`,
+      tone: 'danger',
+      confirmText: 'Thu hồi & Xóa',
+    });
+    if (!ok) return;
     setBusyDeviceId(dev.id);
     try {
       await api.delete(`/devices/${dev.id}`);

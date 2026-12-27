@@ -3,6 +3,7 @@ import { Link, useSearchParams, useOutletContext } from 'react-router-dom';
 import { Search, Download, CreditCard, Eye, ChevronLeft, ChevronRight, Plus, X, Trash2 } from 'lucide-react';
 import type { AdminOutletContext } from '../layouts/AdminLayout';
 import DateInputVN from '../components/DateInputVN';
+import { appConfirm } from '../components/AppDialog';
 import { api } from '../services/api';
 import { VN_ETHNICITIES } from '../constants/ethnicities';
 import { toast } from 'sonner';
@@ -202,7 +203,13 @@ export default function StudentsPage({ defaultPersonType = 'SINH_VIEN' }: { defa
   };
 
   const handleDeletePerson = async (s: any) => {
-    if (!window.confirm(`Xác nhận xóa vĩnh viễn hồ sơ ${isStaff ? 'cán bộ' : 'sinh viên'} "${s.fullName}" (${s.studentNo})?`)) return;
+    const ok = await appConfirm({
+      title: `Xóa vĩnh viễn hồ sơ ${isStaff ? 'cán bộ' : 'sinh viên'}`,
+      message: `Xác nhận xóa vĩnh viễn hồ sơ ${isStaff ? 'cán bộ' : 'sinh viên'} "${s.fullName}" (${s.studentNo})?`,
+      tone: 'danger',
+      confirmText: 'Xóa vĩnh viễn',
+    });
+    if (!ok) return;
     try {
       await api.delete(`/students/${encodeURIComponent(s.studentNo)}`);
       toast.success(`Đã xóa hồ sơ ${s.fullName}`);

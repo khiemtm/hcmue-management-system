@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import type { AdminOutletContext } from '../layouts/AdminLayout';
 import DateInputVN from '../components/DateInputVN';
+import { appConfirm } from '../components/AppDialog';
 import { api } from '../services/api';
 import { getSocket } from '../services/socket';
 import { formatDateVN, vnLabel } from '../utils/format';
@@ -244,11 +245,15 @@ export default function ConferencesPage() {
   const remove = async (item: any) => {
     if (deletingId) return;
     const count = item.totalParticipants ?? item._count?.participants ?? 0;
-    const ok = window.confirm(
-      `Xác nhận xóa vĩnh viễn Hội nghị "${item.name}" (${item.code})?\n` +
+    const ok = await appConfirm({
+      title: 'Xóa vĩnh viễn Hội nghị',
+      message:
+        `Xác nhận xóa vĩnh viễn Hội nghị "${item.name}" (${item.code})?\n` +
         `• Toàn bộ ${count.toLocaleString('vi-VN')} đại biểu và lịch sử điểm danh của Hội nghị này sẽ bị xóa.\n` +
-        `• Hồ sơ cán bộ/sinh viên và thẻ RFID trong hệ thống vẫn được giữ nguyên.`
-    );
+        `• Hồ sơ cán bộ/sinh viên và thẻ RFID trong hệ thống vẫn được giữ nguyên.`,
+      tone: 'danger',
+      confirmText: 'Xóa Hội nghị',
+    });
     if (!ok) return;
     setDeletingId(item.id);
     try {

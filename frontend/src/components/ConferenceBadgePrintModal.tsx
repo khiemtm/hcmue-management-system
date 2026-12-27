@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { Armchair, Printer, QrCode, Users, X } from 'lucide-react';
 import { DELEGATE_ROLE_META, isStaffType, normalizeDelegateRole } from '../utils/conferenceHall';
 import { formatDateVN } from '../utils/format';
+import { appAlert } from './AppDialog';
 
 interface BadgeParticipant {
   id: string;
@@ -165,7 +166,11 @@ export default function ConferenceBadgePrintModal({
 
       const win = window.open('', '_blank', 'width=1024,height=800');
       if (!win) {
-        alert('Trình duyệt đã chặn cửa sổ in. Vui lòng cho phép popup và thử lại.');
+        await appAlert({
+          title: 'Trình duyệt đang chặn cửa sổ in',
+          message: 'Vui lòng cho phép mở cửa sổ mới (popup) cho trang web này rồi bấm In lại.',
+          tone: 'warning',
+        });
         return;
       }
 

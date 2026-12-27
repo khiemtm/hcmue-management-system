@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X, Trash2, Calendar, Users, FolderOpen, Plus, Search } from 'lucide-react';
 import { api } from '../services/api';
+import { appConfirm } from './AppDialog';
 import { formatDateTimeVN } from '../utils/format';
 import { toast } from 'sonner';
 
@@ -95,11 +96,15 @@ export default function AttendanceSessionModal({ open, onClose, canDelete = true
 
   const handleDelete = async (s: SessionItem, e: React.MouseEvent) => {
     e.stopPropagation();
-    const ok = window.confirm(
-      s._count.attendanceRecords > 0
-        ? `Buổi "${s.name}" đã có ${s._count.attendanceRecords} lượt điểm danh. Hệ thống sẽ chuyển sang Lưu trữ thay vì xóa vĩnh viễn. Tiếp tục?`
-        : `Xác nhận xóa buổi điểm danh "${s.name}"?`
-    );
+    const ok = await appConfirm({
+      title: s._count.attendanceRecords > 0 ? 'Lưu trữ buổi điểm danh' : 'Xóa buổi điểm danh',
+      message:
+        s._count.attendanceRecords > 0
+          ? `Buổi "${s.name}" đã có ${s._count.attendanceRecords} lượt điểm danh. Hệ thống sẽ chuyển sang Lưu trữ thay vì xóa vĩnh viễn. Tiếp tục?`
+          : `Xác nhận xóa buổi điểm danh "${s.name}"?`,
+      tone: s._count.attendanceRecords > 0 ? 'warning' : 'danger',
+      confirmText: s._count.attendanceRecords > 0 ? 'Chuyển lưu trữ' : 'Xóa buổi',
+    });
     if (!ok) return;
     try {
       const res = await api.delete<{ message: string }>(`/attendance/sessions/${s.id}`);
