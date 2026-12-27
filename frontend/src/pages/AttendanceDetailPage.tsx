@@ -16,13 +16,14 @@ import {
   Lock,
   Unlock,
   Clock,
+  Pencil,
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
 } from 'lucide-react';
 import NfcHardwareBar from '../components/NfcHardwareBar';
-import { appConfirm } from '../components/AppDialog';
+import { appConfirm, appPrompt } from '../components/AppDialog';
 import type { AdminOutletContext } from '../layouts/AdminLayout';
 import { api } from '../services/api';
 import { getSocket } from '../services/socket';
@@ -285,6 +286,30 @@ export default function AttendanceDetailPage() {
     window.open(`/api/attendance/sessions/${id}/export`, '_blank');
   };
 
+  const handleRenameSession = async () => {
+    if (!session) return;
+    const nextName = await appPrompt({
+      title: 'Đổi tên buổi điểm danh',
+      message: 'Nhập tên mới cho buổi điểm danh này:',
+      defaultValue: session.name || '',
+      placeholder: 'VD: Hội nghị Viên chức năm học 2025 - 2026',
+      minLength: 1,
+      minLengthMessage: 'Tên buổi điểm danh không được để trống',
+      confirmText: 'Lưu tên mới',
+      tone: 'primary',
+    });
+    if (nextName === null) return;
+    const trimmed = nextName.trim();
+    if (!trimmed || trimmed === session.name) return;
+    try {
+      const res = await api.patch(`/attendance/sessions/${id}`, { name: trimmed });
+      setSession((prev: any) => (prev ? { ...prev, name: res?.data?.name || trimmed } : prev));
+      toast.success('Đã đổi tên buổi điểm danh');
+    } catch (err: any) {
+      toast.error(err?.message || 'Không thể đổi tên buổi điểm danh');
+    }
+  };
+
   const handleDeleteRecord = async (recordId: string) => {
     const ok = await appConfirm({
       title: 'Xóa lượt điểm danh',
@@ -478,6 +503,14 @@ export default function AttendanceDetailPage() {
             <h1 className="text-lg font-bold text-slate-900 dark:text-white">{session?.name || 'Đang tải...'}</h1>
             {session && (
               <>
+                <button
+                  type="button"
+                  onClick={handleRenameSession}
+                  title="Đổi tên buổi điểm danh"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-500 hover:text-[#1e3a5f] dark:hover:text-sky-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+                >
+                  <Pencil className="w-3.5 h-3.5" /> Đổi tên
+                </button>
                 <span
                   className={`text-xs px-2.5 py-0.5 rounded-full font-semibold ${
                     isSingleRound

@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { X, Trash2, Calendar, Users, FolderOpen, Plus, Search } from 'lucide-react';
+import { X, Trash2, Calendar, Users, FolderOpen, Plus, Search, Pencil } from 'lucide-react';
 import { api } from '../services/api';
-import { appConfirm } from './AppDialog';
+import { appConfirm, appPrompt } from './AppDialog';
 import { formatDateTimeVN } from '../utils/format';
 import { toast } from 'sonner';
 
@@ -91,6 +91,30 @@ export default function AttendanceSessionModal({ open, onClose, canDelete = true
       toast.error(err?.message || 'Không thể tạo buổi điểm danh');
     } finally {
       setCreating(false);
+    }
+  };
+
+  const handleRename = async (s: SessionItem, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const nextName = await appPrompt({
+      title: 'Đổi tên buổi điểm danh',
+      message: 'Nhập tên mới cho buổi điểm danh:',
+      defaultValue: s.name,
+      placeholder: 'Nhập tên buổi điểm danh...',
+      minLength: 1,
+      minLengthMessage: 'Tên buổi điểm danh không được để trống',
+      confirmText: 'Lưu tên mới',
+      tone: 'primary',
+    });
+    if (nextName === null) return;
+    const trimmed = nextName.trim();
+    if (!trimmed || trimmed === s.name) return;
+    try {
+      await api.patch(`/attendance/sessions/${s.id}`, { name: trimmed });
+      setSessions((prev) => prev.map((x) => (x.id === s.id ? { ...x, name: trimmed } : x)));
+      toast.success('Đã đổi tên buổi điểm danh');
+    } catch (err: any) {
+      toast.error(err?.message || 'Không thể đổi tên buổi điểm danh');
     }
   };
 
@@ -263,6 +287,14 @@ export default function AttendanceSessionModal({ open, onClose, canDelete = true
                       title="Mở buổi điểm danh"
                     >
                       <FolderOpen className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => handleRename(s, e)}
+                      className="p-2 rounded-lg text-slate-400 hover:text-[#1e3a5f] dark:hover:text-sky-400 hover:bg-slate-200/60 dark:hover:bg-slate-700"
+                      title="Đổi tên buổi điểm danh"
+                    >
+                      <Pencil className="w-4 h-4" />
                     </button>
                     {canDelete && (
                       <button
