@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { Download, Search, Upload, Plus, Trash2 } from 'lucide-react';
 import type { AdminOutletContext } from '../layouts/AdminLayout';
+import DateInputVN from '../components/DateInputVN';
 import { api } from '../services/api';
 import { formatDateVN } from '../utils/format';
 import { toast } from 'sonner';
@@ -206,7 +207,12 @@ export default function VolunteerPage() {
           <input required value={activityName} onChange={(e) => setActivityName(e.target.value)} placeholder="Tên hoạt động tham gia" className="md:col-span-2 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100" />
           <input type="number" step="0.5" min="0.5" required value={volunteerDays} onChange={(e) => setVolunteerDays(e.target.value)} placeholder="Số ngày" className="px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100" />
           <div className="flex gap-2">
-            <input type="date" value={activityDate} onChange={(e) => setActivityDate(e.target.value)} className="flex-1 min-w-0 px-2 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100" />
+            <DateInputVN
+              value={activityDate}
+              onChange={setActivityDate}
+              wrapperClassName="flex-1 min-w-0"
+              className="w-full px-2 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+            />
             <button type="submit" disabled={submitting} className="px-4 py-2 rounded-lg bg-[#1e3a5f] hover:bg-[#162d4a] text-white font-medium disabled:opacity-50 shrink-0">
               {submitting ? 'Đang lưu...' : 'Lưu'}
             </button>

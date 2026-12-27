@@ -17,6 +17,7 @@ import type { AdminOutletContext } from '../layouts/AdminLayout';
 import { api } from '../services/api';
 import { formatDateVN, formatDateTimeVN, vnLabel } from '../utils/format';
 import { ShiftGroupRoster, exportShiftRoster } from '../components/ShiftGroupRoster';
+import DateInputVN from '../components/DateInputVN';
 import { toast } from 'sonner';
 
 export default function ActivityDetailPage() {
@@ -349,7 +350,7 @@ export default function ActivityDetailPage() {
             </div>
             <div>
               <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Ngày tổ chức</label>
-              <input type="date" value={activityDate} disabled={!canMutateManage} onChange={(e) => setActivityDate(e.target.value)} className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 disabled:opacity-70 disabled:cursor-not-allowed" />
+              <DateInputVN value={activityDate} disabled={!canMutateManage} onChange={setActivityDate} className="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 disabled:opacity-70 disabled:cursor-not-allowed" />
             </div>
             <div>
               <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Số ngày TN / buổi</label>
@@ -423,7 +424,7 @@ export default function ActivityDetailPage() {
               <form onSubmit={handleAddShift} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-xs p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 items-end">
                 <label className="grid min-w-0 gap-1 font-medium text-slate-600 dark:text-slate-300">
                   Ngày trực
-                  <input type="date" required value={shiftDate} onChange={(e) => setShiftDate(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100" />
+                  <DateInputVN required value={shiftDate} onChange={setShiftDate} className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100" />
                 </label>
                 <label className="grid min-w-0 gap-1 font-medium text-slate-600 dark:text-slate-300">
                   Buổi

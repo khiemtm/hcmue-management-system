@@ -22,6 +22,7 @@ import {
   X,
 } from 'lucide-react';
 import type { AdminOutletContext } from '../layouts/AdminLayout';
+import DateInputVN from '../components/DateInputVN';
 import { api } from '../services/api';
 import { getSocket } from '../services/socket';
 import { formatDateVN, vnLabel } from '../utils/format';
@@ -671,10 +672,9 @@ export default function ConferencesPage() {
               </div>
               <div>
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Ngày tổ chức</label>
-                <input
-                  type="date"
+                <DateInputVN
                   value={form.eventDate}
-                  onChange={(e) => setForm({ ...form, eventDate: e.target.value })}
+                  onChange={(val) => setForm({ ...form, eventDate: val })}
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2.5 text-xs text-slate-900 dark:text-slate-100"
                 />
               </div>
@@ -837,10 +837,9 @@ export default function ConferencesPage() {
               </div>
               <div>
                 <label className="block font-semibold mb-1">Ngày tổ chức mới</label>
-                <input
-                  type="date"
+                <DateInputVN
                   value={cloneForm.eventDate}
-                  onChange={(e) => setCloneForm({ ...cloneForm, eventDate: e.target.value })}
+                  onChange={(val) => setCloneForm({ ...cloneForm, eventDate: val })}
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2.5"
                 />
               </div>

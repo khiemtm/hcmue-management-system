@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, Link, useOutletContext } from 'react-router-dom';
 import { ArrowLeft, CalendarCheck, Award, Save } from 'lucide-react';
 import type { AdminOutletContext } from '../layouts/AdminLayout';
+import DateInputVN from '../components/DateInputVN';
 import { api } from '../services/api';
 import { formatDateTimeVN, formatDateVN, vnLabel, dobToDateInput, dateInputToDob } from '../utils/format';
 import { VN_ETHNICITIES } from '../constants/ethnicities';
@@ -253,13 +254,12 @@ export default function StudentDetailPage() {
                   </div>
                   <div>
                     <label className="block text-slate-500 dark:text-slate-400 mb-1 font-semibold">Ngày sinh</label>
-                    <input
-                      type="date"
+                    <DateInputVN
                       disabled={!canEditStudents}
                       value={dobToDateInput(editForm.dob)}
-                      onChange={(e) => {
+                      onChange={(val) => {
                         setDobTouched(true);
-                        setEditForm({ ...editForm, dob: dateInputToDob(e.target.value) });
+                        setEditForm({ ...editForm, dob: dateInputToDob(val) });
                       }}
                       className={`w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 ${
                         canEditStudents

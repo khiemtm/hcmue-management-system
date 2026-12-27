@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { Plus, CheckCircle2, Users, Trash2, Eye, Copy } from 'lucide-react';
 import type { AdminOutletContext } from '../layouts/AdminLayout';
+import DateInputVN from '../components/DateInputVN';
 import { api } from '../services/api';
 import { formatDateVN, vnLabel } from '../utils/format';
 import { toast } from 'sonner';
@@ -272,25 +273,23 @@ export default function ActivitiesPage() {
             </div>
             <div>
               <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Ngày bắt đầu *</label>
-              <input
-                type="date"
+              <DateInputVN
                 required
                 value={startDate}
-                onChange={(e) => {
-                  setStartDate(e.target.value);
-                  if (!endDate) setEndDate(e.target.value);
+                onChange={(val) => {
+                  setStartDate(val);
+                  if (!endDate) setEndDate(val);
                 }}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100"
               />
             </div>
             <div>
               <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Ngày kết thúc *</label>
-              <input
-                type="date"
+              <DateInputVN
                 required
                 value={endDate}
                 min={startDate}
-                onChange={(e) => setEndDate(e.target.value)}
+                onChange={setEndDate}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100"
               />
             </div>
@@ -539,12 +538,11 @@ export default function ActivitiesPage() {
           </div>
           {canMutateManage && (
             <form onSubmit={handleAddShift} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-              <input
-                type="date"
+              <DateInputVN
                 required
                 value={newShiftDate}
-                onChange={(e) => setNewShiftDate(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-xs"
+                onChange={setNewShiftDate}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-xs"
               />
               <select
                 value={newShiftSession}

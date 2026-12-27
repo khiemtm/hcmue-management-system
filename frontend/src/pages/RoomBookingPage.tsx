@@ -13,6 +13,7 @@ import {
   MapPin,
 } from 'lucide-react';
 import { api } from '../services/api';
+import DateInputVN from '../components/DateInputVN';
 import { formatDateVN, vnLabel } from '../utils/format';
 import { toast } from 'sonner';
 
@@ -512,7 +513,7 @@ export default function RoomBookingPage() {
           <form onSubmit={handleBook} className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div>
               <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Ngày sử dụng *</label>
-              <input type="date" required value={bookingDate} onChange={(e) => setBookingDate(e.target.value)} className={INPUT_CLS} />
+              <DateInputVN required value={bookingDate} onChange={setBookingDate} className={INPUT_CLS} />
             </div>
 
             <div>
@@ -634,11 +635,11 @@ export default function RoomBookingPage() {
           <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 text-xs print:hidden">
             <div>
               <label className="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Từ ngày</label>
-              <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className={INPUT_CLS} />
+              <DateInputVN value={fromDate} onChange={setFromDate} className={INPUT_CLS} />
             </div>
             <div>
               <label className="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Đến ngày</label>
-              <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className={INPUT_CLS} />
+              <DateInputVN value={toDate} onChange={setToDate} className={INPUT_CLS} />
             </div>
             <div>
               <label className="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Cơ sở</label>

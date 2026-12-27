@@ -39,6 +39,7 @@ import {
 } from 'lucide-react';
 import type { AdminOutletContext } from '../layouts/AdminLayout';
 import ConferenceBadgePrintModal from '../components/ConferenceBadgePrintModal';
+import DateInputVN from '../components/DateInputVN';
 import {
   DELEGATE_ROLE_META,
   DelegateRole,
@@ -2521,10 +2522,9 @@ export default function ConferenceDetailPage() {
               </div>
               <div>
                 <label className="block font-semibold mb-1">Ngày tổ chức</label>
-                <input
-                  type="date"
+                <DateInputVN
                   value={editForm.eventDate}
-                  onChange={(e) => setEditForm({ ...editForm, eventDate: e.target.value })}
+                  onChange={(val) => setEditForm({ ...editForm, eventDate: val })}
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2.5"
                 />
               </div>

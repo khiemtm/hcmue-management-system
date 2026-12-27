@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams, useOutletContext } from 'react-router-dom';
 import { Search, Download, CreditCard, Eye, ChevronLeft, ChevronRight, Plus, X, Trash2 } from 'lucide-react';
 import type { AdminOutletContext } from '../layouts/AdminLayout';
+import DateInputVN from '../components/DateInputVN';
 import { api } from '../services/api';
 import { VN_ETHNICITIES } from '../constants/ethnicities';
 import { toast } from 'sonner';
@@ -305,7 +306,7 @@ export default function StudentsPage({ defaultPersonType = 'SINH_VIEN' }: { defa
           {!isStaff && (
             <div>
               <label className="block font-medium text-slate-700 dark:text-slate-300 mb-1">Ngày sinh</label>
-              <input type="date" value={newDob} onChange={(e) => setNewDob(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100" />
+              <DateInputVN value={newDob} onChange={setNewDob} className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100" />
             </div>
           )}
           <div>
