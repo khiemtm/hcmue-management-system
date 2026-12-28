@@ -12,10 +12,12 @@ import {
 } from 'lucide-react';
 import { api } from '../services/api';
 import {
+  buildHallBPreset,
   DELEGATE_ROLE_META,
   describeSeatLocation,
   expandRowSlots,
   getDefaultSeatMapForLocation,
+  isHallBLocation,
   isStaffType,
   isValidSeatMapConfig,
   normalizeDelegateRole,
@@ -81,8 +83,15 @@ export default function ConferenceSeatLookupPage() {
   };
 
   const hallConfig: SeatMapConfig | null = useMemo(() => {
-    if (isValidSeatMapConfig(conference?.seatMapConfig)) {
-      return conference.seatMapConfig as SeatMapConfig;
+    const raw = conference?.seatMapConfig;
+    const isSavedHallB =
+      isValidSeatMapConfig(raw) &&
+      raw.sections.some((s) => s.id === 'hall-b-ground' || s.id === 'hall-b-balcony');
+    if (isSavedHallB || isHallBLocation(conference?.location)) {
+      return buildHallBPreset(conference?.settings?.stageLabel || 'SÂN KHẤU — HỘI TRƯỜNG B');
+    }
+    if (isValidSeatMapConfig(raw)) {
+      return raw as SeatMapConfig;
     }
     return getDefaultSeatMapForLocation(conference?.location, conference?.settings?.stageLabel);
   }, [conference?.seatMapConfig, conference?.location, conference?.settings?.stageLabel]);
@@ -141,9 +150,9 @@ export default function ConferenceSeatLookupPage() {
         </div>
       </header>
 
-      {/* Main Lookup Card */}
-      <main className="max-w-xl mx-auto px-4 space-y-4">
-        <form onSubmit={handleSearch} className="rounded-2xl bg-white shadow-xl border border-slate-200 p-4 space-y-3">
+      {/* Main Lookup Container */}
+      <main className="max-w-5xl mx-auto px-4 space-y-4">
+        <form onSubmit={handleSearch} className="max-w-xl mx-auto rounded-2xl bg-white shadow-xl border border-slate-200 p-4 space-y-3">
           <label className="block text-xs font-bold text-slate-700">
             Tra cứu vị trí chỗ ngồi của đại biểu (nhập MSSV, Mã CB hoặc Họ và tên)
           </label>
@@ -263,57 +272,133 @@ export default function ConferenceSeatLookupPage() {
                   </div>
                 </div>
 
-                {/* Mini Hall Locator Map when hallConfig is set */}
+                {/* Crisp Full-Width Hall Locator Map with Readable Seat Codes */}
                 {hallConfig && activeSeatCode && (
-                  <div className="rounded-xl bg-slate-950 text-white p-3.5 space-y-2.5 overflow-x-auto">
-                    <div className="text-center text-[10px] font-bold uppercase tracking-[0.2em] py-1.5 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-200">
-                      {hallConfig.stageLabel || 'SÂN KHẤU / ĐOÀN CHỦ TỌA'}
+                  <div className="rounded-xl bg-[#0b1529] border border-slate-800 text-white p-4 space-y-3 overflow-x-auto">
+                    <div className="mx-auto max-w-2xl text-center text-xs font-bold uppercase tracking-[0.22em] py-2 rounded-lg bg-[#13294b] border border-sky-400/40 text-sky-200">
+                      {hallConfig.stageLabel || 'SÂN KHẤU — HỘI TRƯỜNG B'}
                     </div>
-                    <div className="space-y-1.5 min-w-max mx-auto">
-                      {hallConfig.sections.map((sec) => (
-                        <div key={sec.id} className="space-y-1">
-                          {hallConfig.sections.length > 1 && (
-                            <div className="text-[9px] text-center uppercase tracking-wider text-slate-400 pt-1">
-                              {sec.name}
-                            </div>
-                          )}
-                          {sec.rows.map((r) => {
-                            const blocks = expandRowSlots(r);
-                            return (
-                              <div key={r.row} className="flex items-center justify-center gap-1.5">
-                                <span className="w-5 font-mono text-[9px] text-sky-300 text-right">{r.row}</span>
-                                <div className="flex items-center gap-2.5">
-                                  {blocks.map((slots, bi) => (
-                                    <div key={bi} className="flex gap-1">
-                                      {slots.map((slot) => {
-                                        if (slot.disabled) return <span key={slot.seatCode} className="w-3.5 h-3.5" />;
-                                        const isMe = normalizeSeatCode(slot.seatCode) === activeSeatCode;
-                                        return (
-                                          <span
-                                            key={slot.seatCode}
-                                            title={slot.seatCode}
-                                            className={`w-3.5 h-3.5 rounded-sm transition ${
-                                              isMe
-                                                ? 'bg-emerald-400 ring-2 ring-amber-300 scale-125 shadow-[0_0_12px_rgba(52,211,153,0.95)] animate-pulse'
-                                                : r.zone === 'VIP'
-                                                ? 'bg-amber-500/35'
-                                                : 'bg-slate-700/80'
-                                            }`}
-                                          />
-                                        );
-                                      })}
-                                    </div>
-                                  ))}
-                                </div>
-                                <span className="w-5 font-mono text-[9px] text-sky-300">{r.row}</span>
+                    <div className="min-w-[820px] space-y-1.5">
+                      {hallConfig.sections.map((sec, secIdx) => {
+                        const maxPerBlock = sec.rows.reduce<number[]>((acc, r) => {
+                          r.blocks.forEach((cnt, bi) => {
+                            acc[bi] = Math.max(acc[bi] || 1, cnt);
+                          });
+                          return acc;
+                        }, []);
+                        const showSecTitle = hallConfig.sections.length > 1 && sec.id !== 'hall-b-ground';
+                        const hasWingHeaders = Array.isArray(sec.wingLabels) && sec.wingLabels.length > 0;
+                        return (
+                          <div key={sec.id} className="space-y-1">
+                            {showSecTitle && (
+                              <div className={`text-center text-xs font-bold uppercase tracking-[0.22em] text-sky-300 ${secIdx > 0 ? 'pt-3 mt-2 border-t border-slate-800' : ''}`}>
+                                {sec.id === 'hall-b-balcony' ? 'KHU D' : sec.name}
                               </div>
-                            );
-                          })}
-                        </div>
-                      ))}
+                            )}
+                            {hasWingHeaders && (
+                              <div className="flex items-center gap-2 pb-1">
+                                <div className="w-6 shrink-0" />
+                                {maxPerBlock.map((colCount, bi) => (
+                                  <React.Fragment key={bi}>
+                                    {bi > 0 && <div className="w-3 shrink-0" />}
+                                    <div
+                                      style={{ flexGrow: colCount, flexBasis: 0 }}
+                                      className="text-center text-[10px] font-bold uppercase tracking-[0.16em] py-1 rounded bg-slate-800/80 text-sky-300"
+                                    >
+                                      {sec.wingLabels?.[bi] || `Khu ${bi + 1}`}
+                                    </div>
+                                  </React.Fragment>
+                                ))}
+                                <div className="w-6 shrink-0" />
+                              </div>
+                            )}
+                            {sec.rows.map((r) => {
+                              const blocks = expandRowSlots(r);
+                              return (
+                                <React.Fragment key={`${sec.id}-${r.row}`}>
+                                  <div className="flex items-center gap-2">
+                                    <span className="w-6 h-6 rounded bg-slate-800/90 border border-slate-700 font-mono text-[10px] font-bold text-sky-300 flex items-center justify-center shrink-0">
+                                      {r.row}
+                                    </span>
+                                    {blocks.map((slots, bi) => (
+                                      <React.Fragment key={bi}>
+                                        {bi > 0 && (
+                                          <div className="w-3 shrink-0 self-stretch flex justify-center">
+                                            <div className="h-full w-px border-l border-dashed border-slate-700/80" />
+                                          </div>
+                                        )}
+                                        <div
+                                          className="grid gap-1"
+                                          style={{
+                                            flexGrow: maxPerBlock[bi] || slots.length,
+                                            flexBasis: 0,
+                                            gridTemplateColumns: `repeat(${Math.max(1, maxPerBlock[bi] || slots.length)}, minmax(0, 1fr))`,
+                                          }}
+                                        >
+                                          {slots.map((slot) => {
+                                            if (slot.areaLabel) {
+                                              const spanStyle =
+                                                slot.colSpan && slot.colSpan > 1
+                                                  ? { gridColumn: `span ${slot.colSpan} / span ${slot.colSpan}` }
+                                                  : undefined;
+                                              if (slot.watermark) {
+                                                return (
+                                                  <div
+                                                    key={slot.seatCode}
+                                                    style={spanStyle}
+                                                    className="h-6 flex items-center justify-center text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400"
+                                                  >
+                                                    {slot.areaLabel}
+                                                  </div>
+                                                );
+                                              }
+                                              return (
+                                                <div
+                                                  key={slot.seatCode}
+                                                  style={spanStyle}
+                                                  className="h-6 rounded border border-dashed border-sky-500/40 bg-slate-800/80 flex items-center justify-center text-[9px] font-bold tracking-[0.14em] text-sky-200"
+                                                >
+                                                  {slot.areaLabel}
+                                                </div>
+                                              );
+                                            }
+                                            if (slot.disabled) return <span key={slot.seatCode} className="h-6" />;
+                                            const isMe = normalizeSeatCode(slot.seatCode) === activeSeatCode;
+                                            return (
+                                              <span
+                                                key={slot.seatCode}
+                                                title={slot.seatCode}
+                                                className={`h-6 rounded font-mono flex items-center justify-center transition ${
+                                                  isMe
+                                                    ? 'bg-emerald-500 text-white text-[10px] font-extrabold ring-2 ring-amber-300 scale-110 z-10 shadow-lg'
+                                                    : 'bg-slate-800/80 border border-slate-700/80 text-slate-300 text-[8.5px] font-medium'
+                                                }`}
+                                              >
+                                                {slot.seatCode}
+                                              </span>
+                                            );
+                                          })}
+                                        </div>
+                                      </React.Fragment>
+                                    ))}
+                                    <span className="w-6 h-6 rounded bg-slate-800/90 border border-slate-700 font-mono text-[10px] font-bold text-sky-300 flex items-center justify-center shrink-0">
+                                      {r.row}
+                                    </span>
+                                  </div>
+                                  {r.aisleAfter && (
+                                    <div className="my-1 py-0.5 rounded border border-dashed border-slate-700 bg-slate-900/70 text-center text-[9px] font-semibold uppercase tracking-[0.22em] text-slate-400">
+                                      {r.aisleAfter}
+                                    </div>
+                                  )}
+                                </React.Fragment>
+                              );
+                            })}
+                          </div>
+                        );
+                      })}
                     </div>
-                    <div className="text-center text-[10px] text-emerald-300 font-semibold pt-1">
-                      ● Ô sáng nhấp nháy là vị trí ghế {activeSeatCode} của bạn
+                    <div className="text-center text-xs text-emerald-300 font-semibold pt-1">
+                      ● Ô màu xanh viền vàng là vị trí ghế <span className="font-mono font-bold text-amber-300">{selected.seatCode}</span> của bạn
                     </div>
                   </div>
                 )}
