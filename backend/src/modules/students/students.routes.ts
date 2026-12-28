@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import fs from 'fs';
 import path from 'path';
+import multer from 'multer';
 import { Prisma, RfidUpdateType } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../utils/prisma';
@@ -27,6 +28,52 @@ import { recordAuditLog } from '../../services/audit.service';
 const router = Router();
 
 const PHOTO_DIR = process.env.STUDENT_PHOTO_DIR || '/opt/hcmue-management/student-photos';
+const uploadIdPhoto = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
+
+function detectPhotoExt(buf: Buffer): '.jpg' | '.png' | '.webp' | null {
+  if (buf.length < 12) return null;
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return '.jpg';
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return '.png';
+  if (buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP') return '.webp';
+  return null;
+}
+
+router.post('/photo/:studentNo', requireAdmin, requirePermission('canManageAttendance'), uploadIdPhoto.single('photo'), async (req, res) => {
+  if (!req.file?.buffer) {
+    res.status(400).json({ success: false, message: 'Vui lòng chọn tệp ảnh thẻ (JPG, PNG, WEBP, tối đa 5MB)' });
+    return;
+  }
+  const ext = detectPhotoExt(req.file.buffer);
+  if (!ext) {
+    res.status(400).json({ success: false, message: 'Định dạng ảnh không hợp lệ (chỉ hỗ trợ JPG, PNG, WEBP)' });
+    return;
+  }
+  const normalized = normalizeStudentNo(String(req.params.studentNo));
+  const student = await prisma.student.findUnique({
+    where: { studentNoNormalized: normalized },
+    select: { id: true, studentNo: true, studentNoNormalized: true, cardNumber: true, personType: true },
+  });
+  if (!student) {
+    res.status(404).json({ success: false, message: 'Không tìm thấy hồ sơ' });
+    return;
+  }
+  const cleanCard = (student.cardNumber || '').replace(/[^0-9]/g, '');
+  const baseName = cleanCard || student.studentNoNormalized;
+  fs.mkdirSync(PHOTO_DIR, { recursive: true });
+  for (const oldExt of ['.png', '.jpg', '.jpeg', '.webp']) {
+    const oldPath = path.join(PHOTO_DIR, `${baseName}${oldExt}`);
+    if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+  }
+  fs.writeFileSync(path.join(PHOTO_DIR, `${baseName}${ext}`), req.file.buffer);
+  await recordAuditLog({
+    adminId: req.admin!.id,
+    action: 'STUDENT_PHOTO_UPLOAD',
+    targetType: isStaffPersonType(student.personType) ? 'STAFF' : 'STUDENT',
+    targetId: student.id,
+    newValue: { studentNo: student.studentNo, fileName: `${baseName}${ext}` },
+  });
+  res.json({ success: true, message: 'Đã cập nhật ảnh thẻ thành công' });
+});
 
 router.get('/photo/:studentNo', async (req, res) => {
   const normalized = normalizeStudentNo(String(req.params.studentNo));
@@ -65,7 +112,7 @@ router.get('/photo/:studentNo', async (req, res) => {
   }
   if (/^[A-Z0-9_-]+$/.test(student.studentNoNormalized)) candidates.push(student.studentNoNormalized);
   for (const base of candidates) {
-    for (const ext of ['.png', '.jpg', '.jpeg']) {
+    for (const ext of ['.png', '.jpg', '.jpeg', '.webp']) {
       const fp = path.join(PHOTO_DIR, `${base}${ext}`);
       if (fs.existsSync(fp)) {
         res.setHeader('Cache-Control', 'private, no-store');

@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useParams, Link, useNavigate, useOutletContext } from 'react-router-dom';
-import { ArrowLeft, CalendarCheck, Save, Briefcase, Presentation, CreditCard, Trash2, X } from 'lucide-react';
+import { ArrowLeft, CalendarCheck, Save, Briefcase, Presentation, CreditCard, Trash2, Upload, X } from 'lucide-react';
 import type { AdminOutletContext } from '../layouts/AdminLayout';
 import { api } from '../services/api';
 import { appConfirm } from '../components/AppDialog';
@@ -57,6 +57,10 @@ export default function StaffDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [photoOk, setPhotoOk] = useState(true);
+  const [photoVersion, setPhotoVersion] = useState(0);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
   const [rfidModal, setRfidModal] = useState<{ rfid: string; original: string | null } | null>(null);
   const [savingRfid, setSavingRfid] = useState(false);
 
@@ -118,6 +122,7 @@ export default function StaffDetailPage() {
   useEffect(() => {
     const activeRef = { current: true };
     setStaff(null);
+    setPhotoOk(true);
     loadAll(activeRef);
     return () => {
       activeRef.current = false;
@@ -206,13 +211,47 @@ export default function StaffDetailPage() {
         </Link>
         <div className="flex items-center gap-2">
           {canEdit && (
-            <button
-              type="button"
-              onClick={() => setRfidModal({ rfid: staff.rfid || '', original: staff.rfid || null })}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold"
-            >
-              <CreditCard className="w-3.5 h-3.5" /> Cập nhật RFID
-            </button>
+            <>
+              <input
+                ref={photoInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!file || !staffCode) return;
+                  setUploadingPhoto(true);
+                  try {
+                    const fd = new FormData();
+                    fd.append('photo', file);
+                    await api.post(`/students/photo/${encodeURIComponent(staffCode)}`, fd);
+                    setPhotoOk(true);
+                    setPhotoVersion((v) => v + 1);
+                    toast.success('Đã cập nhật ảnh thẻ cán bộ');
+                  } catch (err: any) {
+                    toast.error(err?.message || 'Không thể tải ảnh thẻ lên');
+                  } finally {
+                    setUploadingPhoto(false);
+                  }
+                }}
+              />
+              <button
+                type="button"
+                disabled={uploadingPhoto}
+                onClick={() => photoInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold disabled:opacity-50"
+              >
+                <Upload className="w-3.5 h-3.5" /> {uploadingPhoto ? 'Đang tải ảnh...' : 'Upload ảnh thẻ'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setRfidModal({ rfid: staff.rfid || '', original: staff.rfid || null })}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold"
+              >
+                <CreditCard className="w-3.5 h-3.5" /> Cập nhật RFID
+              </button>
+            </>
           )}
           {isSuperAdmin && (
             <button
@@ -229,9 +268,18 @@ export default function StaffDetailPage() {
 
       <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-[#1e3a5f]/10 dark:bg-sky-500/15 flex items-center justify-center text-[#1e3a5f] dark:text-sky-400 shrink-0">
-            <Briefcase className="w-6 h-6" />
-          </div>
+          {photoOk ? (
+            <img
+              src={`/api/students/photo/${encodeURIComponent(staff.studentNo)}?v=${photoVersion}`}
+              alt={staff.fullName}
+              onError={() => setPhotoOk(false)}
+              className="w-16 h-20 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0 bg-slate-100 dark:bg-slate-800"
+            />
+          ) : (
+            <div className="w-16 h-20 rounded-xl bg-[#1e3a5f]/10 dark:bg-sky-500/15 flex items-center justify-center text-[#1e3a5f] dark:text-sky-400 shrink-0">
+              <Briefcase className="w-6 h-6" />
+            </div>
+          )}
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">{staff.fullName}</h1>
