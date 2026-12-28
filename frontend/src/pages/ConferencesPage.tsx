@@ -734,7 +734,7 @@ export default function ConferencesPage() {
                 </select>
                 {isHallBLocation(form.location) ? (
                   <p className="mt-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-                    ✓ Tự động áp dụng sơ đồ chuẩn Hội trường B (824 ghế: Khu A, B, C + Khu D Lầu).
+                    ✓ Tự động áp dụng sơ đồ chuẩn Hội trường B (822 ghế: Khu A, B, C + Khu D).
                   </p>
                 ) : (
                   <p className="mt-1 text-[11px] text-slate-500">

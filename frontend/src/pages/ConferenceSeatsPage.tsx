@@ -392,7 +392,7 @@ export default function ConferenceSeatsPage() {
       });
       toast.success(
         isHallBLocation(nextLocation)
-          ? 'Đã chọn Hội trường B — áp dụng ngay sơ đồ chuẩn 824 ghế'
+          ? 'Đã chọn Hội trường B — áp dụng ngay sơ đồ chuẩn 822 ghế'
           : `Đã chuyển địa điểm sang ${nextLocation}`
       );
       await load(true);

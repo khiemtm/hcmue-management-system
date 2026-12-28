@@ -358,7 +358,7 @@ export function buildHallBPreset(stageLabel = 'SÂN KHẤU — HỘI TRƯỜNG B
     ],
   });
 
-  // Hàng 23: Khu A (226..221 + 4 trống), Khu B (B156, B155), Khu C (4 trống + 221..226)
+  // Hàng 23: Khu A (226..221 + 4 trống), Khu B (trống — thực tế không có B155/B156), Khu C (4 trống + 221..226)
   groundRows.push({
     row: '23',
     label: 'Hàng 23',
@@ -366,7 +366,7 @@ export function buildHallBPreset(stageLabel = 'SÂN KHẤU — HỘI TRƯỜNG B
     blocks: [10, 7, 10],
     customBlocks: [
       [...rangeDesc('A', 226, 221), null, null, null, null],
-      [null, null, null, null, 'B156', 'B155', null],
+      [null, null, null, null, null, null, null],
       [null, null, null, null, ...rangeAsc('C', 221, 226)],
     ],
   });
@@ -440,7 +440,7 @@ export function buildHallBPreset(stageLabel = 'SÂN KHẤU — HỘI TRƯỜNG B
 
   return {
     version: 1,
-    presetName: 'Hội trường B — HCMUE (824 ghế)',
+    presetName: 'Hội trường B — HCMUE (822 ghế)',
     stageLabel,
     sections: [
       {
@@ -562,7 +562,7 @@ export function buildHallPreset(
 }
 
 export const HCMUE_HALL_OPTIONS = [
-  { value: 'Hội trường B', label: 'Hội trường B (Sơ đồ chuẩn 824 ghế)', hasDefaultMap: true },
+  { value: 'Hội trường B', label: 'Hội trường B (Sơ đồ chuẩn 822 ghế)', hasDefaultMap: true },
   { value: 'Hội trường A', label: 'Hội trường A', hasDefaultMap: false },
   { value: 'Hội trường Thư viện', label: 'Hội trường Thư viện', hasDefaultMap: false },
 ] as const;
