@@ -25,6 +25,7 @@ import {
 import type { AdminOutletContext } from '../layouts/AdminLayout';
 import { appConfirm } from '../components/AppDialog';
 import {
+  buildHallBPreset,
   compareSeatRows,
   DELEGATE_ROLE_META,
   expandRowSlots,
@@ -166,7 +167,14 @@ export default function ConferenceSeatsPage() {
   }, [search, typeFilter, filterMode]);
 
   const hallConfig: SeatMapConfig | null = useMemo(() => {
-    if (isValidSeatMapConfig(conference?.seatMapConfig)) return conference.seatMapConfig as SeatMapConfig;
+    const raw = conference?.seatMapConfig;
+    const isSavedHallB =
+      isValidSeatMapConfig(raw) &&
+      raw.sections.some((s) => s.id === 'hall-b-ground' || s.id === 'hall-b-balcony');
+    if (isSavedHallB || isHallBLocation(conference?.location)) {
+      return buildHallBPreset(conference?.settings?.stageLabel || 'SÂN KHẤU — HỘI TRƯỜNG B');
+    }
+    if (isValidSeatMapConfig(raw)) return raw as SeatMapConfig;
     return getDefaultSeatMapForLocation(conference?.location, conference?.settings?.stageLabel);
   }, [conference?.seatMapConfig, conference?.location, conference?.settings?.stageLabel]);
 
@@ -971,10 +979,23 @@ export default function ConferenceSeatsPage() {
                                 >
                                   {slots.map((slot) => {
                                     if (slot.areaLabel) {
+                                      const spanStyle = slot.colSpan && slot.colSpan > 1 ? { gridColumn: `span ${slot.colSpan} / span ${slot.colSpan}` } : undefined;
+                                      if (slot.watermark) {
+                                        return (
+                                          <div
+                                            key={slot.seatCode}
+                                            style={spanStyle}
+                                            className="h-11 flex items-center justify-center text-xs font-bold uppercase tracking-[0.2em] text-slate-400 dark:text-slate-500 select-none"
+                                          >
+                                            {slot.areaLabel}
+                                          </div>
+                                        );
+                                      }
                                       return (
                                         <div
                                           key={slot.seatCode}
-                                          className="h-11 rounded-lg border border-dashed border-amber-300 dark:border-amber-700/70 bg-amber-50/70 dark:bg-amber-950/30 flex items-center justify-center text-[8px] font-bold tracking-wider text-amber-800 dark:text-amber-300 px-0.5 text-center overflow-hidden"
+                                          style={spanStyle}
+                                          className="h-11 rounded-lg border border-dashed border-slate-400 dark:border-sky-500/40 bg-slate-100 dark:bg-slate-800/80 flex items-center justify-center text-[10px] font-bold tracking-[0.16em] text-slate-700 dark:text-sky-200 px-1 text-center overflow-hidden"
                                         >
                                           {slot.areaLabel}
                                         </div>

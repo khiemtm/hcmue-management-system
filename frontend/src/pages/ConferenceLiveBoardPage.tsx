@@ -32,12 +32,13 @@ import {
 import { api } from '../services/api';
 import { getSocket } from '../services/socket';
 import {
+  buildHallBPreset,
   compareSeatRows,
-  DELEGATE_ROLE_META,
   expandRowSlots,
   getDefaultSeatMapForLocation,
   getInitials,
   getShortDisplayName,
+  isHallBLocation,
   isStaffType,
   isValidSeatMapConfig,
   normalizeDelegateRole,
@@ -625,8 +626,15 @@ export default function ConferenceLiveBoardPage() {
   }, [board?.seats]);
 
   const hallConfig: SeatMapConfig | null = useMemo(() => {
-    if (isValidSeatMapConfig(board?.conference?.seatMapConfig)) {
-      return board!.conference.seatMapConfig as SeatMapConfig;
+    const raw = board?.conference?.seatMapConfig;
+    const isSavedHallB =
+      isValidSeatMapConfig(raw) &&
+      raw.sections.some((s) => s.id === 'hall-b-ground' || s.id === 'hall-b-balcony');
+    if (isSavedHallB || isHallBLocation(board?.conference?.location)) {
+      return buildHallBPreset(board?.conference?.settings?.stageLabel || 'SÂN KHẤU — HỘI TRƯỜNG B');
+    }
+    if (isValidSeatMapConfig(raw)) {
+      return raw as SeatMapConfig;
     }
     return getDefaultSeatMapForLocation(board?.conference?.location, board?.conference?.settings?.stageLabel);
   }, [board?.conference?.seatMapConfig, board?.conference?.location, board?.conference?.settings?.stageLabel]);
@@ -749,14 +757,14 @@ export default function ConferenceLiveBoardPage() {
   const seatHeightClass = compactSeats ? 'h-full min-h-0' : 'h-[42px]';
   const minSeatWidth = compactSeats ? '0px' : '64px';
 
-  const renderSeatButton = (cell: SeatCell, isVipZone = false) => {
+  const renderSeatButton = (cell: SeatCell, _isVipZone = false) => {
     const seatKey = normalizeSeatCode(cell.seatCode);
     const litInfo = localLitSeats[seatKey];
     const checked = Boolean(cell.checkedInAt || litInfo);
     const isPreviewing = previewLitSeat === seatKey;
     const isImpacting = impactSeatCode === seatKey;
     const isRecentGlow = Boolean(recentGlowSeats[seatKey] && Date.now() - recentGlowSeats[seatKey] < 35000);
-    const isVip = normalizeDelegateRole(cell.delegateRole) === 'VIP' || isVipZone;
+    const isVip = normalizeDelegateRole(cell.delegateRole) === 'VIP';
     const isSearchHit = matchedSearchSeats.has(seatKey);
     const displayShortName = getShortDisplayName(litInfo?.fullName || cell.fullName);
 
@@ -1466,39 +1474,44 @@ export default function ConferenceLiveBoardPage() {
                               ? 'Khu D'
                               : section.name;
 
+                          const showSectionTitle = hallConfig.sections.length > 1 && section.id !== 'hall-b-ground';
+                          const hasWingHeaders = Array.isArray(section.wingLabels) && section.wingLabels.length > 0;
+
                           const sectionContent = (
                             <>
-                              {hallConfig.sections.length > 1 && (
+                              {showSectionTitle && (
                                 <div
-                                  className={`shrink-0 text-center font-bold uppercase tracking-[0.18em] ${
-                                    dark ? 'text-sky-400' : 'text-[#1e3a5f]'
-                                  } ${compactSeats ? `text-[8.5px] leading-tight ${secIdx > 0 ? 'mt-1' : ''}` : 'text-xs pb-1'}`}
+                                  className={`shrink-0 text-center font-bold uppercase tracking-[0.22em] ${
+                                    dark ? 'text-sky-300' : 'text-[#1e3a5f]'
+                                  } ${compactSeats ? `text-[9px] leading-tight py-0.5 ${secIdx > 0 ? 'mt-1.5 border-t border-slate-800/80 pt-1' : ''}` : 'text-xs pb-1'}`}
                                 >
                                   {cleanSectionTitle}
                                 </div>
                               )}
-                              {/* Wing Headers (Proportional 10:7:10) */}
-                              <div className={`shrink-0 flex items-center ${compactSeats ? 'gap-1.5 mb-[1px]' : 'gap-3 mb-1.5'}`}>
-                                <div className={compactSeats ? 'w-5 shrink-0' : 'w-8 shrink-0'} />
-                                {maxPerBlock.map((colCount, bi) => (
-                                  <React.Fragment key={bi}>
-                                    {bi > 0 && (
-                                      <div className={`${compactSeats ? 'w-2.5' : 'w-10'} shrink-0 text-center text-[8px] font-bold uppercase text-amber-500/70`}>
-                                        {compactSeats ? '' : section.aisleLabels?.[bi - 1] || 'Lối đi'}
+                              {/* Wing Headers (Proportional 10:7:10, omitted for Khu D to match Excel) */}
+                              {hasWingHeaders && (
+                                <div className={`shrink-0 flex items-center ${compactSeats ? 'gap-1.5 mb-[1px]' : 'gap-3 mb-1.5'}`}>
+                                  <div className={compactSeats ? 'w-5 shrink-0' : 'w-8 shrink-0'} />
+                                  {maxPerBlock.map((colCount, bi) => (
+                                    <React.Fragment key={bi}>
+                                      {bi > 0 && (
+                                        <div className={`${compactSeats ? 'w-2.5' : 'w-10'} shrink-0 text-center text-[8px] font-bold uppercase text-amber-500/70`}>
+                                          {compactSeats ? '' : section.aisleLabels?.[bi - 1] || 'Lối đi'}
+                                        </div>
+                                      )}
+                                      <div
+                                        style={{ flexGrow: colCount, flexBasis: 0 }}
+                                        className={`text-center font-bold uppercase tracking-[0.16em] rounded ${
+                                          compactSeats ? 'text-[8.5px] py-0.5' : 'text-[10px] py-1 rounded-lg'
+                                        } ${dark ? 'bg-slate-800/70 text-sky-300/90' : 'bg-slate-100 text-slate-700'}`}
+                                      >
+                                        {section.wingLabels?.[bi] || `Khu ${bi + 1}`}
                                       </div>
-                                    )}
-                                    <div
-                                      style={{ flexGrow: colCount, flexBasis: 0 }}
-                                      className={`text-center font-bold uppercase tracking-[0.14em] rounded ${
-                                        compactSeats ? 'text-[8px] py-0' : 'text-[10px] py-1 rounded-lg'
-                                      } ${dark ? 'bg-slate-800/70 text-sky-300/90' : 'bg-slate-100 text-slate-600'}`}
-                                    >
-                                      {section.wingLabels?.[bi] || `Khu ${bi + 1}`}
-                                    </div>
-                                  </React.Fragment>
-                                ))}
-                                <div className={compactSeats ? 'w-5 shrink-0' : 'w-8 shrink-0'} />
-                              </div>
+                                    </React.Fragment>
+                                  ))}
+                                  <div className={compactSeats ? 'w-5 shrink-0' : 'w-8 shrink-0'} />
+                                </div>
+                              )}
 
                               {section.rows.map((rowCfg) => {
                                 const blocks = expandRowSlots(rowCfg);
@@ -1537,17 +1550,31 @@ export default function ConferenceLiveBoardPage() {
                                           >
                                             {slots.map((slot) => {
                                               if (slot.areaLabel) {
-                                                const displayLabel = compactSeats && slot.areaLabel === 'LIVESTREAM' ? 'LIVE' : slot.areaLabel;
+                                                const spanStyle = slot.colSpan && slot.colSpan > 1 ? { gridColumn: `span ${slot.colSpan} / span ${slot.colSpan}` } : undefined;
+                                                if (slot.watermark) {
+                                                  return (
+                                                    <div
+                                                      key={slot.seatCode}
+                                                      style={spanStyle}
+                                                      className={`w-full ${seatHeightClass} flex items-center justify-center font-bold uppercase tracking-[0.2em] select-none ${
+                                                        compactSeats ? 'text-[9px]' : 'text-xs'
+                                                      } ${dark ? 'text-slate-400/80' : 'text-slate-500'}`}
+                                                    >
+                                                      {slot.areaLabel}
+                                                    </div>
+                                                  );
+                                                }
                                                 return (
                                                   <div
                                                     key={slot.seatCode}
-                                                    className={`w-full ${seatHeightClass} ${compactSeats ? 'rounded-[3px] text-[6.5px] px-0' : 'rounded-lg text-[9px] px-1'} border border-dashed flex items-center justify-center font-bold tracking-wider text-center overflow-hidden ${
+                                                    style={spanStyle}
+                                                    className={`w-full ${seatHeightClass} ${compactSeats ? 'rounded-[3px] text-[8px] px-1' : 'rounded-lg text-[10px] px-2'} border border-dashed flex items-center justify-center font-bold tracking-[0.16em] text-center overflow-hidden ${
                                                       dark
-                                                        ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'
-                                                        : 'border-amber-300 bg-amber-50 text-amber-800'
+                                                        ? 'border-sky-500/40 bg-slate-800/80 text-sky-200'
+                                                        : 'border-slate-400 bg-slate-100 text-slate-700'
                                                     }`}
                                                   >
-                                                    {displayLabel}
+                                                    {slot.areaLabel}
                                                   </div>
                                                 );
                                               }

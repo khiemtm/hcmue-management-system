@@ -50,6 +50,10 @@ export interface SeatSlot {
   zone?: string;
   disabled?: boolean;
   areaLabel?: string;
+  /** Optional CSS grid column span for merged technical/watermark cells (e.g. LIVESTREAM = 3) */
+  colSpan?: number;
+  /** Render as subtle borderless area watermark text instead of a bordered box */
+  watermark?: boolean;
 }
 
 export const DELEGATE_ROLE_META: Record<
@@ -185,6 +189,23 @@ export function expandRowSlots(rowCfg: HallSeatRowConfig): SeatSlot[][] {
             blockIndex,
             zone: rowCfg.zone,
             disabled: true,
+          };
+        }
+        if (entry.startsWith('SPAN:') || entry.startsWith('WATERMARK:')) {
+          const isWatermark = entry.startsWith('WATERMARK:');
+          const parts = entry.split(':');
+          const spanNum = Math.max(1, Number(parts[1]) || 1);
+          const text = parts.slice(2).join(':').trim();
+          return {
+            seatCode: `__SPAN_${rowCfg.row}_${blockIndex}_${slotIdx}`,
+            row: rowCfg.row.toUpperCase(),
+            num: slotIdx + 1,
+            blockIndex,
+            zone: rowCfg.zone,
+            disabled: true,
+            areaLabel: text,
+            colSpan: spanNum,
+            watermark: isWatermark,
           };
         }
         if (entry.startsWith('LABEL:')) {
@@ -324,7 +345,7 @@ export function buildHallBPreset(stageLabel = 'SÂN KHẤU — HỘI TRƯỜNG B
     });
   }
 
-  // Hàng 22: Khu A (220..211), Khu B (154, 153, LIVESTREAM, 149, 148), Khu C (211..220)
+  // Hàng 22: Khu A (220..211), Khu B (154, 153, LIVESTREAM [span 3], 149, 148), Khu C (211..220)
   groundRows.push({
     row: '22',
     label: 'Hàng 22',
@@ -332,7 +353,7 @@ export function buildHallBPreset(stageLabel = 'SÂN KHẤU — HỘI TRƯỜNG B
     blocks: [10, 7, 10],
     customBlocks: [
       rangeDesc('A', 220, 211),
-      ['B154', 'B153', null, 'LABEL:LIVESTREAM', null, 'B149', 'B148'],
+      ['B154', 'B153', 'SPAN:3:LIVESTREAM', 'B149', 'B148'],
       rangeAsc('C', 211, 220),
     ],
   });
@@ -350,16 +371,16 @@ export function buildHallBPreset(stageLabel = 'SÂN KHẤU — HỘI TRƯỜNG B
     ],
   });
 
-  // Hàng 24: Khu A (232..227), Khu B (nhãn KHU B), Khu C (227..232)
+  // Hàng 24: Khu A (232..227 + watermark KHU A), Khu B (watermark KHU B), Khu C (watermark KHU C + 227..232)
   groundRows.push({
     row: '24',
     label: 'Hàng 24',
     zone: 'STUDENT',
     blocks: [10, 7, 10],
     customBlocks: [
-      [...rangeDesc('A', 232, 227), null, 'LABEL:KHU A', null, null],
-      [null, null, null, 'LABEL:KHU B', null, null, null],
-      [null, null, 'LABEL:KHU C', null, ...rangeAsc('C', 227, 232)],
+      [...rangeDesc('A', 232, 227), 'WATERMARK:4:KHU A'],
+      ['WATERMARK:7:KHU B'],
+      ['WATERMARK:4:KHU C', ...rangeAsc('C', 227, 232)],
     ],
   });
 
@@ -376,18 +397,18 @@ export function buildHallBPreset(stageLabel = 'SÂN KHẤU — HỘI TRƯỜNG B
     ],
   });
 
-  // Khu D - Lầu (195 ghế)
+  // Khu D - Lầu (195 ghế, hàng 1..9 giống sơ đồ Excel)
   const balconyRows: HallSeatRowConfig[] = [
     {
-      row: 'L1',
-      label: 'Lầu - Hàng 1',
+      row: '1',
+      label: 'Khu D - Hàng 1',
       zone: 'STUDENT',
       blocks: [10, 7, 10],
       customBlocks: [rangeAsc('D', 1, 10), rangeAsc('D', 11, 17), rangeAsc('D', 18, 27)],
     },
     {
-      row: 'L2',
-      label: 'Lầu - Hàng 2',
+      row: '2',
+      label: 'Khu D - Hàng 2',
       zone: 'STUDENT',
       blocks: [10, 7, 10],
       customBlocks: [Array(10).fill(null), rangeAsc('D', 28, 34), Array(10).fill(null)],
@@ -405,8 +426,8 @@ export function buildHallBPreset(stageLabel = 'SÂN KHẤU — HỘI TRƯỜNG B
   ];
   for (const [rNum, leftStart, midStart, rightStart] of balconySpec) {
     balconyRows.push({
-      row: `L${rNum}`,
-      label: `Lầu - Hàng ${rNum}`,
+      row: String(rNum),
+      label: `Khu D - Hàng ${rNum}`,
       zone: 'STUDENT',
       blocks: [10, 7, 10],
       customBlocks: [
@@ -431,8 +452,8 @@ export function buildHallBPreset(stageLabel = 'SÂN KHẤU — HỘI TRƯỜNG B
       },
       {
         id: 'hall-b-balcony',
-        name: 'Khu D',
-        wingLabels: ['CÁNH TRÁI', 'KHU GIỮA', 'CÁNH PHẢI'],
+        name: 'KHU D',
+        wingLabels: [],
         aisleLabels: ['Lối đi', 'Lối đi'],
         rows: balconyRows,
       },
