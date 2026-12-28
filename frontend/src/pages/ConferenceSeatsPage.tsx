@@ -11,8 +11,8 @@ import {
   ChevronRight,
   Crown,
   Grid2x2,
-  LayoutGrid,
   List,
+  MapPin,
   Printer,
   Radio,
   Save,
@@ -23,14 +23,15 @@ import {
   X,
 } from 'lucide-react';
 import type { AdminOutletContext } from '../layouts/AdminLayout';
-import ConferenceHallBuilderModal from '../components/ConferenceHallBuilderModal';
 import { appConfirm } from '../components/AppDialog';
 import {
   compareSeatRows,
   DELEGATE_ROLE_META,
   expandRowSlots,
   getDefaultSeatMapForLocation,
+  HCMUE_HALL_OPTIONS,
   indexToRowLetter,
+  isHallBLocation,
   isStaffType,
   isValidSeatMapConfig,
   listPhysicalSeatCodes,
@@ -67,8 +68,8 @@ export default function ConferenceSeatsPage() {
   const [savingId, setSavingId] = useState<string | null>(null);
   const [savingAll, setSavingAll] = useState(false);
 
-  // Hall Layout Builder Modal
-  const [builderOpen, setBuilderOpen] = useState(false);
+  // Changing hall location
+  const [changingHall, setChangingHall] = useState(false);
 
   // Quick Swap / Move Mode (1-click Seat A -> Seat B)
   const [quickSwapMode, setQuickSwapMode] = useState(false);
@@ -372,14 +373,25 @@ export default function ConferenceSeatsPage() {
     }
   };
 
-  const saveHallConfig = async (cfg: SeatMapConfig | null) => {
+  const handleHallChange = async (nextLocation: string) => {
+    if (changingHall) return;
+    setChangingHall(true);
     try {
-      await api.put(`/conferences/${id}/seat-map`, { seatMapConfig: cfg });
-      toast.success(cfg ? 'Đã lưu cấu hình sơ đồ hội trường' : 'Đã chuyển về chế độ sơ đồ tự động 2 cánh');
+      const nextMap = getDefaultSeatMapForLocation(nextLocation);
+      await api.patch(`/conferences/${id}`, {
+        location: nextLocation,
+        seatMapConfig: nextMap,
+      });
+      toast.success(
+        isHallBLocation(nextLocation)
+          ? 'Đã chọn Hội trường B — áp dụng ngay sơ đồ chuẩn 824 ghế'
+          : `Đã chuyển địa điểm sang ${nextLocation}`
+      );
       await load(true);
     } catch (e: any) {
-      toast.error(e.message || 'Không thể lưu sơ đồ hội trường');
-      throw e;
+      toast.error(e.message || 'Không thể đổi hội trường tổ chức');
+    } finally {
+      setChangingHall(false);
     }
   };
 
@@ -675,8 +687,8 @@ export default function ConferenceSeatsPage() {
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             {hallConfig
-              ? `Đang dùng sơ đồ hội trường vật lý (${hallConfig.presetName || 'Tùy chỉnh'} · ${physicalSeatCount.toLocaleString('vi-VN')} ghế). Bấm vào ghế trống để xếp người hoặc bật "Đổi chỗ nhanh".`
-              : 'Đang dùng chế độ tự động chia 2 cánh cân đối. Bấm "Thiết kế sơ đồ hội trường" để tùy chỉnh 2 cánh / 3 khối / 2 tầng hoặc nhập JSON sơ đồ chính thức.'}
+              ? `Hội trường B — Sơ đồ chuẩn ${physicalSeatCount.toLocaleString('vi-VN')} ghế (Khu A, B, C + Khu D Lầu). Bấm vào ghế trống để xếp đại biểu hoặc bật "Đổi chỗ nhanh".`
+              : `Địa điểm hiện tại: ${conference?.location || 'Chưa chọn'}. Sơ đồ chuẩn cho hội trường này sẽ được bổ sung sau (hiện đang hiển thị tự động theo ghế đã gán).`}
           </p>
         </div>
 
@@ -693,13 +705,26 @@ export default function ConferenceSeatsPage() {
           )}
           {isManager && (
             <>
-              <button
-                type="button"
-                onClick={() => setBuilderOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#1e3a5f] text-[#1e3a5f] dark:border-sky-400 dark:text-sky-400 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 px-3.5 py-2 text-xs font-semibold"
-              >
-                <LayoutGrid className="h-3.5 w-3.5" /> Thiết kế sơ đồ hội trường
-              </button>
+              <div className="inline-flex items-center gap-1.5 rounded-xl border border-[#1e3a5f]/40 dark:border-sky-500/40 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs">
+                <MapPin className="h-3.5 w-3.5 text-[#1e3a5f] dark:text-sky-400 shrink-0" />
+                <select
+                  aria-label="Chọn hội trường tổ chức"
+                  disabled={changingHall}
+                  value={
+                    HCMUE_HALL_OPTIONS.some((h) => h.value === conference?.location)
+                      ? conference.location
+                      : 'Hội trường B'
+                  }
+                  onChange={(e) => void handleHallChange(e.target.value)}
+                  className="bg-transparent font-semibold text-[#1e3a5f] dark:text-sky-300 outline-none cursor-pointer disabled:opacity-50"
+                >
+                  {HCMUE_HALL_OPTIONS.map((h) => (
+                    <option key={h.value} value={h.value} className="text-slate-900 dark:text-slate-100 bg-white dark:bg-slate-900">
+                      {h.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <button
                 type="button"
                 onClick={() => {
@@ -1516,15 +1541,6 @@ export default function ConferenceSeatsPage() {
             </div>
           </div>
         </div>
-      )}
-
-      {/* Hall Layout Builder Modal */}
-      {builderOpen && (
-        <ConferenceHallBuilderModal
-          initialConfig={hallConfig}
-          onSave={saveHallConfig}
-          onClose={() => setBuilderOpen(false)}
-        />
       )}
     </div>
   );
