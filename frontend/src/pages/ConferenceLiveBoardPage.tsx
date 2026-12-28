@@ -19,14 +19,12 @@ import {
   Moon,
   QrCode,
   Radio,
-  RefreshCw,
   Repeat,
   Search,
   Sun,
   Users,
   Volume2,
   VolumeX,
-  Wifi,
   WifiOff,
   ZoomIn,
   ZoomOut,
@@ -204,7 +202,8 @@ export default function ConferenceLiveBoardPage() {
   const welcomeCardRef = useRef<HTMLDivElement | null>(null);
   const animQueueRef = useRef<QueuedAnimation[]>([]);
   const animRunningRef = useRef(false);
-  const recentAnimatedRef = useRef<Map<string, number>>(new Map());
+  const activeAnimDelegateIdRef = useRef<string | null>(null);
+  const seenLiveCheckInsRef = useRef<Set<string>>(new Set());
   const rafRef = useRef<number | null>(null);
   const timersRef = useRef<number[]>([]);
   const refreshTimerRef = useRef<number | null>(null);
@@ -402,9 +401,10 @@ export default function ConferenceLiveBoardPage() {
           setSectionFilter('ALL');
         }
 
-        // BEAT 1: Welcome overlay (single 5-second display)
+        // BEAT 1: Welcome overlay (strictly 5 seconds, once per check-in)
+        activeAnimDelegateIdRef.current = delegate.id || delegate.personCode || delegate.fullName;
         setWelcomeOverlay({ delegate, phase: 'SHOW' });
-        await sleep(fast ? 2500 : 5000);
+        await sleep(5000);
         if (!mountedRef.current) break;
 
         const wRect = welcomeCardRef.current?.getBoundingClientRect();
@@ -412,7 +412,7 @@ export default function ConferenceLiveBoardPage() {
         const startY = wRect ? wRect.top + wRect.height * 0.45 : window.innerHeight * 0.45;
 
         setWelcomeOverlay({ delegate, phase: 'EXIT' });
-        await sleep(220);
+        await sleep(270);
         if (!mountedRef.current) break;
         setWelcomeOverlay(null);
 
@@ -421,13 +421,13 @@ export default function ConferenceLiveBoardPage() {
           const seatEl = seatRefs.current.get(seatKey);
           if (seatEl) {
             seatEl.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
-            await sleep(180);
+            await sleep(140);
             if (!mountedRef.current) break;
             await flyNameIntoSeat(delegate, startX, startY, seatEl, fast);
             if (!mountedRef.current) break;
           }
 
-          // BEAT 3: Impact! Only real check-ins persist in localLitSeats
+          // BEAT 3: Light up target seat
           if (!isDemo) {
             setLocalLitSeats((prev) => ({
               ...prev,
@@ -446,29 +446,36 @@ export default function ConferenceLiveBoardPage() {
           }
 
           setImpactSeatCode(seatKey);
-          await sleep(fast ? 350 : 700);
+          await sleep(fast ? 300 : 600);
           if (mountedRef.current) setImpactSeatCode((cur) => (cur === seatKey ? null : cur));
         }
 
-        await sleep(fast ? 150 : 300);
+        await sleep(120);
         if (mountedRef.current) setSpotlightPulse(false);
+        activeAnimDelegateIdRef.current = null;
       }
     } finally {
+      activeAnimDelegateIdRef.current = null;
       animRunningRef.current = false;
     }
   }, [flyNameIntoSeat]);
 
   const enqueueCheckInAnimation = useCallback(
     (delegate: LiveDelegate, opts?: { isDemo?: boolean }) => {
-      const dedupeKey = `${delegate.id || delegate.personCode || delegate.fullName}:${opts?.isDemo ? 'demo' : 'live'}`;
-      const now = Date.now();
-      const prevAt = recentAnimatedRef.current.get(dedupeKey) || 0;
-      if (now - prevAt < 7000) return;
-      recentAnimatedRef.current.set(dedupeKey, now);
-      // Keep map bounded
-      if (recentAnimatedRef.current.size > 200) {
-        for (const [k, ts] of recentAnimatedRef.current.entries()) {
-          if (now - ts > 15000) recentAnimatedRef.current.delete(k);
+      const delegateId = delegate.id || delegate.personCode || delegate.fullName;
+      if (
+        activeAnimDelegateIdRef.current === delegateId ||
+        animQueueRef.current.some((q) => (q.delegate.id || q.delegate.personCode || q.delegate.fullName) === delegateId)
+      ) {
+        return;
+      }
+      if (!opts?.isDemo) {
+        const liveKey = `${delegateId}:${delegate.checkedInAt || ''}`;
+        if (seenLiveCheckInsRef.current.has(liveKey)) return;
+        seenLiveCheckInsRef.current.add(liveKey);
+        if (seenLiveCheckInsRef.current.size > 500) {
+          const first = seenLiveCheckInsRef.current.values().next().value;
+          if (first) seenLiveCheckInsRef.current.delete(first);
         }
       }
       animQueueRef.current.push({ delegate, isDemo: Boolean(opts?.isDemo) });
@@ -574,6 +581,7 @@ export default function ConferenceLiveBoardPage() {
     const pollIv = window.setInterval(() => void loadBoard(true), 12000);
 
     return () => {
+      animQueueRef.current = [];
       if (!isTokenMode && id) activeSocket.emit('leave:conference', id);
       activeSocket.off('connect', joinRoom);
       activeSocket.off('disconnect', onDisconnect);
@@ -696,7 +704,7 @@ export default function ConferenceLiveBoardPage() {
   const dark = stageDark;
   const pageBg = dark ? 'bg-[#060d1f] text-slate-100' : 'bg-slate-50 text-slate-900';
   const cardBg = dark
-    ? 'bg-slate-900/80 border-slate-800/90 backdrop-blur-md'
+    ? 'bg-slate-900/90 border-slate-800'
     : 'bg-white border-slate-200 shadow-xs';
   const mutedText = dark ? 'text-slate-400' : 'text-slate-500';
 
@@ -738,7 +746,7 @@ export default function ConferenceLiveBoardPage() {
   const studentPct = stats.studentTotal > 0 ? Math.round((stats.studentCheckedIn / stats.studentTotal) * 100) : 0;
   const isOpen = conference.status === 'OPEN';
   const hasSearch = seatSearch.trim().length > 0;
-  const seatHeightClass = compactSeats ? 'h-full min-h-[15px]' : 'h-[44px]';
+  const seatHeightClass = compactSeats ? 'h-full min-h-0' : 'h-[42px]';
   const minSeatWidth = compactSeats ? '0px' : '64px';
 
   const renderSeatButton = (cell: SeatCell, isVipZone = false) => {
@@ -802,10 +810,10 @@ export default function ConferenceLiveBoardPage() {
         {!compactSeats && (
           <div
             className={`text-[9.5px] font-medium truncate max-w-full leading-tight mt-0.5 ${
-              isImpacting || isPreviewing || (checked && isVip)
+              checked && isVip && !isImpacting && !isPreviewing
                 ? 'text-slate-950 font-bold'
-                : checked
-                ? 'text-emerald-50'
+                : isImpacting || isPreviewing || checked
+                ? 'text-white'
                 : dark
                 ? 'text-slate-400'
                 : 'text-slate-500'
@@ -820,19 +828,19 @@ export default function ConferenceLiveBoardPage() {
 
   return (
     <div className={`min-h-screen lg:h-screen lg:overflow-hidden flex flex-col relative ${pageBg} transition-colors duration-200`}>
-      {/* Top Broadcast Header */}
+      {/* Compact Single-Row Broadcast Header */}
       <header
-        className={`shrink-0 border-b px-4 lg:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 ${
-          dark ? 'bg-[#0a142d]/95 border-slate-800' : 'bg-white border-slate-200'
+        className={`shrink-0 border-b px-3 lg:px-5 py-1.5 flex items-center justify-between gap-2.5 ${
+          dark ? 'bg-[#0a142d] border-slate-800' : 'bg-white border-slate-200'
         }`}
       >
-        <div className="flex items-center gap-3 min-w-0 flex-1">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
           {!isTokenMode && (
             <Link
               to={`/admin/conferences/${id}`}
-              className={`p-2 rounded-xl border transition shrink-0 ${
+              className={`p-1.5 rounded-lg border transition shrink-0 ${
                 dark
-                  ? 'border-slate-700 bg-slate-800/80 text-slate-300 hover:text-white hover:bg-slate-700'
+                  ? 'border-slate-700 bg-slate-800 text-slate-300 hover:text-white'
                   : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
               }`}
               title="Quay lại chi tiết Hội nghị"
@@ -843,165 +851,149 @@ export default function ConferenceLiveBoardPage() {
           <img
             src="/logo_hcmue.png"
             alt="Trường ĐH Sư phạm TP.HCM"
-            className="w-10 h-10 sm:w-11 sm:h-11 object-contain rounded-lg bg-white/95 p-1 shrink-0 border border-slate-200/60"
+            className="w-8 h-8 object-contain rounded-lg bg-white p-0.5 shrink-0 border border-slate-200/80"
           />
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 min-w-0">
+              <h1 className="text-sm sm:text-base lg:text-lg font-extrabold tracking-tight truncate">
+                {conference.name}
+              </h1>
               <span
-                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide ${
+                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold tracking-wide shrink-0 ${
                   isOpen
-                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-                    : 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
+                    ? dark
+                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                      : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                    : dark
+                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                    : 'bg-amber-100 text-amber-800 border border-amber-300'
                 }`}
               >
-                <span className={`w-2 h-2 rounded-full ${isOpen ? 'bg-emerald-400 animate-ping' : 'bg-amber-400'}`} />
+                <span className={`w-1.5 h-1.5 rounded-full ${isOpen ? 'bg-emerald-500' : 'bg-amber-500'}`} />
                 {isOpen ? 'TRỰC TIẾP' : vnLabel(conference.status).toUpperCase()}
               </span>
-              <span
-                className={`font-mono text-[11px] font-bold px-2 py-0.5 rounded ${
-                  dark ? 'bg-sky-500/15 text-sky-300' : 'bg-slate-100 text-slate-700'
-                }`}
-              >
-                {conference.code}
-              </span>
-              <span className={`hidden sm:inline-flex items-center gap-1 text-[11px] ${mutedText}`}>
-                {socketOnline ? (
-                  <>
-                    <Wifi className="w-3.5 h-3.5 text-emerald-400" /> Đã kết nối
-                  </>
-                ) : (
-                  <>
-                    <WifiOff className="w-3.5 h-3.5 text-amber-400" /> Đang đồng bộ
-                  </>
-                )}
-              </span>
-            </div>
-            <h1 className="text-base sm:text-xl lg:text-2xl font-extrabold tracking-tight truncate mt-0.5">
-              {conference.name}
-            </h1>
-            <div className={`text-[11px] sm:text-xs flex flex-wrap items-center gap-x-3 gap-y-0.5 ${mutedText}`}>
-              {conference.location && (
-                <span className="inline-flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5" /> {conference.location}
+              {!socketOnline && (
+                <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-semibold text-amber-500 shrink-0">
+                  <WifiOff className="w-3 h-3" /> Đang đồng bộ
                 </span>
               )}
-              {conference.eventDate && <span>Ngày: {formatDateVN(conference.eventDate)}</span>}
+            </div>
+            <div className={`text-[11px] flex flex-wrap items-center gap-x-2.5 gap-y-0 ${mutedText}`}>
+              <span className="font-mono font-semibold">{conference.code}</span>
+              {conference.location && (
+                <span className="inline-flex items-center gap-1">
+                  <MapPin className="w-3 h-3" /> {conference.location}
+                </span>
+              )}
+              {conference.eventDate && <span>{formatDateVN(conference.eventDate)}</span>}
               {conference.startTime && (
                 <span>
                   {conference.startTime}
                   {conference.endTime ? ` – ${conference.endTime}` : ''}
                 </span>
               )}
-              <span>Trường Đại học Sư phạm TP.HCM</span>
+              <span className="hidden md:inline">Trường Đại học Sư phạm TP.HCM</span>
             </div>
           </div>
         </div>
 
-        {/* Right: Digital Clock + Broadcast Controls */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        {/* Right: Digital Clock + Essential Controls */}
+        <div className="flex items-center gap-2 shrink-0">
           <div
-            className={`hidden md:flex flex-col items-end px-3.5 py-1.5 rounded-xl border ${
-              dark ? 'bg-slate-900/90 border-slate-800' : 'bg-slate-50 border-slate-200'
+            className={`hidden md:flex items-baseline gap-2 px-3 py-1 rounded-lg border ${
+              dark ? 'bg-slate-900 border-slate-800' : 'bg-slate-50 border-slate-200'
             }`}
           >
-            <div className="font-mono text-lg font-extrabold tracking-wider tabular-nums leading-none text-sky-400">
+            <span className={`font-mono text-base font-bold tracking-wider tabular-nums ${dark ? 'text-sky-400' : 'text-[#1e3a5f]'}`}>
               {clockText}
-            </div>
-            <div className={`text-[10px] mt-0.5 ${mutedText}`}>{dateText}</div>
+            </span>
+            <span className={`text-[10px] ${mutedText}`}>{dateText}</span>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => setAutoCycle((v) => !v)}
-              className={`p-2 rounded-xl border transition ${
+              className={`p-1.5 rounded-lg border transition ${
                 autoCycle
-                  ? 'border-sky-500/60 bg-sky-500/20 text-sky-300'
+                  ? dark
+                    ? 'border-sky-500/60 bg-sky-500/20 text-sky-300'
+                    : 'border-[#1e3a5f] bg-[#1e3a5f]/10 text-[#1e3a5f]'
                   : dark
-                  ? 'border-slate-700 bg-slate-800/80 text-slate-400 hover:text-white'
+                  ? 'border-slate-700 bg-slate-800 text-slate-400 hover:text-white'
                   : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
               }`}
               title={autoCycle ? 'Tắt tự động chuyển tab' : 'Bật tự động luân phiên Sơ đồ / Đơn vị / Nhịp độ'}
             >
-              <Repeat className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => void loadBoard(true)}
-              className={`p-2 rounded-xl border transition ${
-                dark
-                  ? 'border-slate-700 bg-slate-800/80 text-slate-300 hover:text-white'
-                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
-              }`}
-              title="Làm mới ngay"
-            >
-              <RefreshCw className="w-4 h-4" />
+              <Repeat className="w-3.5 h-3.5" />
             </button>
             <button
               type="button"
               onClick={() => setSoundEnabled((s) => !s)}
-              className={`p-2 rounded-xl border transition ${
+              className={`p-1.5 rounded-lg border transition ${
                 soundEnabled
-                  ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-400'
+                  ? dark
+                    ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-400'
+                    : 'border-emerald-300 bg-emerald-50 text-emerald-700'
                   : dark
-                  ? 'border-slate-700 bg-slate-800/80 text-slate-400 hover:text-white'
+                  ? 'border-slate-700 bg-slate-800 text-slate-400 hover:text-white'
                   : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-100'
               }`}
-              title={soundEnabled ? 'Tắt âm thanh chào mừng' : 'Bật âm thanh chào mừng'}
+              title={soundEnabled ? 'Tắt âm thanh' : 'Bật âm thanh'}
             >
-              {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+              {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
             </button>
             <button
               type="button"
               onClick={() => setStageDark((d) => !d)}
-              className={`p-2 rounded-xl border transition ${
+              className={`p-1.5 rounded-lg border transition ${
                 dark
-                  ? 'border-slate-700 bg-slate-800/80 text-amber-300 hover:bg-slate-700'
+                  ? 'border-slate-700 bg-slate-800 text-amber-300 hover:bg-slate-700'
                   : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
               }`}
               title={dark ? 'Chuyển sang giao diện Sáng' : 'Chuyển sang giao diện Sân khấu (Tối)'}
             >
-              {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              {dark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
             </button>
             <button
               type="button"
               onClick={toggleFullscreen}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition"
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-white text-xs font-bold transition ${
+                dark ? 'bg-sky-600 hover:bg-sky-500' : 'bg-[#1e3a5f] hover:bg-[#162d4a]'
+              }`}
               title="Toàn màn hình (Trình chiếu TV / LED)"
             >
-              {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+              {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
               <span className="hidden sm:inline">{isFullscreen ? 'Thu nhỏ' : 'Trình chiếu'}</span>
             </button>
           </div>
         </div>
       </header>
 
-      {/* Main Responsive Dashboard Content */}
-      <main className="flex-1 min-h-0 p-3.5 lg:p-4 flex flex-col gap-3.5 overflow-y-auto lg:overflow-hidden">
-        {/* Top Executive KPI Strip */}
-        <section className="shrink-0 grid grid-cols-2 lg:grid-cols-12 gap-3">
+      {/* Main Responsive Dashboard Content (Tight chrome for 100% Fit-to-Screen) */}
+      <main className="flex-1 min-h-0 p-2 lg:p-2.5 flex flex-col gap-2 overflow-y-auto lg:overflow-hidden">
+        {/* Slim Single-Row Executive KPI Strip */}
+        <section className="shrink-0 grid grid-cols-2 lg:grid-cols-12 gap-2">
           <div
-            className={`col-span-2 lg:col-span-4 rounded-xl border p-3.5 flex flex-col justify-between ${
+            className={`col-span-2 lg:col-span-4 rounded-xl border px-3 py-2 flex flex-col justify-between ${
               dark
                 ? 'bg-[#0f2442] border-slate-700'
                 : 'bg-[#1e3a5f] border-[#1e3a5f] text-white'
             }`}
           >
-            <div className="flex items-center justify-between text-xs font-semibold text-sky-200">
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" /> TỔNG TIẾN ĐỘ CHECK-IN
-              </span>
-              <span className="text-2xl font-bold text-emerald-400 tabular-nums">{stats.percent}%</span>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-baseline gap-2 min-w-0">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-sky-200 shrink-0">Tiến độ</span>
+                <span className="text-xl font-extrabold text-white tabular-nums">
+                  {stats.checkedIn.toLocaleString('vi-VN')}
+                </span>
+                <span className="text-xs font-medium text-sky-200/80 tabular-nums">
+                  / {stats.total.toLocaleString('vi-VN')}
+                </span>
+              </div>
+              <span className="text-lg font-extrabold text-emerald-400 tabular-nums">{stats.percent}%</span>
             </div>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-3xl font-bold tracking-tight text-white tabular-nums">
-                {stats.checkedIn.toLocaleString('vi-VN')}
-              </span>
-              <span className="text-base font-medium text-sky-200/80 tabular-nums">
-                / {stats.total.toLocaleString('vi-VN')} đại biểu
-              </span>
-            </div>
-            <div className="mt-2 h-2 w-full rounded-full bg-slate-950/50 overflow-hidden">
+            <div className="mt-1.5 h-1.5 w-full rounded-full bg-slate-950/50 overflow-hidden">
               <div
                 className="h-full rounded-full bg-emerald-400 transition-all duration-500"
                 style={{ width: `${Math.min(100, stats.percent)}%` }}
@@ -1009,86 +1001,73 @@ export default function ConferenceLiveBoardPage() {
             </div>
           </div>
 
-          <div className={`lg:col-span-2 rounded-2xl border p-3.5 flex flex-col justify-between ${cardBg}`}>
-            <div className={`flex items-center justify-between text-xs font-semibold ${mutedText}`}>
-              <span>Cán bộ / GV</span>
-              <Briefcase className="w-4 h-4 text-indigo-400" />
+          <div className={`lg:col-span-2 rounded-xl border px-3 py-2 flex flex-col justify-between ${cardBg}`}>
+            <div className="flex items-center justify-between gap-1">
+              <span className={`text-[11px] font-semibold ${mutedText}`}>Cán bộ / GV</span>
+              <span className={`text-[11px] font-bold tabular-nums ${dark ? 'text-indigo-400' : 'text-indigo-700'}`}>{staffPct}%</span>
             </div>
-            <div className="mt-1 flex items-baseline gap-1.5">
-              <span className="text-2xl font-black text-indigo-400 tabular-nums">
+            <div className="flex items-baseline gap-1 mt-0.5">
+              <span className={`text-lg font-bold tabular-nums ${dark ? 'text-indigo-400' : 'text-indigo-700'}`}>
                 {stats.staffCheckedIn.toLocaleString('vi-VN')}
               </span>
-              <span className={`text-sm font-semibold tabular-nums ${mutedText}`}>
+              <span className={`text-xs tabular-nums ${mutedText}`}>
                 / {stats.staffTotal.toLocaleString('vi-VN')}
               </span>
             </div>
-            <div className="mt-1.5 flex items-center gap-2">
-              <div className={`flex-1 h-1.5 rounded-full overflow-hidden ${dark ? 'bg-slate-800' : 'bg-slate-100'}`}>
-                <div className="h-full bg-indigo-500 rounded-full transition-all duration-500" style={{ width: `${staffPct}%` }} />
-              </div>
-              <span className="text-[11px] font-bold text-indigo-400 tabular-nums">{staffPct}%</span>
-            </div>
           </div>
 
-          <div className={`lg:col-span-2 rounded-2xl border p-3.5 flex flex-col justify-between ${cardBg}`}>
-            <div className={`flex items-center justify-between text-xs font-semibold ${mutedText}`}>
-              <span>Sinh viên</span>
-              <GraduationCap className="w-4 h-4 text-sky-400" />
+          <div className={`lg:col-span-2 rounded-xl border px-3 py-2 flex flex-col justify-between ${cardBg}`}>
+            <div className="flex items-center justify-between gap-1">
+              <span className={`text-[11px] font-semibold ${mutedText}`}>Sinh viên</span>
+              <span className={`text-[11px] font-bold tabular-nums ${dark ? 'text-sky-400' : 'text-[#1e3a5f]'}`}>{studentPct}%</span>
             </div>
-            <div className="mt-1 flex items-baseline gap-1.5">
-              <span className="text-2xl font-black text-sky-400 tabular-nums">
+            <div className="flex items-baseline gap-1 mt-0.5">
+              <span className={`text-lg font-bold tabular-nums ${dark ? 'text-sky-400' : 'text-[#1e3a5f]'}`}>
                 {stats.studentCheckedIn.toLocaleString('vi-VN')}
               </span>
-              <span className={`text-sm font-semibold tabular-nums ${mutedText}`}>
+              <span className={`text-xs tabular-nums ${mutedText}`}>
                 / {stats.studentTotal.toLocaleString('vi-VN')}
               </span>
             </div>
-            <div className="mt-1.5 flex items-center gap-2">
-              <div className={`flex-1 h-1.5 rounded-full overflow-hidden ${dark ? 'bg-slate-800' : 'bg-slate-100'}`}>
-                <div className="h-full bg-sky-500 rounded-full transition-all duration-500" style={{ width: `${studentPct}%` }} />
-              </div>
-              <span className="text-[11px] font-bold text-sky-400 tabular-nums">{studentPct}%</span>
-            </div>
           </div>
 
-          <div className={`lg:col-span-2 rounded-2xl border p-3.5 flex flex-col justify-between ${cardBg}`}>
-            <div className={`flex items-center justify-between text-xs font-semibold ${mutedText}`}>
+          <div className={`lg:col-span-2 rounded-xl border px-3 py-2 flex flex-col justify-between ${cardBg}`}>
+            <div className={`flex items-center justify-between text-[11px] font-semibold ${mutedText}`}>
               <span>Chưa check-in</span>
-              <Clock className="w-4 h-4 text-amber-400" />
+              <Clock className={`w-3.5 h-3.5 ${dark ? 'text-amber-400' : 'text-amber-700'}`} />
             </div>
-            <div className="mt-1 text-2xl font-black text-amber-400 tabular-nums">
-              {stats.pending.toLocaleString('vi-VN')}
-            </div>
-            <div className={`mt-1.5 text-[11px] ${mutedText}`}>
-              {stats.excusedCount ? `${stats.excusedCount} vắng có phép` : 'Đang chờ tiếp đón'}
+            <div className="flex items-baseline justify-between gap-1 mt-0.5">
+              <span className={`text-lg font-bold tabular-nums ${dark ? 'text-amber-400' : 'text-amber-700'}`}>
+                {stats.pending.toLocaleString('vi-VN')}
+              </span>
+              {stats.excusedCount ? (
+                <span className={`text-[10px] ${mutedText}`}>{stats.excusedCount} phép</span>
+              ) : null}
             </div>
           </div>
 
-          <div className={`lg:col-span-2 rounded-2xl border p-3.5 flex flex-col justify-between ${cardBg}`}>
-            <div className={`flex items-center justify-between text-xs font-semibold ${mutedText}`}>
+          <div className={`lg:col-span-2 rounded-xl border px-3 py-2 flex flex-col justify-between ${cardBg}`}>
+            <div className={`flex items-center justify-between text-[11px] font-semibold ${mutedText}`}>
               <span>Ghế đã sáng</span>
-              <Armchair className="w-4 h-4 text-emerald-400" />
+              <Armchair className={`w-3.5 h-3.5 ${dark ? 'text-emerald-400' : 'text-emerald-700'}`} />
             </div>
-            <div className="mt-1 flex items-baseline gap-1.5">
-              <span className="text-2xl font-black text-emerald-400 tabular-nums">
+            <div className="flex items-baseline gap-1 mt-0.5">
+              <span className={`text-lg font-bold tabular-nums ${dark ? 'text-emerald-400' : 'text-emerald-700'}`}>
                 {stats.seatedCheckedIn.toLocaleString('vi-VN')}
               </span>
-              <span className={`text-sm font-semibold tabular-nums ${mutedText}`}>
+              <span className={`text-xs tabular-nums ${mutedText}`}>
                 / {stats.assignedSeats.toLocaleString('vi-VN')}
               </span>
-            </div>
-            <div className={`mt-1.5 text-[11px] ${mutedText}`}>
-              {(stats.vipTotal ?? 0) > 0 ? `VIP có mặt: ${stats.vipCheckedIn ?? 0}/${stats.vipTotal}` : 'Đã vào chỗ ngồi'}
             </div>
           </div>
         </section>
 
-        {/* Main 12-Column Live Stage */}
-        <section className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3.5">
-          {/* LEFT 4 COLS: Spotlight + Live Ticker + Optional QR Card */}
-          <div className="lg:col-span-4 flex flex-col gap-3.5 min-h-0">
+        {/* Main 12-Column Live Stage (3 cols Spotlight/Ticker + 9 cols Hall B) */}
+        <section className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-2.5">
+          {/* LEFT 3 COLS: Spotlight + Live Ticker + Optional QR Card */}
+          <div className="lg:col-span-3 flex flex-col gap-2.5 min-h-0">
             <div
-              className={`shrink-0 rounded-xl border p-4 flex flex-col gap-3 transition-colors duration-300 ${
+              className={`shrink-0 rounded-xl border p-3 flex flex-col gap-2.5 transition-colors duration-300 ${
                 spotlightPulse
                   ? spotlightIsVip
                     ? 'bg-[#1c1a12] border-amber-400/80'
@@ -1099,9 +1078,19 @@ export default function ConferenceLiveBoardPage() {
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <div className={`inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider ${spotlightIsVip ? 'text-amber-400' : 'text-emerald-400'}`}>
-                  {spotlightIsVip ? <Crown className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
-                  {spotlightIsVip ? 'Đại biểu VIP vừa check-in' : 'Đại biểu vừa check-in'}
+                <div
+                  className={`inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider ${
+                    spotlightIsVip
+                      ? dark
+                        ? 'text-amber-400'
+                        : 'text-amber-700'
+                      : dark
+                      ? 'text-emerald-400'
+                      : 'text-emerald-700'
+                  }`}
+                >
+                  {spotlightIsVip ? <Crown className="w-3.5 h-3.5" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+                  {spotlightIsVip ? 'Đại biểu VIP' : 'Vừa check-in'}
                 </div>
                 {activeSpotlight?.checkedInAt && (
                   <span
@@ -1140,40 +1129,40 @@ export default function ConferenceLiveBoardPage() {
                       />
                     ) : (
                       <div
-                        className={`w-14 h-14 rounded-2xl shrink-0 flex items-center justify-center text-lg font-black shadow-lg ${
+                        className={`w-12 h-12 rounded-xl shrink-0 flex items-center justify-center text-base font-bold ${
                           spotlightIsVip
-                            ? 'bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950'
+                            ? 'bg-amber-500 text-slate-950'
                             : spotlightIsStaff
-                            ? 'bg-gradient-to-br from-indigo-500 to-violet-600 text-white'
-                            : 'bg-gradient-to-br from-sky-500 to-cyan-600 text-white'
+                            ? 'bg-[#1e3a5f] text-white'
+                            : 'bg-sky-600 text-white'
                         }`}
                       >
                         {getInitials(activeSpotlight.fullName)}
                       </div>
                     )}
 
-                    <div className="min-w-0 flex-1 space-y-1">
+                    <div className="min-w-0 flex-1 space-y-0.5">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                            spotlightIsVip
-                              ? 'bg-amber-500/20 text-amber-300 border border-amber-400/50'
-                              : spotlightIsStaff
-                              ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-400/40'
-                              : 'bg-sky-500/20 text-sky-300 border border-sky-400/40'
-                          }`}
-                        >
-                          {spotlightIsVip
-                            ? DELEGATE_ROLE_META.VIP.short
-                            : spotlightIsStaff
-                            ? 'Cán bộ / GV'
-                            : 'Sinh viên'}
-                        </span>
-                        <span className={`font-mono text-[11px] font-bold ${mutedText}`}>
+                        {!spotlightIsVip && (
+                          <span
+                            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                              spotlightIsStaff
+                                ? dark
+                                  ? 'bg-indigo-500/20 text-indigo-300'
+                                  : 'bg-indigo-100 text-indigo-800'
+                                : dark
+                                ? 'bg-sky-500/20 text-sky-300'
+                                : 'bg-sky-100 text-sky-800'
+                            }`}
+                          >
+                            {spotlightIsStaff ? 'Cán bộ / GV' : 'Sinh viên'}
+                          </span>
+                        )}
+                        <span className={`font-mono text-[11px] font-semibold ${mutedText}`}>
                           {activeSpotlight.personCode}
                         </span>
                       </div>
-                      <h2 className="text-xl font-black tracking-tight leading-tight break-words">
+                      <h2 className="text-base xl:text-lg font-extrabold tracking-tight leading-tight break-words">
                         {activeSpotlight.fullName}
                       </h2>
                       <div className={`text-xs font-medium truncate ${dark ? 'text-slate-300' : 'text-slate-600'}`}>
@@ -1184,29 +1173,26 @@ export default function ConferenceLiveBoardPage() {
 
                   {/* Seat Display Callout */}
                   <div
-                    className={`rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-3 border ${
+                    className={`rounded-lg px-3 py-2 flex items-center justify-between gap-2 border ${
                       activeSpotlight.seatCode
                         ? dark
-                          ? 'bg-emerald-500/15 border-emerald-400/50'
-                          : 'bg-emerald-100/80 border-emerald-300'
+                          ? 'bg-emerald-500/15 border-emerald-500/40'
+                          : 'bg-emerald-50 border-emerald-300'
                         : dark
                         ? 'bg-slate-800/60 border-slate-700'
                         : 'bg-slate-100 border-slate-200'
                     }`}
                   >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <Armchair className={`w-5 h-5 shrink-0 ${activeSpotlight.seatCode ? 'text-emerald-400' : mutedText}`} />
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Armchair className={`w-4 h-4 shrink-0 ${activeSpotlight.seatCode ? (dark ? 'text-emerald-400' : 'text-emerald-700') : mutedText}`} />
                       <div className="min-w-0">
                         <div className={`text-[10px] font-bold uppercase tracking-wider ${mutedText}`}>Vị trí chỗ ngồi</div>
-                        <div className="text-xs font-medium truncate">
-                          {activeSpotlight.seatCode ? 'Ghế đã được đánh dấu sáng trên sơ đồ' : 'Chỗ ngồi tự do'}
-                        </div>
                       </div>
                     </div>
                     <div
-                      className={`font-mono text-2xl font-black tracking-wider px-3 py-1 rounded-lg shrink-0 ${
+                      className={`font-mono text-xl font-bold tracking-wider px-2.5 py-0.5 rounded-md shrink-0 ${
                         activeSpotlight.seatCode
-                          ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/30'
+                          ? 'bg-emerald-600 text-white'
                           : dark
                           ? 'bg-slate-800 text-slate-400'
                           : 'bg-white text-slate-400'
@@ -1220,17 +1206,17 @@ export default function ConferenceLiveBoardPage() {
             </div>
 
             {/* Live Recent Check-ins Ticker */}
-            <div className={`flex-1 min-h-[200px] rounded-2xl border flex flex-col overflow-hidden ${cardBg}`}>
-              <div className={`shrink-0 px-4 py-2.5 border-b flex items-center justify-between text-xs font-bold ${dark ? 'border-slate-800' : 'border-slate-200'}`}>
+            <div className={`flex-1 min-h-[160px] rounded-xl border flex flex-col overflow-hidden ${cardBg}`}>
+              <div className={`shrink-0 px-3 py-2 border-b flex items-center justify-between text-xs font-bold ${dark ? 'border-slate-800' : 'border-slate-200'}`}>
                 <span className="inline-flex items-center gap-1.5">
-                  <Users className="w-4 h-4 text-emerald-400" />
+                  <Users className={`w-3.5 h-3.5 ${dark ? 'text-emerald-400' : 'text-emerald-700'}`} />
                   Vừa Check-in ({recentCheckIns.length})
                 </span>
-                <span className={`text-[11px] font-normal ${mutedText}`}>Bấm để chiếu lại</span>
+                <span className={`text-[10px] font-normal ${mutedText}`}>Bấm để chiếu lại</span>
               </div>
-              <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5">
+              <div className="flex-1 overflow-y-auto p-2 space-y-1">
                 {recentCheckIns.length === 0 ? (
-                  <div className={`py-10 text-center text-xs ${mutedText}`}>Chưa có đại biểu nào điểm danh</div>
+                  <div className={`py-8 text-center text-xs ${mutedText}`}>Chưa có đại biểu nào điểm danh</div>
                 ) : (
                   recentCheckIns.map((p, idx) => {
                     const staff = isStaffType(p.personType);
@@ -1242,7 +1228,7 @@ export default function ConferenceLiveBoardPage() {
                         key={p.id}
                         type="button"
                         onClick={() => enqueueCheckInAnimation(p, { isDemo: true })}
-                        className={`w-full text-left rounded-xl border px-3 py-2 flex items-center justify-between gap-2 transition ${
+                        className={`w-full text-left rounded-lg border px-2.5 py-1.5 flex items-center justify-between gap-2 transition ${
                           isFresh
                             ? dark
                               ? 'bg-emerald-500/12 border-emerald-500/40 hover:bg-emerald-500/20'
@@ -1255,23 +1241,35 @@ export default function ConferenceLiveBoardPage() {
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5">
                             <span
-                              className={`px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${
+                              className={`px-1 py-0.5 rounded text-[9px] font-bold shrink-0 ${
                                 isVip
-                                  ? 'bg-amber-500/20 text-amber-300'
+                                  ? dark
+                                    ? 'bg-amber-500/20 text-amber-300'
+                                    : 'bg-amber-100 text-amber-800'
                                   : staff
-                                  ? 'bg-indigo-500/20 text-indigo-300'
-                                  : 'bg-sky-500/20 text-sky-400'
+                                  ? dark
+                                    ? 'bg-indigo-500/20 text-indigo-300'
+                                    : 'bg-indigo-100 text-indigo-800'
+                                  : dark
+                                  ? 'bg-sky-500/20 text-sky-300'
+                                  : 'bg-sky-100 text-sky-800'
                               }`}
                             >
                               {isVip ? 'VIP' : staff ? 'CB' : 'SV'}
                             </span>
-                            <span className="font-bold text-xs sm:text-sm truncate">{p.fullName}</span>
+                            <span className="font-bold text-xs truncate">{p.fullName}</span>
                           </div>
-                          <div className={`text-[11px] truncate mt-0.5 ${mutedText}`}>{p.department || '—'}</div>
+                          <div className={`text-[10px] truncate mt-0.5 ${mutedText}`}>{p.department || '—'}</div>
                         </div>
                         <div className="flex items-center gap-1.5 shrink-0">
                           {p.seatCode && (
-                            <span className="font-mono text-xs font-black px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
+                            <span
+                              className={`font-mono text-[11px] font-bold px-1.5 py-0.5 rounded border ${
+                                dark
+                                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                                  : 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                              }`}
+                            >
                               {p.seatCode}
                             </span>
                           )}
@@ -1288,62 +1286,104 @@ export default function ConferenceLiveBoardPage() {
 
             {/* Optional Public Seat Lookup QR Card */}
             {lookupQrUrl && (
-              <div className={`shrink-0 rounded-2xl border p-3 flex items-center gap-3 ${cardBg}`}>
-                <img src={lookupQrUrl} alt="QR tra cứu ghế" className="w-16 h-16 rounded-lg bg-white p-1 shrink-0" />
+              <div className={`shrink-0 rounded-xl border p-2.5 flex items-center gap-2.5 ${cardBg}`}>
+                <img src={lookupQrUrl} alt="QR tra cứu ghế" className="w-14 h-14 rounded-lg bg-white p-1 shrink-0" />
                 <div className="min-w-0">
-                  <div className="text-xs font-bold flex items-center gap-1 text-emerald-400">
+                  <div className={`text-xs font-bold flex items-center gap-1 ${dark ? 'text-emerald-400' : 'text-emerald-700'}`}>
                     <QrCode className="w-3.5 h-3.5" /> Quét QR tìm vị trí ngồi
                   </div>
-                  <div className={`text-[11px] mt-0.5 ${mutedText}`}>
-                    Đại biểu quét mã bằng điện thoại để xem số ghế và đường đi vào hội trường.
+                  <div className={`text-[10px] mt-0.5 ${mutedText}`}>
+                    Đại biểu quét mã để xem số ghế và đường đi vào hội trường.
                   </div>
                 </div>
               </div>
             )}
           </div>
 
-          {/* RIGHT 8 COLS: Live Illuminated Hall Seat Map | Department Progress | Check-in Velocity */}
-          <div className={`lg:col-span-8 rounded-2xl border flex flex-col min-h-[420px] lg:min-h-0 overflow-hidden ${cardBg}`}>
+          {/* RIGHT 9 COLS: Live Illuminated Hall Seat Map | Department Progress | Check-in Velocity */}
+          <div className={`lg:col-span-9 rounded-xl border flex flex-col min-h-[420px] lg:min-h-0 overflow-hidden ${cardBg}`}>
             <div
-              className={`shrink-0 px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2 ${
+              className={`shrink-0 px-3 py-1.5 border-b flex flex-wrap items-center justify-between gap-2 ${
                 dark ? 'border-slate-800' : 'border-slate-200'
               }`}
             >
-              <div className={`inline-flex p-1 rounded-xl gap-1 ${dark ? 'bg-slate-800/90' : 'bg-slate-100'}`}>
-                {(
-                  [
-                    ['SEATS', `Sơ đồ Chỗ ngồi Live (${board.seats.length.toLocaleString('vi-VN')})`, LayoutGrid],
-                    ['DEPARTMENTS', `Tiến độ Đơn vị (${board.departments.length.toLocaleString('vi-VN')})`, Building2],
-                    ['TIMELINE', 'Nhịp độ Check-in', Activity],
-                  ] as const
-                ).map(([key, label, Icon]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setViewTab(key)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
-                      viewTab === key
-                        ? 'bg-sky-600 text-white shadow-sm'
-                        : dark
-                        ? 'text-slate-300 hover:text-white'
-                        : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5" />
-                    {label}
-                  </button>
-                ))}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className={`inline-flex p-0.5 rounded-lg gap-0.5 ${dark ? 'bg-slate-800' : 'bg-slate-100'}`}>
+                  {(
+                    [
+                      ['SEATS', `Sơ đồ (${board.seats.length.toLocaleString('vi-VN')})`, LayoutGrid],
+                      ['DEPARTMENTS', `Đơn vị (${board.departments.length.toLocaleString('vi-VN')})`, Building2],
+                      ['TIMELINE', 'Nhịp độ', Activity],
+                    ] as const
+                  ).map(([key, label, Icon]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setViewTab(key)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold transition ${
+                        viewTab === key
+                          ? dark
+                            ? 'bg-sky-600 text-white'
+                            : 'bg-[#1e3a5f] text-white'
+                          : dark
+                          ? 'text-slate-300 hover:text-white'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Merged Section Filter Pills (saves full row of vertical height) */}
+                {viewTab === 'SEATS' && hallConfig && hallConfig.sections.length > 1 && (
+                  <div className={`inline-flex p-0.5 rounded-lg gap-0.5 text-[11px] ${dark ? 'bg-slate-800/80' : 'bg-slate-100'}`}>
+                    <button
+                      type="button"
+                      onClick={() => setSectionFilter('ALL')}
+                      className={`px-2 py-1 rounded-md font-bold ${
+                        sectionFilter === 'ALL'
+                          ? dark
+                            ? 'bg-sky-600 text-white'
+                            : 'bg-[#1e3a5f] text-white'
+                          : mutedText
+                      }`}
+                    >
+                      Tất cả
+                    </button>
+                    {hallConfig.sections.map((sec) => {
+                      const shortName = sec.id === 'hall-b-ground' ? 'Tầng trệt' : sec.id === 'hall-b-balcony' ? 'Khu D' : sec.name;
+                      return (
+                        <button
+                          key={sec.id}
+                          type="button"
+                          onClick={() => setSectionFilter(sec.id)}
+                          className={`px-2 py-1 rounded-md font-bold ${
+                            sectionFilter === sec.id
+                              ? dark
+                                ? 'bg-sky-600 text-white'
+                                : 'bg-[#1e3a5f] text-white'
+                              : mutedText
+                          }`}
+                        >
+                          {shortName}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
               {viewTab === 'SEATS' && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="relative w-40">
-                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <div className="flex items-center gap-2">
+                  <div className="relative w-36">
+                    <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2" />
                     <input
                       value={seatSearch}
                       onChange={(e) => setSeatSearch(e.target.value)}
                       placeholder="Tìm ghế / tên..."
-                      className={`w-full pl-8 pr-2 py-1 rounded-lg border text-xs outline-none ${
+                      className={`w-full pl-7 pr-2 py-1 rounded-lg border text-xs outline-none ${
                         dark
                           ? 'bg-slate-800 border-slate-700 text-white placeholder:text-slate-400 focus:border-sky-500'
                           : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-[#1e3a5f]'
@@ -1353,34 +1393,34 @@ export default function ConferenceLiveBoardPage() {
                   <button
                     type="button"
                     onClick={() => setCompactSeats((c) => !c)}
-                    className={`p-1.5 rounded-lg border text-xs ${
+                    className={`p-1 rounded-lg border text-xs ${
                       dark
                         ? 'border-slate-700 bg-slate-800 text-slate-300 hover:text-white'
                         : 'border-slate-200 bg-slate-50 text-slate-600'
                     }`}
-                    title={compactSeats ? 'Phóng to ô ghế' : 'Thu gọn sơ đồ để xem nhiều ghế hơn'}
+                    title={compactSeats ? 'Phóng to ô ghế' : 'Thu gọn vừa màn hình'}
                   >
                     {compactSeats ? <ZoomIn className="w-3.5 h-3.5" /> : <ZoomOut className="w-3.5 h-3.5" />}
                   </button>
                   <div className="hidden xl:flex items-center gap-2.5 text-[11px]">
                     <span className="inline-flex items-center gap-1">
-                      <span className="w-2.5 h-2.5 rounded bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)] inline-block" /> Đã có mặt
+                      <span className="w-2.5 h-2.5 rounded-xs bg-emerald-500 inline-block" /> Có mặt
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <span className="w-2.5 h-2.5 rounded bg-amber-400 inline-block" /> VIP / Vừa quét
+                      <span className="w-2.5 h-2.5 rounded-xs bg-amber-500 inline-block" /> VIP
                     </span>
                   </div>
                 </div>
               )}
 
               {viewTab === 'DEPARTMENTS' && (
-                <div className="relative w-52">
+                <div className="relative w-48">
                   <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
                   <input
                     value={deptSearch}
                     onChange={(e) => setDeptSearch(e.target.value)}
                     placeholder="Lọc đơn vị..."
-                    className={`w-full pl-8 pr-2.5 py-1.5 rounded-lg border text-xs outline-none ${
+                    className={`w-full pl-8 pr-2.5 py-1 rounded-lg border text-xs outline-none ${
                       dark
                         ? 'bg-slate-800 border-slate-700 text-white placeholder:text-slate-400 focus:border-sky-500'
                         : 'bg-slate-50 border-slate-200 text-slate-900 focus:border-[#1e3a5f]'
@@ -1393,36 +1433,11 @@ export default function ConferenceLiveBoardPage() {
             {/* TAB 1: LIVE ILLUMINATED HALL SEAT MAP */}
             {viewTab === 'SEATS' && (
               <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-                {hallConfig && hallConfig.sections.length > 1 && (
-                  <div className={`shrink-0 px-4 py-1.5 border-b flex items-center gap-1.5 text-xs ${dark ? 'border-slate-800 bg-slate-900/60' : 'border-slate-200 bg-slate-50'}`}>
-                    <button
-                      type="button"
-                      onClick={() => setSectionFilter('ALL')}
-                      className={`px-2.5 py-1 rounded-lg font-bold ${sectionFilter === 'ALL' ? 'bg-sky-600 text-white' : mutedText}`}
-                    >
-                      Tất cả khu vực ({hallConfig.sections.length})
-                    </button>
-                    {hallConfig.sections.map((sec) => {
-                      const shortName = sec.id === 'hall-b-ground' ? 'Tầng trệt' : sec.id === 'hall-b-balcony' ? 'Khu D' : sec.name;
-                      return (
-                        <button
-                          key={sec.id}
-                          type="button"
-                          onClick={() => setSectionFilter(sec.id)}
-                          className={`px-2.5 py-1 rounded-lg font-bold ${sectionFilter === sec.id ? 'bg-sky-600 text-white' : mutedText}`}
-                        >
-                          {shortName}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                <div className={`flex-1 min-h-0 ${compactSeats && hallConfig ? 'overflow-hidden px-3 py-2 flex flex-col' : 'overflow-auto px-4 py-4'}`}>
+                <div className={`flex-1 min-h-0 ${compactSeats && hallConfig ? 'overflow-hidden px-2.5 py-1 flex flex-col' : 'overflow-auto px-4 py-3'}`}>
                   {/* Stage / Podium Banner */}
-                  <div className={`mx-auto w-full max-w-xl shrink-0 ${compactSeats ? 'mb-1.5' : 'mb-4'}`}>
+                  <div className={`mx-auto w-full max-w-xl shrink-0 ${compactSeats ? 'mb-1' : 'mb-3'}`}>
                     <div
-                      className={`${compactSeats ? 'py-1 px-4 rounded-lg text-[10px]' : 'py-2 px-6 rounded-xl text-xs'} text-center font-bold tracking-[0.22em] uppercase border ${
+                      className={`${compactSeats ? 'py-0.5 px-4 rounded-md text-[10px]' : 'py-2 px-6 rounded-xl text-xs'} text-center font-bold tracking-[0.22em] uppercase border ${
                         dark
                           ? 'bg-[#0f2442] border-sky-400/35 text-sky-200'
                           : 'bg-[#1e3a5f]/10 border-[#1e3a5f]/30 text-[#1e3a5f]'
@@ -1432,48 +1447,50 @@ export default function ConferenceLiveBoardPage() {
                     </div>
                   </div>
 
-                  {/* MODE A: CONFIGURED PHYSICAL HALL LAYOUT (Proportional 10:7:10 fit-to-screen) */}
+                  {/* MODE A: CONFIGURED PHYSICAL HALL LAYOUT (Flattened 34 rows, equal height, 10:7:10 ratio) */}
                   {hallConfig ? (
-                    <div className={`w-full ${compactSeats ? 'flex-1 min-h-0 flex flex-col gap-1.5' : 'min-w-max flex flex-col items-center space-y-6'}`}>
+                    <div className={compactSeats ? 'w-full flex-1 min-h-0 flex flex-col gap-[1px]' : 'w-max min-w-full flex flex-col items-center space-y-5'}>
                       {hallConfig.sections
                         .filter((sec) => sectionFilter === 'ALL' || sec.id === sectionFilter)
-                        .map((section) => {
+                        .map((section, secIdx) => {
                           const maxPerBlock = section.rows.reduce<number[]>((acc, r) => {
                             r.blocks.forEach((cnt, bi) => {
                               acc[bi] = Math.max(acc[bi] || 1, cnt);
                             });
                             return acc;
                           }, []);
-                          const cleanSectionTitle = section.id === 'hall-b-ground'
-                            ? 'Tầng trệt'
-                            : section.id === 'hall-b-balcony'
-                            ? 'Khu D'
-                            : section.name;
-                          return (
-                            <div
-                              key={section.id}
-                              style={compactSeats ? { flexGrow: section.rows.length, flexBasis: 0 } : undefined}
-                              className={`w-full ${compactSeats ? 'min-h-0 flex flex-col gap-[2px]' : 'max-w-[1260px] space-y-1.5 px-1'}`}
-                            >
+                          const cleanSectionTitle =
+                            section.id === 'hall-b-ground'
+                              ? 'Tầng trệt'
+                              : section.id === 'hall-b-balcony'
+                              ? 'Khu D'
+                              : section.name;
+
+                          const sectionContent = (
+                            <>
                               {hallConfig.sections.length > 1 && (
-                                <div className={`shrink-0 text-center font-bold uppercase tracking-[0.18em] text-sky-400 ${compactSeats ? 'text-[9px] leading-tight' : 'text-xs pb-1'}`}>
+                                <div
+                                  className={`shrink-0 text-center font-bold uppercase tracking-[0.18em] ${
+                                    dark ? 'text-sky-400' : 'text-[#1e3a5f]'
+                                  } ${compactSeats ? `text-[8.5px] leading-tight ${secIdx > 0 ? 'mt-1' : ''}` : 'text-xs pb-1'}`}
+                                >
                                   {cleanSectionTitle}
                                 </div>
                               )}
-                              {/* Wing Headers (Proportional width matching seat counts) */}
-                              <div className={`shrink-0 flex items-center ${compactSeats ? 'gap-1.5' : 'gap-3 mb-1.5'}`}>
+                              {/* Wing Headers (Proportional 10:7:10) */}
+                              <div className={`shrink-0 flex items-center ${compactSeats ? 'gap-1.5 mb-[1px]' : 'gap-3 mb-1.5'}`}>
                                 <div className={compactSeats ? 'w-5 shrink-0' : 'w-8 shrink-0'} />
                                 {maxPerBlock.map((colCount, bi) => (
                                   <React.Fragment key={bi}>
                                     {bi > 0 && (
-                                      <div className={`${compactSeats ? 'w-3' : 'w-10'} shrink-0 text-center text-[8px] font-bold uppercase text-amber-400/70`}>
+                                      <div className={`${compactSeats ? 'w-2.5' : 'w-10'} shrink-0 text-center text-[8px] font-bold uppercase text-amber-500/70`}>
                                         {compactSeats ? '' : section.aisleLabels?.[bi - 1] || 'Lối đi'}
                                       </div>
                                     )}
                                     <div
                                       style={{ flexGrow: colCount, flexBasis: 0 }}
                                       className={`text-center font-bold uppercase tracking-[0.14em] rounded ${
-                                        compactSeats ? 'text-[8.5px] py-0.5' : 'text-[10px] py-1 rounded-lg'
+                                        compactSeats ? 'text-[8px] py-0' : 'text-[10px] py-1 rounded-lg'
                                       } ${dark ? 'bg-slate-800/70 text-sky-300/90' : 'bg-slate-100 text-slate-600'}`}
                                     >
                                       {section.wingLabels?.[bi] || `Khu ${bi + 1}`}
@@ -1487,98 +1504,112 @@ export default function ConferenceLiveBoardPage() {
                                 const blocks = expandRowSlots(rowCfg);
                                 const isVipRow = rowCfg.zone === 'VIP';
                                 return (
-                                  <React.Fragment key={rowCfg.row}>
-                                  <div className={`flex items-center ${compactSeats ? 'flex-1 min-h-0 gap-1.5' : 'gap-3'}`}>
-                                    <div
-                                      className={`${compactSeats ? 'w-5 h-full min-h-[14px] rounded text-[8px]' : `w-8 ${seatHeightClass} rounded-lg text-xs`} flex items-center justify-center font-mono font-bold shrink-0 border ${
-                                        isVipRow
-                                          ? 'bg-amber-500/20 border-amber-400/50 text-amber-300'
-                                          : dark
-                                          ? 'bg-slate-800/90 border-slate-700 text-sky-300'
-                                          : 'bg-slate-200 border-slate-300 text-slate-700'
-                                      }`}
-                                    >
-                                      {rowCfg.row}
-                                    </div>
+                                  <React.Fragment key={`${section.id}-${rowCfg.row}`}>
+                                    <div className={`flex items-center ${compactSeats ? 'flex-1 min-h-0 gap-1.5' : 'gap-3'}`}>
+                                      <div
+                                        className={`${compactSeats ? 'w-5 h-full min-h-0 rounded-[3px] text-[7.5px]' : `w-8 ${seatHeightClass} rounded-lg text-xs`} flex items-center justify-center font-mono font-bold shrink-0 border ${
+                                          isVipRow
+                                            ? dark
+                                              ? 'bg-amber-500/20 border-amber-400/50 text-amber-300'
+                                              : 'bg-amber-100 border-amber-300 text-amber-800'
+                                            : dark
+                                            ? 'bg-slate-800/90 border-slate-700 text-sky-300'
+                                            : 'bg-slate-200 border-slate-300 text-slate-700'
+                                        }`}
+                                      >
+                                        {rowCfg.row}
+                                      </div>
 
-                                    {blocks.map((slots, bi) => (
-                                      <React.Fragment key={bi}>
-                                        {bi > 0 && (
-                                          <div className={`${compactSeats ? 'w-3' : 'w-10'} shrink-0 flex justify-center self-stretch`}>
-                                            <div className={`h-full w-px border-l border-dashed ${dark ? 'border-slate-700/70' : 'border-slate-300'}`} />
-                                          </div>
-                                        )}
-                                        <div
-                                          className={`grid h-full ${compactSeats ? 'gap-[2px]' : 'gap-1.5'}`}
-                                          style={{
-                                            flexGrow: maxPerBlock[bi] || slots.length,
-                                            flexBasis: 0,
-                                            gridTemplateColumns: `repeat(${Math.max(1, maxPerBlock[bi] || slots.length)}, minmax(${minSeatWidth}, 1fr))`,
-                                          }}
-                                        >
-                                          {slots.map((slot) => {
-                                            if (slot.areaLabel) {
+                                      {blocks.map((slots, bi) => (
+                                        <React.Fragment key={bi}>
+                                          {bi > 0 && (
+                                            <div className={`${compactSeats ? 'w-2.5' : 'w-10'} shrink-0 flex justify-center self-stretch`}>
+                                              <div className={`h-full w-px border-l border-dashed ${dark ? 'border-slate-700/70' : 'border-slate-300'}`} />
+                                            </div>
+                                          )}
+                                          <div
+                                            className={`grid h-full ${compactSeats ? 'gap-[1.5px]' : 'gap-1.5'}`}
+                                            style={{
+                                              flexGrow: maxPerBlock[bi] || slots.length,
+                                              flexBasis: 0,
+                                              gridTemplateColumns: `repeat(${Math.max(1, maxPerBlock[bi] || slots.length)}, minmax(${minSeatWidth}, 1fr))`,
+                                            }}
+                                          >
+                                            {slots.map((slot) => {
+                                              if (slot.areaLabel) {
+                                                const displayLabel = compactSeats && slot.areaLabel === 'LIVESTREAM' ? 'LIVE' : slot.areaLabel;
+                                                return (
+                                                  <div
+                                                    key={slot.seatCode}
+                                                    className={`w-full ${seatHeightClass} ${compactSeats ? 'rounded-[3px] text-[6.5px] px-0' : 'rounded-lg text-[9px] px-1'} border border-dashed flex items-center justify-center font-bold tracking-wider text-center overflow-hidden ${
+                                                      dark
+                                                        ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'
+                                                        : 'border-amber-300 bg-amber-50 text-amber-800'
+                                                    }`}
+                                                  >
+                                                    {displayLabel}
+                                                  </div>
+                                                );
+                                              }
+                                              if (slot.disabled) {
+                                                return <div key={slot.seatCode} className={seatHeightClass} />;
+                                              }
+                                              const normSlot = normalizeSeatCode(slot.seatCode);
+                                              const cell = seatCellMap.get(normSlot);
+                                              if (cell) return renderSeatButton(cell, isVipRow);
                                               return (
                                                 <div
                                                   key={slot.seatCode}
-                                                  className={`w-full ${seatHeightClass} ${compactSeats ? 'rounded-[3px] text-[6.5px] px-0' : 'rounded-lg text-[9px] px-1'} border border-dashed flex items-center justify-center font-bold tracking-wider text-center overflow-hidden ${
+                                                  ref={(el) => {
+                                                    if (el) seatRefs.current.set(normSlot, el as any);
+                                                    else seatRefs.current.delete(normSlot);
+                                                  }}
+                                                  className={`w-full ${seatHeightClass} ${compactSeats ? 'rounded-[3px] text-[7px] xl:text-[8px]' : 'rounded-lg text-[10px]'} border border-dashed flex items-center justify-center font-mono leading-none ${
                                                     dark
-                                                      ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'
-                                                      : 'border-amber-300 bg-amber-50 text-amber-800'
+                                                      ? 'border-slate-800/90 bg-slate-900/40 text-slate-600'
+                                                      : 'border-slate-200 bg-slate-50 text-slate-400'
                                                   }`}
+                                                  title={`Ghế trống ${slot.seatCode}`}
                                                 >
-                                                  {slot.areaLabel}
+                                                  {slot.seatCode}
                                                 </div>
                                               );
-                                            }
-                                            if (slot.disabled) {
-                                              return <div key={slot.seatCode} className={seatHeightClass} />;
-                                            }
-                                            const normSlot = normalizeSeatCode(slot.seatCode);
-                                            const cell = seatCellMap.get(normSlot);
-                                            if (cell) return renderSeatButton(cell, isVipRow);
-                                            return (
-                                              <div
-                                                key={slot.seatCode}
-                                                ref={(el) => {
-                                                  if (el) seatRefs.current.set(normSlot, el as any);
-                                                  else seatRefs.current.delete(normSlot);
-                                                }}
-                                                className={`w-full ${seatHeightClass} ${compactSeats ? 'rounded-[3px] text-[7px] xl:text-[8px]' : 'rounded-lg text-[10px]'} border border-dashed flex items-center justify-center font-mono leading-none ${
-                                                  dark
-                                                    ? 'border-slate-800/90 bg-slate-900/40 text-slate-600'
-                                                    : 'border-slate-200 bg-slate-50 text-slate-300'
-                                                }`}
-                                                title={`Ghế trống ${slot.seatCode}`}
-                                              >
-                                                {slot.seatCode}
-                                              </div>
-                                            );
-                                          })}
-                                        </div>
-                                      </React.Fragment>
-                                    ))}
+                                            })}
+                                          </div>
+                                        </React.Fragment>
+                                      ))}
 
-                                    <div
-                                      className={`${compactSeats ? 'w-5 h-full min-h-[14px] rounded text-[8px]' : `w-8 ${seatHeightClass} rounded-lg text-xs`} flex items-center justify-center font-mono font-bold shrink-0 border ${
-                                        isVipRow
-                                          ? 'bg-amber-500/20 border-amber-400/50 text-amber-300'
-                                          : dark
-                                          ? 'bg-slate-800/90 border-slate-700 text-sky-300'
-                                          : 'bg-slate-200 border-slate-300 text-slate-700'
-                                      }`}
-                                    >
-                                      {rowCfg.row}
+                                      <div
+                                        className={`${compactSeats ? 'w-5 h-full min-h-0 rounded-[3px] text-[7.5px]' : `w-8 ${seatHeightClass} rounded-lg text-xs`} flex items-center justify-center font-mono font-bold shrink-0 border ${
+                                          isVipRow
+                                            ? dark
+                                              ? 'bg-amber-500/20 border-amber-400/50 text-amber-300'
+                                              : 'bg-amber-100 border-amber-300 text-amber-800'
+                                            : dark
+                                            ? 'bg-slate-800/90 border-slate-700 text-sky-300'
+                                            : 'bg-slate-200 border-slate-300 text-slate-700'
+                                        }`}
+                                      >
+                                        {rowCfg.row}
+                                      </div>
                                     </div>
-                                  </div>
-                                  {rowCfg.aisleAfter && (
-                                    <div className={`shrink-0 ${compactSeats ? 'my-0.5 py-0 text-[8px]' : 'my-2 py-1 text-[10px]'} rounded border border-dashed text-center font-bold uppercase tracking-[0.2em] ${dark ? 'border-amber-500/30 bg-amber-500/5 text-amber-300/80' : 'border-amber-300 bg-amber-50/70 text-amber-700'}`}>
-                                      {rowCfg.aisleAfter}
-                                    </div>
-                                  )}
+                                    {rowCfg.aisleAfter && (
+                                      <div className={`shrink-0 ${compactSeats ? 'my-[1px] py-0 text-[7.5px] leading-tight' : 'my-2 py-1 text-[10px]'} rounded border border-dashed text-center font-bold uppercase tracking-[0.2em] ${dark ? 'border-amber-500/30 bg-amber-500/5 text-amber-300/80' : 'border-amber-300 bg-amber-50/70 text-amber-800'}`}>
+                                        {rowCfg.aisleAfter}
+                                      </div>
+                                    )}
                                   </React.Fragment>
                                 );
                               })}
+                            </>
+                          );
+
+                          if (compactSeats) {
+                            return <React.Fragment key={section.id}>{sectionContent}</React.Fragment>;
+                          }
+                          return (
+                            <div key={section.id} className="w-full space-y-1.5 px-1">
+                              {sectionContent}
                             </div>
                           );
                         })}
@@ -1677,38 +1708,46 @@ export default function ConferenceLiveBoardPage() {
 
                 {/* Hovered Seat Info Strip */}
                 <div
-                  className={`shrink-0 px-4 py-2 border-t text-xs flex flex-wrap items-center justify-between gap-2 ${
+                  className={`shrink-0 px-3 py-1 border-t text-[11px] flex flex-wrap items-center justify-between gap-2 ${
                     dark ? 'border-slate-800 bg-slate-950/60' : 'border-slate-200 bg-slate-50'
                   }`}
                 >
                   {hoveredSeat ? (
                     <>
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="font-mono font-black px-2 py-0.5 rounded bg-sky-500/20 text-sky-400">
+                        <span
+                          className={`font-mono font-bold px-1.5 py-0.5 rounded ${
+                            dark ? 'bg-sky-500/20 text-sky-300' : 'bg-[#1e3a5f]/10 text-[#1e3a5f]'
+                          }`}
+                        >
                           {hoveredSeat.seatCode}
                         </span>
                         <span className="font-bold truncate">{hoveredSeat.fullName}</span>
-                        <span className={`text-[11px] truncate ${mutedText}`}>
+                        <span className={`truncate ${mutedText}`}>
                           ({hoveredSeat.personCode} • {hoveredSeat.department})
                         </span>
                       </div>
                       <span
-                        className={`text-[11px] font-bold ${
-                          hoveredSeat.checkedInAt || localLitSeats[hoveredSeat.seatCode.toUpperCase()]
-                            ? 'text-emerald-400'
-                            : 'text-amber-400'
+                        className={`font-bold ${
+                          hoveredSeat.checkedInAt || localLitSeats[normalizeSeatCode(hoveredSeat.seatCode)]
+                            ? dark
+                              ? 'text-emerald-400'
+                              : 'text-emerald-700'
+                            : dark
+                            ? 'text-amber-400'
+                            : 'text-amber-700'
                         }`}
                       >
-                        {hoveredSeat.checkedInAt || localLitSeats[hoveredSeat.seatCode.toUpperCase()]
+                        {hoveredSeat.checkedInAt || localLitSeats[normalizeSeatCode(hoveredSeat.seatCode)]
                           ? `✓ Đã có mặt lúc ${formatTimeOnlyVN(
-                              hoveredSeat.checkedInAt || localLitSeats[hoveredSeat.seatCode.toUpperCase()]?.checkedInAt
+                              hoveredSeat.checkedInAt || localLitSeats[normalizeSeatCode(hoveredSeat.seatCode)]?.checkedInAt
                             )}`
-                          : 'Chưa check-in (bấm vào ghế để chạy thử hiệu ứng)'}
+                          : 'Chưa check-in'}
                       </span>
                     </>
                   ) : (
                     <span className={mutedText}>
-                      Di chuột vào ghế để xem thông tin • Bấm vào ghế bất kỳ hoặc nút &quot;Thử hiệu ứng&quot; để xem tên nhảy vào chỗ ngồi
+                      Di chuột hoặc bấm vào ghế để xem thông tin đại biểu
                     </span>
                   )}
                 </div>
@@ -1748,11 +1787,11 @@ export default function ConferenceLiveBoardPage() {
                           </div>
                         </div>
                         <div className="text-right shrink-0">
-                          <div className="font-mono text-sm font-black tabular-nums">
-                            <span className="text-emerald-400">{d.checkedIn}</span>
+                          <div className="font-mono text-sm font-bold tabular-nums">
+                            <span className={dark ? 'text-emerald-400' : 'text-emerald-700'}>{d.checkedIn}</span>
                             <span className={mutedText}>/{d.total}</span>
                           </div>
-                          <div className={`text-[11px] font-bold ${d.percent >= 100 ? 'text-emerald-400' : 'text-sky-400'}`}>
+                          <div className={`text-[11px] font-bold ${d.percent >= 100 ? (dark ? 'text-emerald-400' : 'text-emerald-700') : dark ? 'text-sky-400' : 'text-[#1e3a5f]'}`}>
                             {d.percent}%
                           </div>
                         </div>
@@ -1760,7 +1799,7 @@ export default function ConferenceLiveBoardPage() {
                       <div className={`h-2 rounded-full overflow-hidden ${dark ? 'bg-slate-900' : 'bg-slate-200'}`}>
                         <div
                           className={`h-full rounded-full transition-all duration-500 ${
-                            d.percent >= 100 ? 'bg-emerald-400' : 'bg-gradient-to-r from-sky-500 to-emerald-400'
+                            d.percent >= 100 ? 'bg-emerald-500' : dark ? 'bg-sky-500' : 'bg-[#1e3a5f]'
                           }`}
                           style={{ width: `${Math.min(100, d.percent)}%` }}
                         />
@@ -1791,10 +1830,10 @@ export default function ConferenceLiveBoardPage() {
                       const heightPct = Math.max(10, Math.round((bucket.count / maxTimelineCount) * 100));
                       return (
                         <div key={bucket.label} className="flex-1 flex flex-col items-center gap-1.5 min-w-0 h-full justify-end">
-                          <span className="text-xs font-black text-emerald-400 tabular-nums">{bucket.count}</span>
+                          <span className={`text-xs font-bold tabular-nums ${dark ? 'text-emerald-400' : 'text-emerald-700'}`}>{bucket.count}</span>
                           <div className="w-full flex-1 flex items-end max-w-[46px]">
                             <div
-                              className="w-full rounded-t-xl bg-gradient-to-t from-sky-600 via-teal-400 to-emerald-300 transition-all duration-500 shadow-lg shadow-emerald-500/20"
+                              className={`w-full rounded-t-lg transition-all duration-500 ${dark ? 'bg-emerald-500' : 'bg-[#1e3a5f]'}`}
                               style={{ height: `${heightPct}%` }}
                             />
                           </div>
@@ -1810,81 +1849,96 @@ export default function ConferenceLiveBoardPage() {
         </section>
       </main>
 
-      {/* BEAT 1: CLEAN INSTITUTIONAL WELCOME OVERLAY (5 SECONDS, WITH HCMUE LOGO) */}
+      {/* BEAT 1: 5-SECOND INSTITUTIONAL WELCOME POPUP WITH HCMUE LOGO & PROGRESS BAR */}
       {welcomeOverlay && (() => {
         const isVip = normalizeDelegateRole(welcomeOverlay.delegate.delegateRole) === 'VIP';
+        const progressKey = `${welcomeOverlay.delegate.id}-${welcomeOverlay.delegate.checkedInAt || ''}`;
         return (
-          <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-xs">
+          <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center p-4 sm:p-6 bg-slate-950/80">
             <div
               ref={welcomeCardRef}
-              className={`relative w-full max-w-2xl rounded-2xl border-2 px-8 py-8 sm:px-10 sm:py-9 text-center text-white shadow-2xl ${
+              className={`relative w-full max-w-3xl xl:max-w-4xl rounded-2xl border-2 px-8 py-8 sm:px-12 sm:py-10 text-center text-white shadow-2xl overflow-hidden ${
                 isVip
                   ? 'border-amber-400 bg-[#17253d]'
-                  : 'border-sky-400/60 bg-[#0f2442]'
+                  : 'border-sky-400/70 bg-[#0f2442]'
               } ${welcomeOverlay.phase === 'EXIT' ? 'animate-hcmue-welcome-out' : 'animate-hcmue-welcome-in'}`}
             >
-              {/* School Logo & Institution Header */}
-              <div className="flex flex-col items-center gap-2.5 pb-5 border-b border-white/15">
-                <img
-                  src="/logo_hcmue.png"
-                  alt="Trường Đại học Sư phạm TP.HCM"
-                  className="w-16 h-16 sm:w-20 sm:h-20 object-contain rounded-2xl bg-white p-2 shadow-sm"
-                />
-                <div className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.18em] text-sky-200/90">
+              {/* HCMUE School Crest Logo & Institution Header */}
+              <div className="flex flex-col items-center gap-3 pb-6 border-b border-white/15">
+                <div className="animate-hcmue-logo-in w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white p-2.5 ring-2 ring-amber-400/80 shadow-lg flex items-center justify-center">
+                  <img
+                    src="/logo_hcmue.png"
+                    alt="Trường Đại học Sư phạm TP.HCM"
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+                <div className="text-sm sm:text-base lg:text-lg font-bold uppercase tracking-[0.16em] text-sky-100">
                   Trường Đại học Sư phạm Thành phố Hồ Chí Minh
                 </div>
                 <div
-                  className={`inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold uppercase tracking-wider ${
+                  className={`inline-flex items-center gap-2 text-base sm:text-xl font-bold uppercase tracking-wider ${
                     isVip ? 'text-amber-300' : 'text-emerald-300'
                   }`}
                 >
-                  {isVip && <Crown className="w-4 h-4" />}
+                  {isVip && <Crown className="w-5 h-5" />}
                   {isVip ? 'Trân trọng chào đón Đại biểu VIP' : welcomeTitleText}
                 </div>
               </div>
 
-              {/* Delegate Identity */}
-              <div className="mt-6 flex flex-col items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-sky-100 border border-white/15">
+              {/* Delegate Identity (15m LED readable) */}
+              <div className="mt-7 flex flex-col items-center gap-2.5">
+                <span className="inline-flex items-center gap-2 px-4 py-1 rounded-full text-sm sm:text-base font-semibold bg-white/10 text-sky-100 border border-white/15">
                   {isStaffType(welcomeOverlay.delegate.personType) ? (
                     <>
-                      <Briefcase className="w-3.5 h-3.5" /> Cán bộ / Giảng viên
+                      <Briefcase className="w-4 h-4" /> Cán bộ / Giảng viên
                     </>
                   ) : (
                     <>
-                      <GraduationCap className="w-3.5 h-3.5" /> Sinh viên
+                      <GraduationCap className="w-4 h-4" /> Sinh viên
                     </>
                   )}
-                  <span className="font-mono opacity-80">• {welcomeOverlay.delegate.personCode}</span>
+                  <span className="font-mono opacity-85">• {welcomeOverlay.delegate.personCode}</span>
                 </span>
 
-                <h2 className="mt-1 text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
+                <h2 className="mt-1 text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-tight">
                   {welcomeOverlay.delegate.fullName}
                 </h2>
 
-                <p className="text-base sm:text-xl font-medium text-sky-200">
+                <p className="text-lg sm:text-2xl font-medium text-sky-200">
                   {welcomeOverlay.delegate.department || 'Trường ĐH Sư phạm TP.HCM'}
                 </p>
               </div>
 
               {/* Seat Callout */}
               <div
-                className={`mt-6 inline-flex items-center gap-4 rounded-xl border px-6 py-3 ${
+                className={`mt-7 inline-flex items-center gap-4 rounded-xl border px-7 py-3.5 ${
                   isVip
-                    ? 'bg-amber-400/15 border-amber-400/70'
-                    : 'bg-emerald-500/15 border-emerald-400/60'
+                    ? 'bg-amber-400/15 border-amber-400/75'
+                    : 'bg-emerald-500/15 border-emerald-400/65'
                 }`}
               >
-                <Armchair className={`w-7 h-7 ${isVip ? 'text-amber-300' : 'text-emerald-300'}`} />
+                <Armchair className={`w-8 h-8 ${isVip ? 'text-amber-300' : 'text-emerald-300'}`} />
                 <div className="text-left">
-                  <div className="text-[11px] font-semibold uppercase tracking-widest text-sky-200/90">
+                  <div className="text-xs font-semibold uppercase tracking-widest text-sky-200/90">
                     Vị trí chỗ ngồi
                   </div>
-                  <div className="font-mono text-3xl sm:text-4xl font-extrabold text-amber-300 tracking-wider leading-none mt-0.5">
+                  <div className="font-mono text-4xl sm:text-5xl font-extrabold text-amber-300 tracking-wider leading-none mt-1">
                     {welcomeOverlay.delegate.seatCode || 'TỰ DO'}
                   </div>
                 </div>
               </div>
+
+              {/* 5-Second Live Progress Bar */}
+              {welcomeOverlay.phase === 'SHOW' && (
+                <div className="absolute inset-x-0 bottom-0 h-1.5 bg-white/10">
+                  <div
+                    key={progressKey}
+                    className={`h-full w-full animate-hcmue-welcome-progress ${
+                      isVip ? 'bg-amber-400' : 'bg-emerald-400'
+                    }`}
+                  />
+                </div>
+              )}
             </div>
           </div>
         );
