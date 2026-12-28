@@ -59,6 +59,7 @@ export default function StaffDetailPage() {
   const [deleting, setDeleting] = useState(false);
   const [photoOk, setPhotoOk] = useState(true);
   const [photoVersion, setPhotoVersion] = useState(0);
+  const [photoPreviewOpen, setPhotoPreviewOpen] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
   const [rfidModal, setRfidModal] = useState<{ rfid: string; original: string | null } | null>(null);
@@ -269,12 +270,19 @@ export default function StaffDetailPage() {
       <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           {photoOk ? (
-            <img
-              src={`/api/students/photo/${encodeURIComponent(staff.studentNo)}?v=${photoVersion}`}
-              alt={staff.fullName}
-              onError={() => setPhotoOk(false)}
-              className="w-16 h-20 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0 bg-slate-100 dark:bg-slate-800"
-            />
+            <button
+              type="button"
+              onClick={() => setPhotoPreviewOpen(true)}
+              className="group relative w-16 h-20 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 shrink-0 bg-slate-100 dark:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1e3a5f]"
+              title="Bấm để xem ảnh thẻ cỡ lớn"
+            >
+              <img
+                src={`/api/students/photo/${encodeURIComponent(staff.studentNo)}?v=${photoVersion}`}
+                alt={staff.fullName}
+                onError={() => setPhotoOk(false)}
+                className="w-full h-full object-cover group-hover:scale-105 transition"
+              />
+            </button>
           ) : (
             <div className="w-16 h-20 rounded-xl bg-[#1e3a5f]/10 dark:bg-sky-500/15 flex items-center justify-center text-[#1e3a5f] dark:text-sky-400 shrink-0">
               <Briefcase className="w-6 h-6" />
@@ -292,6 +300,15 @@ export default function StaffDetailPage() {
               <span>Đơn vị: <strong className="text-slate-700 dark:text-slate-300">{staff.department || '—'}</strong></span>
               <span>Chức danh: <strong className="text-slate-700 dark:text-slate-300">{staff.position || '—'}</strong></span>
             </div>
+            {photoOk && (
+              <button
+                type="button"
+                onClick={() => setPhotoPreviewOpen(true)}
+                className="mt-1.5 text-[11px] font-semibold text-[#1e3a5f] dark:text-sky-400 hover:underline"
+              >
+                Xem ảnh thẻ cán bộ
+              </button>
+            )}
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -622,6 +639,39 @@ export default function StaffDetailPage() {
                   {savingRfid ? 'Đang lưu...' : 'Lưu'}
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {photoPreviewOpen && photoOk && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4"
+          onClick={() => setPhotoPreviewOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden"
+          >
+            <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+              <div className="min-w-0">
+                <div className="text-sm font-bold text-slate-900 dark:text-white truncate">{staff.fullName}</div>
+                <div className="text-[11px] font-mono text-slate-500">Mã CB: {staff.studentNo}</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPhotoPreviewOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 flex items-center justify-center bg-slate-50 dark:bg-slate-950/50">
+              <img
+                src={`/api/students/photo/${encodeURIComponent(staff.studentNo)}?v=${photoVersion}`}
+                alt={staff.fullName}
+                className="max-h-[65vh] w-auto rounded-xl object-contain border border-slate-200 dark:border-slate-700 shadow-md"
+              />
             </div>
           </div>
         </div>
