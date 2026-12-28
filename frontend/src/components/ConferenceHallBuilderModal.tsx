@@ -36,10 +36,10 @@ export default function ConferenceHallBuilderModal({
   const [config, setConfig] = useState<SeatMapConfig>(() =>
     isValidSeatMapConfig(initialConfig)
       ? JSON.parse(JSON.stringify(initialConfig))
-      : buildHallPreset('TWO_WING', { rows: 16, leftSeats: 6, rightSeats: 6, vipRows: 2 })
+      : buildHallPreset('HALL_B')
   );
   const [mode, setMode] = useState<'PRESET' | 'CUSTOM' | 'JSON'>('PRESET');
-  const [presetType, setPresetType] = useState<'TWO_WING' | 'THREE_BLOCK' | 'TWO_FLOOR'>('TWO_WING');
+  const [presetType, setPresetType] = useState<'HALL_B' | 'TWO_WING' | 'THREE_BLOCK' | 'TWO_FLOOR'>('HALL_B');
   const [presetRows, setPresetRows] = useState(18);
   const [presetLeft, setPresetLeft] = useState(6);
   const [presetMid, setPresetMid] = useState(8);
@@ -266,9 +266,10 @@ export default function ConferenceHallBuilderModal({
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
           {mode === 'PRESET' && (
             <div className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 {(
                   [
+                    ['HALL_B', 'Hội trường B — HCMUE (824 ghế)', 'Chuẩn thực tế: Khu A (238) • Khu B (153 + Livestream) • Khu C (238) + Khu D Lầu (195)'],
                     ['TWO_WING', 'Hội trường 2 cánh cân đối', 'Khu vực bên trái | Lối đi giữa | Khu vực bên phải'],
                     ['THREE_BLOCK', 'Hội trường lớn 3 khối', 'Cánh trái | Khu trung tâm | Cánh phải'],
                     ['TWO_FLOOR', 'Hội trường 2 tầng', 'Tầng trệt (2 cánh) + Tầng lầu / Ban công'],
@@ -277,19 +278,61 @@ export default function ConferenceHallBuilderModal({
                   <button
                     key={key}
                     type="button"
-                    onClick={() => setPresetType(key)}
+                    onClick={() => {
+                      setPresetType(key);
+                      if (key === 'HALL_B') {
+                        const next = buildHallPreset('HALL_B');
+                        setConfig(next);
+                        toast.success(`Đã nạp sơ đồ chuẩn ${next.presetName}`);
+                      }
+                    }}
                     className={`rounded-xl border p-3.5 text-left transition ${
                       presetType === key
                         ? 'border-[#1e3a5f] bg-sky-50/70 dark:bg-sky-950/40 ring-1 ring-[#1e3a5f]'
                         : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/50'
                     }`}
                   >
-                    <div className="font-bold text-slate-900 dark:text-white">{title}</div>
+                    <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5 flex-wrap">
+                      <span>{title}</span>
+                      {key === 'HALL_B' && (
+                        <span className="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[10px] font-semibold">
+                          Chuẩn HCMUE
+                        </span>
+                      )}
+                    </div>
                     <div className="text-[11px] text-slate-500 mt-1">{desc}</div>
                   </button>
                 ))}
               </div>
 
+              {presetType === 'HALL_B' ? (
+                <div className="rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/60 dark:bg-amber-950/20 p-4 space-y-2">
+                  <div className="font-bold text-slate-900 dark:text-white">
+                    Sơ đồ chuẩn Hội trường B — Trường Đại học Sư phạm TP.HCM (824 ghế)
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] text-slate-700 dark:text-slate-300">
+                    <div className="rounded-lg bg-white/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 px-3 py-2">
+                      <div className="font-bold text-[#1e3a5f] dark:text-sky-400">Khu A (Trái)</div>
+                      <div>238 ghế (A1 → A238)</div>
+                    </div>
+                    <div className="rounded-lg bg-white/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 px-3 py-2">
+                      <div className="font-bold text-[#1e3a5f] dark:text-sky-400">Khu B (Giữa)</div>
+                      <div>153 ghế (B1 → B156 + Livestream)</div>
+                    </div>
+                    <div className="rounded-lg bg-white/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 px-3 py-2">
+                      <div className="font-bold text-[#1e3a5f] dark:text-sky-400">Khu C (Phải)</div>
+                      <div>238 ghế (C1 → C238)</div>
+                    </div>
+                    <div className="rounded-lg bg-white/80 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 px-3 py-2">
+                      <div className="font-bold text-[#1e3a5f] dark:text-sky-400">Khu D — Lầu</div>
+                      <div>195 ghế (D1 → D197)</div>
+                    </div>
+                  </div>
+                  <div className="text-[11px] text-slate-500">
+                    Nhấn <strong>Lưu sơ đồ Hội trường</strong> bên dưới để áp dụng ngay cho Sơ đồ ghế, Màn hình Live và Tra cứu vị trí ngồi.
+                  </div>
+                </div>
+              ) : (
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-4">
                 <div>
                   <label className="block font-semibold mb-1">Số hàng ghế</label>
@@ -349,6 +392,7 @@ export default function ConferenceHallBuilderModal({
                   />
                 </div>
               </div>
+              )}
 
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex-1 min-w-[220px]">
@@ -360,13 +404,15 @@ export default function ConferenceHallBuilderModal({
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2"
                   />
                 </div>
-                <button
-                  type="button"
-                  onClick={applyPreset}
-                  className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2 font-semibold text-white"
-                >
-                  <Armchair className="h-4 w-4" /> Tạo sơ đồ từ mẫu này
-                </button>
+                {presetType !== 'HALL_B' && (
+                  <button
+                    type="button"
+                    onClick={applyPreset}
+                    className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 py-2 font-semibold text-white"
+                  >
+                    <Armchair className="h-4 w-4" /> Tạo sơ đồ từ mẫu này
+                  </button>
+                )}
               </div>
 
               {/* Mini Visual Preview of Current Config */}

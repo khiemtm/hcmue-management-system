@@ -27,6 +27,7 @@ import { appConfirm } from '../components/AppDialog';
 import { api } from '../services/api';
 import { getSocket } from '../services/socket';
 import { formatDateVN, vnLabel } from '../utils/format';
+import { getDefaultSeatMapForLocation, HCMUE_HALL_OPTIONS, isHallBLocation } from '../utils/conferenceHall';
 import { toast } from 'sonner';
 
 const STATUS_BADGE: Record<string, string> = {
@@ -65,11 +66,11 @@ const EMPTY_FORM: ConferenceFormState = {
   eventDate: '',
   startTime: '07:30',
   endTime: '11:30',
-  location: '',
+  location: 'Hội trường B',
   description: '',
   status: 'DRAFT',
   welcomeTitle: '',
-  stageLabel: 'SÂN KHẤU / ĐOÀN CHỦ TỌA',
+  stageLabel: 'SÂN KHẤU — HỘI TRƯỜNG B',
   enablePublicSeatLookup: true,
   trackMaterials: false,
   showLookupQrOnLive: false,
@@ -181,7 +182,12 @@ export default function ConferencesPage() {
     if (submitting) return;
     setSubmitting(true);
     try {
-      const payload = {
+      const defaultMap = getDefaultSeatMapForLocation(form.location, form.stageLabel || undefined);
+      const editingItem = editingId ? items.find((x) => x.id === editingId) : null;
+      const shouldAttachMap = !editingId
+        ? defaultMap !== null
+        : defaultMap !== null && !editingItem?.seatMapConfig;
+      const payload: Record<string, any> = {
         code: form.code,
         name: form.name,
         eventDate: form.eventDate || null,
@@ -197,6 +203,7 @@ export default function ConferencesPage() {
           trackMaterials: form.trackMaterials,
           showLookupQrOnLive: form.showLookupQrOnLive,
         },
+        ...(shouldAttachMap ? { seatMapConfig: defaultMap } : {}),
       };
       if (editingId) {
         await api.patch(`/conferences/${editingId}`, payload);
@@ -704,13 +711,36 @@ export default function ConferencesPage() {
                 </div>
               </div>
               <div className="sm:col-span-2">
-                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Địa điểm</label>
-                <input
-                  value={form.location}
-                  onChange={(e) => setForm({ ...form, location: e.target.value })}
-                  placeholder="VD: Hội trường B, cơ sở An Dương Vương"
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Địa điểm (Hội trường) *</label>
+                <select
+                  value={HCMUE_HALL_OPTIONS.some((h) => h.value === form.location) ? form.location : 'Hội trường B'}
+                  onChange={(e) => {
+                    const nextLoc = e.target.value;
+                    setForm({
+                      ...form,
+                      location: nextLoc,
+                      stageLabel: isHallBLocation(nextLoc)
+                        ? 'SÂN KHẤU — HỘI TRƯỜNG B'
+                        : `SÂN KHẤU — ${nextLoc.toUpperCase()}`,
+                    });
+                  }}
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2.5 text-xs text-slate-900 dark:text-slate-100"
-                />
+                >
+                  {HCMUE_HALL_OPTIONS.map((h) => (
+                    <option key={h.value} value={h.value}>
+                      {h.label}
+                    </option>
+                  ))}
+                </select>
+                {isHallBLocation(form.location) ? (
+                  <p className="mt-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                    ✓ Tự động áp dụng sơ đồ chuẩn Hội trường B (824 ghế: Khu A, B, C + Khu D Lầu).
+                  </p>
+                ) : (
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    Sơ đồ ghế mặc định cho {form.location || 'hội trường này'} sẽ được bổ sung sau (vẫn có thể tùy chỉnh trong mục Sơ đồ ghế).
+                  </p>
+                )}
               </div>
               <div className="sm:col-span-2">
                 <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Mô tả / Ghi chú</label>

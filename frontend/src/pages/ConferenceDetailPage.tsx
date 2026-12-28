@@ -44,6 +44,9 @@ import { appConfirm } from '../components/AppDialog';
 import {
   DELEGATE_ROLE_META,
   DelegateRole,
+  getDefaultSeatMapForLocation,
+  HCMUE_HALL_OPTIONS,
+  isHallBLocation,
   isStaffType,
   normalizeDelegateRole,
 } from '../utils/conferenceHall';
@@ -435,6 +438,9 @@ export default function ConferenceDetailPage() {
           trackMaterials: editForm.trackMaterials,
           showLookupQrOnLive: editForm.showLookupQrOnLive,
         },
+        ...(!conference?.seatMapConfig && isHallBLocation(editForm.location)
+          ? { seatMapConfig: getDefaultSeatMapForLocation(editForm.location, editForm.stageLabel || undefined) }
+          : {}),
       });
       toast.success('Đã cập nhật thông tin Hội nghị');
       setEditOpen(false);
@@ -2595,12 +2601,36 @@ export default function ConferenceDetailPage() {
                 </div>
               </div>
               <div className="sm:col-span-2">
-                <label className="block font-semibold mb-1">Địa điểm</label>
-                <input
-                  value={editForm.location}
-                  onChange={(e) => setEditForm({ ...editForm, location: e.target.value })}
+                <label className="block font-semibold mb-1">Địa điểm (Hội trường) *</label>
+                <select
+                  value={HCMUE_HALL_OPTIONS.some((h) => h.value === editForm.location) ? editForm.location : 'Hội trường B'}
+                  onChange={(e) => {
+                    const nextLoc = e.target.value;
+                    setEditForm({
+                      ...editForm,
+                      location: nextLoc,
+                      stageLabel: isHallBLocation(nextLoc)
+                        ? 'SÂN KHẤU — HỘI TRƯỜNG B'
+                        : `SÂN KHẤU — ${nextLoc.toUpperCase()}`,
+                    });
+                  }}
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2.5"
-                />
+                >
+                  {HCMUE_HALL_OPTIONS.map((h) => (
+                    <option key={h.value} value={h.value}>
+                      {h.label}
+                    </option>
+                  ))}
+                </select>
+                {isHallBLocation(editForm.location) ? (
+                  <p className="mt-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                    ✓ Tự động áp dụng sơ đồ chuẩn Hội trường B (824 ghế: Khu A, B, C + Khu D Lầu).
+                  </p>
+                ) : (
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    Sơ đồ ghế mặc định cho {editForm.location || 'hội trường này'} sẽ được bổ sung sau.
+                  </p>
+                )}
               </div>
               <div className="sm:col-span-2">
                 <label className="block font-semibold mb-1">Mô tả</label>

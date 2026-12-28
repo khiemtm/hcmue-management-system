@@ -39,11 +39,13 @@ import {
   compareSeatRows,
   DELEGATE_ROLE_META,
   expandRowSlots,
+  getDefaultSeatMapForLocation,
   getInitials,
   getShortDisplayName,
   isStaffType,
   isValidSeatMapConfig,
   normalizeDelegateRole,
+  normalizeSeatCode,
   SeatMapConfig,
   splitSeatRow,
 } from '../utils/conferenceHall';
@@ -404,7 +406,7 @@ export default function ConferenceLiveBoardPage() {
       while (animQueueRef.current.length > 0 && mountedRef.current) {
         const { delegate, isDemo } = animQueueRef.current.shift()!;
         const fast = animQueueRef.current.length > 0;
-        const seatKey = delegate.seatCode ? delegate.seatCode.trim().toUpperCase() : '';
+        const seatKey = delegate.seatCode ? normalizeSeatCode(delegate.seatCode) : '';
 
         setSpotlightPhotoOk(true);
         if (!isDemo) setSpotlight(delegate);
@@ -570,7 +572,7 @@ export default function ConferenceLiveBoardPage() {
 
     const onCancelled = (payload: any) => {
       if (!isTokenMode && payload?.conferenceId && payload.conferenceId !== id) return;
-      const seatKey = payload?.seatCode ? String(payload.seatCode).trim().toUpperCase() : '';
+      const seatKey = payload?.seatCode ? normalizeSeatCode(String(payload.seatCode)) : '';
       if (seatKey) {
         setLocalLitSeats((prev) => {
           const next = { ...prev };
@@ -647,17 +649,18 @@ export default function ConferenceLiveBoardPage() {
   const seatCellMap = useMemo(() => {
     const map = new Map<string, SeatCell>();
     for (const s of board?.seats || []) {
-      const k = s.seatCode.trim().toUpperCase();
-      if (!map.has(k)) map.set(k, s);
+      const k = normalizeSeatCode(s.seatCode);
+      if (k && !map.has(k)) map.set(k, s);
     }
     return map;
   }, [board?.seats]);
 
   const hallConfig: SeatMapConfig | null = useMemo(() => {
-    return isValidSeatMapConfig(board?.conference?.seatMapConfig)
-      ? (board!.conference.seatMapConfig as SeatMapConfig)
-      : null;
-  }, [board?.conference?.seatMapConfig]);
+    if (isValidSeatMapConfig(board?.conference?.seatMapConfig)) {
+      return board!.conference.seatMapConfig as SeatMapConfig;
+    }
+    return getDefaultSeatMapForLocation(board?.conference?.location, board?.conference?.settings?.stageLabel);
+  }, [board?.conference?.seatMapConfig, board?.conference?.location, board?.conference?.settings?.stageLabel]);
 
   // Fallback auto symmetric 2-wing layout when no custom hallConfig is set
   const autoSeatLayout = useMemo(() => {
@@ -703,7 +706,7 @@ export default function ConferenceLiveBoardPage() {
         s.personCode.toLowerCase().includes(q) ||
         s.department.toLowerCase().includes(q)
       ) {
-        set.add(s.seatCode.trim().toUpperCase());
+        set.add(normalizeSeatCode(s.seatCode));
       }
     }
     return set;
@@ -778,7 +781,7 @@ export default function ConferenceLiveBoardPage() {
   const minSeatWidth = compactSeats ? '52px' : '66px';
 
   const renderSeatButton = (cell: SeatCell, isVipZone = false) => {
-    const seatKey = cell.seatCode.trim().toUpperCase();
+    const seatKey = normalizeSeatCode(cell.seatCode);
     const litInfo = localLitSeats[seatKey];
     const checked = Boolean(cell.checkedInAt || litInfo);
     const isPreviewing = previewLitSeat === seatKey;
@@ -1539,7 +1542,8 @@ export default function ConferenceLiveBoardPage() {
                                 const blocks = expandRowSlots(rowCfg);
                                 const isVipRow = rowCfg.zone === 'VIP';
                                 return (
-                                  <div key={rowCfg.row} className="flex items-center gap-3">
+                                  <React.Fragment key={rowCfg.row}>
+                                  <div className="flex items-center gap-3">
                                     <div
                                       className={`w-9 ${seatHeightClass} rounded-xl flex items-center justify-center font-mono text-xs font-black shrink-0 border ${
                                         isVipRow
@@ -1566,17 +1570,32 @@ export default function ConferenceLiveBoardPage() {
                                           }}
                                         >
                                           {slots.map((slot) => {
+                                            if (slot.areaLabel) {
+                                              return (
+                                                <div
+                                                  key={slot.seatCode}
+                                                  className={`w-full ${seatHeightClass} rounded-xl border border-dashed flex items-center justify-center text-[9px] font-black tracking-wider px-1 text-center ${
+                                                    dark
+                                                      ? 'border-amber-500/40 bg-amber-500/10 text-amber-300'
+                                                      : 'border-amber-300 bg-amber-50 text-amber-800'
+                                                  }`}
+                                                >
+                                                  {slot.areaLabel}
+                                                </div>
+                                              );
+                                            }
                                             if (slot.disabled) {
                                               return <div key={slot.seatCode} className={`${seatHeightClass} rounded-xl`} />;
                                             }
-                                            const cell = seatCellMap.get(slot.seatCode);
+                                            const normSlot = normalizeSeatCode(slot.seatCode);
+                                            const cell = seatCellMap.get(normSlot);
                                             if (cell) return renderSeatButton(cell, isVipRow);
                                             return (
                                               <div
                                                 key={slot.seatCode}
                                                 ref={(el) => {
-                                                  if (el) seatRefs.current.set(slot.seatCode, el as any);
-                                                  else seatRefs.current.delete(slot.seatCode);
+                                                  if (el) seatRefs.current.set(normSlot, el as any);
+                                                  else seatRefs.current.delete(normSlot);
                                                 }}
                                                 className={`w-full ${seatHeightClass} rounded-xl border border-dashed flex items-center justify-center font-mono text-[10px] ${
                                                   dark
@@ -1605,6 +1624,12 @@ export default function ConferenceLiveBoardPage() {
                                       {rowCfg.row}
                                     </div>
                                   </div>
+                                  {rowCfg.aisleAfter && (
+                                    <div className={`my-2 py-1 rounded-lg border border-dashed text-center text-[10px] font-bold uppercase tracking-[0.2em] ${dark ? 'border-amber-500/30 bg-amber-500/5 text-amber-300/80' : 'border-amber-300 bg-amber-50/70 text-amber-700'}`}>
+                                      {rowCfg.aisleAfter}
+                                    </div>
+                                  )}
+                                  </React.Fragment>
                                 );
                               })}
                             </div>

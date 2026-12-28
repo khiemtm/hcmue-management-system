@@ -549,6 +549,7 @@ export class ConferenceService {
       location?: string | null;
       status?: ConferenceStatus;
       settings?: unknown;
+      seatMapConfig?: unknown;
     },
     actorId: string
   ) {
@@ -592,6 +593,9 @@ export class ConferenceService {
         ...(data.endTime !== undefined ? { endTime: data.endTime?.trim() || null } : {}),
         ...(data.status !== undefined ? { status: data.status } : {}),
         ...(mergedSettings !== undefined ? { settings: mergedSettings as Prisma.InputJsonValue } : {}),
+        ...(data.seatMapConfig !== undefined
+          ? { seatMapConfig: data.seatMapConfig === null ? Prisma.JsonNull : (data.seatMapConfig as Prisma.InputJsonValue) }
+          : {}),
       },
     });
 

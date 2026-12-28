@@ -468,11 +468,25 @@ export default function AccountsPage() {
                 admins.map((a) => (
                   <tr key={a.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
                     <td className="py-3 px-4 font-mono font-bold text-[#1e3a5f] dark:text-sky-400 whitespace-nowrap">
-                      <ShieldCheck className="w-3.5 h-3.5 inline mr-1" />@{a.username}
-                      {(a.username === 'admin' || a.role === 'QUAN_TRI' || a.role === 'ADMIN' || a.role === 'SUPER_ADMIN') && (
-                        <span className="ml-2 px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[10px] font-sans font-semibold">
-                          Cao nhất
+                      <div className="flex items-center flex-wrap gap-1.5">
+                        <span>
+                          <ShieldCheck className="w-3.5 h-3.5 inline mr-1" />@{a.username}
                         </span>
+                        {(a.username === 'admin' || a.role === 'QUAN_TRI' || a.role === 'ADMIN' || a.role === 'SUPER_ADMIN') && (
+                          <span className="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[10px] font-sans font-semibold">
+                            Cao nhất
+                          </span>
+                        )}
+                      </div>
+                      {a.staffCode && (
+                        <div className="mt-0.5 font-sans text-[11px] font-normal">
+                          <Link
+                            to={`/admin/staff/${encodeURIComponent(a.staffCode)}`}
+                            className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 hover:underline"
+                          >
+                            Cán bộ • <span className="font-mono font-semibold">{a.staffCode}</span>
+                          </Link>
+                        </div>
                       )}
                     </td>
                     <td className="py-3 px-4">
@@ -578,7 +592,17 @@ export default function AccountsPage() {
                     studentAccounts.map((s) => (
                       <tr key={s.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
                         <td className="py-2.5 px-4 font-mono font-semibold text-slate-900 dark:text-slate-100">
-                          <div>{s.username}</div>
+                          <div className="flex items-center flex-wrap gap-1.5">
+                            <span>{s.username}</span>
+                            {s.linkedAdmin && (
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 text-[10px] font-sans font-semibold">
+                                <ShieldCheck className="w-3 h-3" />
+                                {s.linkedAdmin.role === 'QUAN_TRI' || s.linkedAdmin.role === 'ADMIN' || s.linkedAdmin.role === 'SUPER_ADMIN'
+                                  ? 'Quản trị viên'
+                                  : ROLE_LABEL_MAP[s.linkedAdmin.role] || 'Quản trị'}
+                              </span>
+                            )}
+                          </div>
                           {accountTab === 'CAN_BO' && s.staffCode && s.staffCode !== s.username && (
                             <div className="text-[10px] font-normal text-slate-400">Mã CB: {s.staffCode}</div>
                           )}
@@ -587,7 +611,17 @@ export default function AccountsPage() {
                         <td className="py-2.5 px-4 text-slate-500 dark:text-slate-400">{s.department || '—'}</td>
                         <td className="py-2.5 px-4 text-slate-700 dark:text-slate-300">{accountTab === 'CAN_BO' ? (s.position || '—') : (s.cohort || '—')}</td>
                         <td className="py-2.5 px-4">
-                          {s.isLocked ? (
+                          {s.linkedAdmin ? (
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                                s.linkedAdmin.isActive
+                                  ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                                  : 'bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
+                              }`}
+                            >
+                              {s.linkedAdmin.isActive ? 'Quản trị • Đang hoạt động' : 'Quản trị • Đã khóa'}
+                            </span>
+                          ) : s.isLocked ? (
                             <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300">
                               Đã khóa
                             </span>
@@ -610,74 +644,86 @@ export default function AccountsPage() {
                           >
                             Xem hồ sơ
                           </Link>
-                          <button
-                            type="button"
-                            disabled={busyId === s.id}
-                            onClick={() => {
-                              setEditingStudent(s);
-                              setStudentPerms(s.permissions || {});
-                            }}
-                            className="text-xs text-emerald-700 dark:text-emerald-400 hover:underline font-semibold disabled:opacity-40"
-                          >
-                            Cấp quyền
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busyId === s.id}
-                            onClick={async () => {
-                              const nextLocked = !s.isLocked;
-                              const label = accountTab === 'CAN_BO' ? 'cán bộ' : 'sinh viên';
-                              const ok = await appConfirm({
-                                title: nextLocked ? 'Khóa tài khoản' : 'Mở khóa tài khoản',
-                                message: nextLocked ? `Khóa tài khoản ${label} ${s.username}?` : `Mở khóa tài khoản ${label} ${s.username}?`,
-                                tone: nextLocked ? 'danger' : 'primary',
-                                confirmText: nextLocked ? 'Khóa tài khoản' : 'Mở khóa',
-                              });
-                              if (!ok) return;
-                              setBusyId(s.id);
-                              try {
-                                await api.patch(`/auth/student-accounts/${s.id}/lock`, { isLocked: nextLocked });
-                                toast.success(nextLocked ? `Đã khóa tài khoản ${s.username}` : `Đã mở khóa tài khoản ${s.username}`);
-                                await loadStudentAccounts(studentPage, appliedStudentSearch, accountTab === 'CAN_BO' ? 'CAN_BO' : 'STUDENTS');
-                              } catch (err: any) {
-                                toast.error(err?.message || 'Không thể cập nhật trạng thái tài khoản');
-                              } finally {
-                                setBusyId(null);
-                              }
-                            }}
-                            className={`text-xs hover:underline font-semibold disabled:opacity-40 ${
-                              s.isLocked ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
-                            }`}
-                          >
-                            {s.isLocked ? 'Mở khóa' : 'Khóa tài khoản'}
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busyId === s.id}
-                            onClick={async () => {
-                              const defaultHint = accountTab === 'CAN_BO' ? 'tên đăng nhập / Mã CB mặc định' : 'MSSV mặc định';
-                              const ok = await appConfirm({
-                                title: 'Đặt lại mật khẩu mặc định',
-                                message: `Đặt lại mật khẩu tài khoản ${s.username} về ${defaultHint}?`,
-                                tone: 'warning',
-                                confirmText: 'Đặt lại mật khẩu',
-                              });
-                              if (!ok) return;
-                              setBusyId(s.id);
-                              try {
-                                await api.post(`/auth/student-accounts/${s.id}/reset-password`);
-                                toast.success(`Đã đặt lại mật khẩu ${s.username} về mặc định`);
-                                await loadStudentAccounts(studentPage, appliedStudentSearch, accountTab === 'CAN_BO' ? 'CAN_BO' : 'STUDENTS');
-                              } catch (err: any) {
-                                toast.error(err?.message || 'Không thể đặt lại mật khẩu');
-                              } finally {
-                                setBusyId(null);
-                              }
-                            }}
-                            className="text-xs text-[#1e3a5f] dark:text-sky-400 hover:underline font-medium disabled:opacity-40"
-                          >
-                            Đặt lại mật khẩu
-                          </button>
+                          {s.linkedAdmin ? (
+                            <button
+                              type="button"
+                              onClick={() => setAccountTab('STAFF')}
+                              className="text-xs text-amber-700 dark:text-amber-400 hover:underline font-semibold"
+                            >
+                              Quản lý ở tab Quản trị
+                            </button>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                disabled={busyId === s.id}
+                                onClick={() => {
+                                  setEditingStudent(s);
+                                  setStudentPerms(s.permissions || {});
+                                }}
+                                className="text-xs text-emerald-700 dark:text-emerald-400 hover:underline font-semibold disabled:opacity-40"
+                              >
+                                Cấp quyền
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busyId === s.id}
+                                onClick={async () => {
+                                  const nextLocked = !s.isLocked;
+                                  const label = accountTab === 'CAN_BO' ? 'cán bộ' : 'sinh viên';
+                                  const ok = await appConfirm({
+                                    title: nextLocked ? 'Khóa tài khoản' : 'Mở khóa tài khoản',
+                                    message: nextLocked ? `Khóa tài khoản ${label} ${s.username}?` : `Mở khóa tài khoản ${label} ${s.username}?`,
+                                    tone: nextLocked ? 'danger' : 'primary',
+                                    confirmText: nextLocked ? 'Khóa tài khoản' : 'Mở khóa',
+                                  });
+                                  if (!ok) return;
+                                  setBusyId(s.id);
+                                  try {
+                                    await api.patch(`/auth/student-accounts/${s.id}/lock`, { isLocked: nextLocked });
+                                    toast.success(nextLocked ? `Đã khóa tài khoản ${s.username}` : `Đã mở khóa tài khoản ${s.username}`);
+                                    await loadStudentAccounts(studentPage, appliedStudentSearch, accountTab === 'CAN_BO' ? 'CAN_BO' : 'STUDENTS');
+                                  } catch (err: any) {
+                                    toast.error(err?.message || 'Không thể cập nhật trạng thái tài khoản');
+                                  } finally {
+                                    setBusyId(null);
+                                  }
+                                }}
+                                className={`text-xs hover:underline font-semibold disabled:opacity-40 ${
+                                  s.isLocked ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+                                }`}
+                              >
+                                {s.isLocked ? 'Mở khóa' : 'Khóa tài khoản'}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busyId === s.id}
+                                onClick={async () => {
+                                  const defaultHint = accountTab === 'CAN_BO' ? 'tên đăng nhập / Mã CB mặc định' : 'MSSV mặc định';
+                                  const ok = await appConfirm({
+                                    title: 'Đặt lại mật khẩu mặc định',
+                                    message: `Đặt lại mật khẩu tài khoản ${s.username} về ${defaultHint}?`,
+                                    tone: 'warning',
+                                    confirmText: 'Đặt lại mật khẩu',
+                                  });
+                                  if (!ok) return;
+                                  setBusyId(s.id);
+                                  try {
+                                    await api.post(`/auth/student-accounts/${s.id}/reset-password`);
+                                    toast.success(`Đã đặt lại mật khẩu ${s.username} về mặc định`);
+                                    await loadStudentAccounts(studentPage, appliedStudentSearch, accountTab === 'CAN_BO' ? 'CAN_BO' : 'STUDENTS');
+                                  } catch (err: any) {
+                                    toast.error(err?.message || 'Không thể đặt lại mật khẩu');
+                                  } finally {
+                                    setBusyId(null);
+                                  }
+                                }}
+                                className="text-xs text-[#1e3a5f] dark:text-sky-400 hover:underline font-medium disabled:opacity-40"
+                              >
+                                Đặt lại mật khẩu
+                              </button>
+                            </>
+                          )}
                         </td>
                       </tr>
                     ))

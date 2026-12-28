@@ -18,6 +18,13 @@ export interface HallSeatRowConfig {
   blocks: number[];
   startNum?: number;
   disabledSeats?: string[];
+  /**
+   * Optional explicit seat layout per block (supports exact hall numbering, right-to-left rows,
+   * empty spacers via null, and non-seat technical/area labels via "LABEL:<text>").
+   */
+  customBlocks?: Array<Array<string | null>>;
+  /** Optional horizontal walkway divider label rendered after this row */
+  aisleAfter?: string;
 }
 
 export interface HallSectionConfig {
@@ -42,6 +49,7 @@ export interface SeatSlot {
   blockIndex: number;
   zone?: string;
   disabled?: boolean;
+  areaLabel?: string;
 }
 
 export const DELEGATE_ROLE_META: Record<
@@ -150,9 +158,60 @@ export function formatSeatCode(row: string, num: number): string {
   return `${row.trim().toUpperCase()}${String(num).padStart(2, '0')}`;
 }
 
+/**
+ * Canonical seat code normalizer so "A01", "A1", "A.1", "A-01" all match the same physical seat.
+ * E.g. "C01" -> "C1", "B.155" -> "B155", "A10" -> "A10".
+ */
+export function normalizeSeatCode(seatCode?: string | null): string {
+  const clean = String(seatCode || '').trim().toUpperCase();
+  if (!clean) return '';
+  const m = clean.match(/^([A-Z]+)[.\-\s]?0*(\d+)$/);
+  if (m) return `${m[1]}${Number(m[2])}`;
+  return clean;
+}
+
 /** Generate physical seat slots for a single configured row */
 export function expandRowSlots(rowCfg: HallSeatRowConfig): SeatSlot[][] {
-  const disabledSet = new Set((rowCfg.disabledSeats || []).map((s) => s.trim().toUpperCase()));
+  const disabledSet = new Set((rowCfg.disabledSeats || []).map((s) => normalizeSeatCode(s)));
+
+  if (Array.isArray(rowCfg.customBlocks) && rowCfg.customBlocks.length > 0) {
+    return rowCfg.customBlocks.map((blockEntries, blockIndex) =>
+      blockEntries.map((entry, slotIdx) => {
+        if (entry === null || entry === '') {
+          return {
+            seatCode: `__EMPTY_${rowCfg.row}_${blockIndex}_${slotIdx}`,
+            row: rowCfg.row.toUpperCase(),
+            num: slotIdx + 1,
+            blockIndex,
+            zone: rowCfg.zone,
+            disabled: true,
+          };
+        }
+        if (entry.startsWith('LABEL:')) {
+          return {
+            seatCode: `__LABEL_${rowCfg.row}_${blockIndex}_${slotIdx}`,
+            row: rowCfg.row.toUpperCase(),
+            num: slotIdx + 1,
+            blockIndex,
+            zone: rowCfg.zone,
+            disabled: true,
+            areaLabel: entry.slice(6).trim(),
+          };
+        }
+        const seatCode = entry.trim().toUpperCase();
+        const parsed = splitSeatRow(seatCode);
+        return {
+          seatCode,
+          row: rowCfg.row.toUpperCase(),
+          num: parsed.num,
+          blockIndex,
+          zone: rowCfg.zone,
+          disabled: disabledSet.has(normalizeSeatCode(seatCode)),
+        };
+      })
+    );
+  }
+
   let num = Math.max(1, rowCfg.startNum || 1);
   return rowCfg.blocks.map((count, blockIndex) => {
     const slots: SeatSlot[] = [];
@@ -164,7 +223,7 @@ export function expandRowSlots(rowCfg: HallSeatRowConfig): SeatSlot[][] {
         num,
         blockIndex,
         zone: rowCfg.zone,
-        disabled: disabledSet.has(seatCode),
+        disabled: disabledSet.has(normalizeSeatCode(seatCode)),
       });
       num++;
     }
@@ -202,13 +261,13 @@ export function describeSeatLocation(
   config?: SeatMapConfig | null
 ): { sectionName: string; wingLabel: string; rowLabel: string; zone?: string } | null {
   if (!seatCode) return null;
-  const target = seatCode.trim().toUpperCase();
+  const target = normalizeSeatCode(seatCode);
   if (config && Array.isArray(config.sections)) {
     for (const sec of config.sections) {
       for (const r of sec.rows || []) {
         const blocks = expandRowSlots(r);
         for (let bi = 0; bi < blocks.length; bi++) {
-          const hit = blocks[bi].find((s) => s.seatCode === target);
+          const hit = blocks[bi].find((s) => !s.disabled && normalizeSeatCode(s.seatCode) === target);
           if (hit) {
             const wingLabel =
               sec.wingLabels?.[bi] ||
@@ -222,7 +281,7 @@ export function describeSeatLocation(
             return {
               sectionName: sec.name,
               wingLabel,
-              rowLabel: r.label || `Dãy ${r.row}`,
+              rowLabel: r.label || `Hàng ${r.row}`,
               zone: r.zone,
             };
           }
@@ -230,7 +289,7 @@ export function describeSeatLocation(
       }
     }
   }
-  const parsed = splitSeatRow(target);
+  const parsed = splitSeatRow(seatCode);
   return {
     sectionName: 'Hội trường chính',
     wingLabel: 'Khu vực hội trường',
@@ -238,11 +297,157 @@ export function describeSeatLocation(
   };
 }
 
+/**
+ * Exact physical seat map of Hội trường B — Trường ĐH Sư phạm TP.HCM (824 ghế):
+ * - Tầng trệt: Khu A (238 ghế, A1..A238) • Khu B (153 ghế, B1..B149, B153..B156 + LIVESTREAM) • Khu C (238 ghế, C1..C238)
+ * - Khu D - Lầu: 195 ghế (D1..D172, D175..D197)
+ */
+export function buildHallBPreset(stageLabel = 'SÂN KHẤU — HỘI TRƯỜNG B'): SeatMapConfig {
+  const rangeAsc = (prefix: string, start: number, end: number): string[] =>
+    Array.from({ length: end - start + 1 }, (_, i) => `${prefix}${start + i}`);
+  const rangeDesc = (prefix: string, high: number, low: number): string[] =>
+    Array.from({ length: high - low + 1 }, (_, i) => `${prefix}${high - i}`);
+
+  const groundRows: HallSeatRowConfig[] = [];
+
+  for (let r = 1; r <= 21; r++) {
+    const aBlock = rangeDesc('A', r * 10, (r - 1) * 10 + 1);
+    const bBlock = r === 8 ? rangeAsc('B', 50, 56) : rangeDesc('B', r * 7, (r - 1) * 7 + 1);
+    const cBlock = rangeAsc('C', (r - 1) * 10 + 1, r * 10);
+    groundRows.push({
+      row: String(r),
+      label: `Hàng ${r}`,
+      zone: r === 1 ? 'VIP' : r <= 12 ? 'STAFF' : 'STUDENT',
+      blocks: [10, 7, 10],
+      customBlocks: [aBlock, bBlock, cBlock],
+      ...(r === 21 ? { aisleAfter: 'Lối đi ngang (Tầng trệt)' } : {}),
+    });
+  }
+
+  // Hàng 22: Khu A (220..211), Khu B (154, 153, LIVESTREAM, 149, 148), Khu C (211..220)
+  groundRows.push({
+    row: '22',
+    label: 'Hàng 22',
+    zone: 'STUDENT',
+    blocks: [10, 7, 10],
+    customBlocks: [
+      rangeDesc('A', 220, 211),
+      ['B154', 'B153', null, 'LABEL:LIVESTREAM', null, 'B149', 'B148'],
+      rangeAsc('C', 211, 220),
+    ],
+  });
+
+  // Hàng 23: Khu A (226..221 + 4 trống), Khu B (B156, B155), Khu C (4 trống + 221..226)
+  groundRows.push({
+    row: '23',
+    label: 'Hàng 23',
+    zone: 'STUDENT',
+    blocks: [10, 7, 10],
+    customBlocks: [
+      [...rangeDesc('A', 226, 221), null, null, null, null],
+      [null, null, null, null, 'B156', 'B155', null],
+      [null, null, null, null, ...rangeAsc('C', 221, 226)],
+    ],
+  });
+
+  // Hàng 24: Khu A (232..227), Khu B (nhãn KHU B), Khu C (227..232)
+  groundRows.push({
+    row: '24',
+    label: 'Hàng 24',
+    zone: 'STUDENT',
+    blocks: [10, 7, 10],
+    customBlocks: [
+      [...rangeDesc('A', 232, 227), null, 'LABEL:KHU A', null, null],
+      [null, null, null, 'LABEL:KHU B', null, null, null],
+      [null, null, 'LABEL:KHU C', null, ...rangeAsc('C', 227, 232)],
+    ],
+  });
+
+  // Hàng 25: Khu A (238..233), Khu B (trống), Khu C (233..238)
+  groundRows.push({
+    row: '25',
+    label: 'Hàng 25',
+    zone: 'STUDENT',
+    blocks: [10, 7, 10],
+    customBlocks: [
+      [...rangeDesc('A', 238, 233), null, null, null, null],
+      [null, null, null, null, null, null, null],
+      [null, null, null, null, ...rangeAsc('C', 233, 238)],
+    ],
+  });
+
+  // Khu D - Lầu (195 ghế)
+  const balconyRows: HallSeatRowConfig[] = [
+    {
+      row: 'L1',
+      label: 'Lầu - Hàng 1',
+      zone: 'STUDENT',
+      blocks: [10, 7, 10],
+      customBlocks: [rangeAsc('D', 1, 10), rangeAsc('D', 11, 17), rangeAsc('D', 18, 27)],
+    },
+    {
+      row: 'L2',
+      label: 'Lầu - Hàng 2',
+      zone: 'STUDENT',
+      blocks: [10, 7, 10],
+      customBlocks: [Array(10).fill(null), rangeAsc('D', 28, 34), Array(10).fill(null)],
+    },
+  ];
+
+  const balconySpec: Array<[number, number, number, number]> = [
+    [3, 35, 43, 50],
+    [4, 58, 66, 73],
+    [5, 81, 89, 96],
+    [6, 104, 112, 119],
+    [7, 127, 135, 142],
+    [8, 150, 158, 165],
+    [9, 175, 183, 190],
+  ];
+  for (const [rNum, leftStart, midStart, rightStart] of balconySpec) {
+    balconyRows.push({
+      row: `L${rNum}`,
+      label: `Lầu - Hàng ${rNum}`,
+      zone: 'STUDENT',
+      blocks: [10, 7, 10],
+      customBlocks: [
+        [...rangeAsc('D', leftStart, leftStart + 7), null, null],
+        rangeAsc('D', midStart, midStart + 6),
+        [null, null, ...rangeAsc('D', rightStart, rightStart + 7)],
+      ],
+    });
+  }
+
+  return {
+    version: 1,
+    presetName: 'Hội trường B — HCMUE (824 ghế)',
+    stageLabel,
+    sections: [
+      {
+        id: 'hall-b-ground',
+        name: 'Tầng trệt — Hội trường B (Khu A • Khu B • Khu C)',
+        wingLabels: ['KHU A (Bên trái)', 'KHU B (Trung tâm)', 'KHU C (Bên phải)'],
+        aisleLabels: ['Lối đi trái', 'Lối đi phải'],
+        rows: groundRows,
+      },
+      {
+        id: 'hall-b-balcony',
+        name: 'Khu D — Lầu (Ban công Hội trường B)',
+        wingLabels: ['Khu D • Cánh trái', 'Khu D • Khu giữa', 'Khu D • Cánh phải'],
+        aisleLabels: ['Lối đi trái', 'Lối đi phải'],
+        rows: balconyRows,
+      },
+    ],
+  };
+}
+
 /** Built-in HCMUE Auditorium Presets */
 export function buildHallPreset(
-  preset: 'TWO_WING' | 'THREE_BLOCK' | 'TWO_FLOOR',
+  preset: 'HALL_B' | 'TWO_WING' | 'THREE_BLOCK' | 'TWO_FLOOR',
   opts?: { rows?: number; leftSeats?: number; midSeats?: number; rightSeats?: number; vipRows?: number; stageLabel?: string }
 ): SeatMapConfig {
+  if (preset === 'HALL_B') {
+    return buildHallBPreset(opts?.stageLabel || 'SÂN KHẤU — HỘI TRƯỜNG B');
+  }
   const stageLabel = opts?.stageLabel || 'SÂN KHẤU / ĐOÀN CHỦ TỌA';
   const vipRows = Math.max(0, opts?.vipRows ?? 2);
 
@@ -333,6 +538,30 @@ export function buildHallPreset(
       },
     ],
   };
+}
+
+export const HCMUE_HALL_OPTIONS = [
+  { value: 'Hội trường B', label: 'Hội trường B (Sơ đồ chuẩn 824 ghế)', hasDefaultMap: true },
+  { value: 'Hội trường A', label: 'Hội trường A', hasDefaultMap: false },
+  { value: 'Hội trường Thư viện', label: 'Hội trường Thư viện', hasDefaultMap: false },
+] as const;
+
+export function isHallBLocation(location?: string | null): boolean {
+  const clean = String(location || '').trim().toLowerCase();
+  if (!clean) return false;
+  return (
+    clean === 'hội trường b' ||
+    clean === 'hoi truong b' ||
+    /(^|[\s,/-])hội\s*trường\s*b($|[\s,/-])/i.test(clean) ||
+    /(^|[\s,/-])hoi\s*truong\s*b($|[\s,/-])/i.test(clean)
+  );
+}
+
+export function getDefaultSeatMapForLocation(location?: string | null, stageLabel?: string): SeatMapConfig | null {
+  if (isHallBLocation(location)) {
+    return buildHallBPreset(stageLabel || 'SÂN KHẤU — HỘI TRƯỜNG B');
+  }
+  return null;
 }
 
 export function isValidSeatMapConfig(raw: any): raw is SeatMapConfig {

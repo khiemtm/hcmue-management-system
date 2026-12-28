@@ -23,6 +23,33 @@ const changePasswordSchema = z.object({
   newPassword: z.string().trim().min(8, 'Mật khẩu mới phải có ít nhất 8 ký tự'),
 });
 
+async function findLinkedAdminForStudent(student: {
+  personType?: string | null;
+  studentNoNormalized: string;
+  permissions?: unknown;
+}) {
+  if (!isStaffPersonType(student.personType)) return null;
+  const rawPerms = (student.permissions as Record<string, unknown> | null) || {};
+  const staffUname = typeof rawPerms.staffUsername === 'string' ? rawPerms.staffUsername.trim() : '';
+  const allAdmins = await prisma.admin.findMany({
+    select: {
+      id: true,
+      username: true,
+      role: true,
+      staffCode: true,
+      isActive: true,
+      lastLoginAt: true,
+    },
+  });
+  return (
+    allAdmins.find(
+      (a) =>
+        (a.staffCode && normalizeStudentNo(a.staffCode) === student.studentNoNormalized) ||
+        (staffUname && a.username.toLowerCase() === staffUname.toLowerCase())
+    ) || null
+  );
+}
+
 router.post('/login', async (req, res) => {
   const parsed = loginSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -32,10 +59,24 @@ router.post('/login', async (req, res) => {
 
   const { username, password } = parsed.data;
   const trimmedUser = username.trim();
+  const normInput = normalizeStudentNo(trimmedUser);
   const isProd = process.env.NODE_ENV === 'production';
 
-  // 1. Check Admin / Staff accounts first
-  const admin = await prisma.admin.findUnique({ where: { username: trimmedUser } });
+  // 1. Check Admin / Staff accounts first (match by username OR linked staffCode e.g. K189 -> truonghm)
+  let admin = await prisma.admin.findFirst({
+    where: {
+      OR: [
+        { username: { equals: trimmedUser, mode: 'insensitive' } },
+        { staffCode: { equals: trimmedUser, mode: 'insensitive' } },
+      ],
+    },
+  });
+  if (!admin && normInput) {
+    const adminsWithCode = await prisma.admin.findMany({
+      where: { staffCode: { not: null } },
+    });
+    admin = adminsWithCode.find((a) => a.staffCode && normalizeStudentNo(a.staffCode) === normInput) || null;
+  }
   if (admin) {
     if (!admin.isActive) {
       res.status(401).json({ success: false, message: 'Tài khoản quản trị đang bị khóa' });
@@ -82,6 +123,7 @@ router.post('/login', async (req, res) => {
         permissions: (admin.permissions as Record<string, boolean> | null) || null,
         department: admin.department,
         fullName: admin.fullName,
+        staffCode: admin.staffCode,
         mustChangePassword: admin.mustChangePassword,
       },
     });
@@ -89,7 +131,7 @@ router.post('/login', async (req, res) => {
   }
 
   // 2. Fallback: Check all Students & Staff (username = MSSV / Mã CB / staffUsername, default password = username)
-  const normMssv = normalizeStudentNo(trimmedUser);
+  const normMssv = normInput;
   let student = await prisma.student.findUnique({ where: { studentNoNormalized: normMssv } });
   if (!student) {
     const lowerUser = trimmedUser.toLowerCase();
@@ -104,6 +146,12 @@ router.post('/login', async (req, res) => {
     }
   }
   if (student) {
+    // Prevent shadow default-password login if this staff member already has a unified Admin account
+    const linkedAdmin = await findLinkedAdminForStudent(student);
+    if (linkedAdmin) {
+      res.status(401).json({ success: false, message: 'Tên đăng nhập hoặc mật khẩu không đúng' });
+      return;
+    }
     const rawPerms = (student.permissions as Record<string, unknown> | null) || {};
     if (rawPerms.isLocked === true) {
       res.status(403).json({ success: false, message: 'Tài khoản đang bị khóa. Vui lòng liên hệ quản trị viên.' });
@@ -605,7 +653,7 @@ router.get('/student-accounts', requireAdmin, requireSuperAdmin, async (req, res
     ];
   }
 
-  const [total, students] = await Promise.all([
+  const [total, students, allAdmins] = await Promise.all([
     prisma.student.count({ where }),
     prisma.student.findMany({
       where,
@@ -616,6 +664,7 @@ router.get('/student-accounts', requireAdmin, requireSuperAdmin, async (req, res
         id: true,
         personType: true,
         studentNo: true,
+        studentNoNormalized: true,
         fullName: true,
         department: true,
         position: true,
@@ -625,23 +674,55 @@ router.get('/student-accounts', requireAdmin, requireSuperAdmin, async (req, res
         updatedAt: true,
       },
     }),
+    isStaff
+      ? prisma.admin.findMany({
+          select: {
+            id: true,
+            username: true,
+            role: true,
+            staffCode: true,
+            isActive: true,
+            lastLoginAt: true,
+          },
+        })
+      : Promise.resolve([]),
   ]);
+
+  const adminByStaffCode = new Map<string, (typeof allAdmins)[number]>();
+  const adminByUsername = new Map<string, (typeof allAdmins)[number]>();
+  for (const a of allAdmins) {
+    if (a.staffCode) adminByStaffCode.set(normalizeStudentNo(a.staffCode), a);
+    adminByUsername.set(a.username.toLowerCase(), a);
+  }
 
   res.json({
     success: true,
     data: students.map((s) => {
       const perms = (s.permissions as Record<string, unknown> | null) || {};
+      const staffUname = isStaff && typeof perms.staffUsername === 'string' && perms.staffUsername ? perms.staffUsername.trim() : '';
+      const linkedAdmin = isStaff
+        ? adminByStaffCode.get(s.studentNoNormalized) || (staffUname ? adminByUsername.get(staffUname.toLowerCase()) : undefined) || null
+        : null;
       return {
         id: s.id,
         personType: s.personType,
-        username: isStaff && typeof perms.staffUsername === 'string' && perms.staffUsername ? perms.staffUsername : s.studentNo,
+        username: linkedAdmin ? linkedAdmin.username : (staffUname || s.studentNo),
         staffCode: s.studentNo,
         fullName: s.fullName,
         department: s.department,
         position: s.position,
         cohort: s.cohort,
-        isActivated: Boolean(s.passwordHash),
-        isLocked: Boolean(perms.isLocked),
+        isActivated: linkedAdmin ? true : Boolean(s.passwordHash),
+        isLocked: linkedAdmin ? !linkedAdmin.isActive : Boolean(perms.isLocked),
+        linkedAdmin: linkedAdmin
+          ? {
+              id: linkedAdmin.id,
+              username: linkedAdmin.username,
+              role: linkedAdmin.role,
+              isActive: linkedAdmin.isActive,
+              lastLoginAt: linkedAdmin.lastLoginAt,
+            }
+          : null,
         permissions: perms,
         updatedAt: s.updatedAt,
       };
@@ -652,9 +733,20 @@ router.get('/student-accounts', requireAdmin, requireSuperAdmin, async (req, res
 
 router.patch('/student-accounts/:id/permissions', requireAdmin, requireSuperAdmin, async (req, res) => {
   const id = String(req.params.id);
-  const existing = await prisma.student.findUnique({ where: { id }, select: { permissions: true } });
+  const existing = await prisma.student.findUnique({
+    where: { id },
+    select: { personType: true, studentNoNormalized: true, permissions: true },
+  });
   if (!existing) {
     res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản' });
+    return;
+  }
+  const linkedAdmin = await findLinkedAdminForStudent(existing);
+  if (linkedAdmin) {
+    res.status(400).json({
+      success: false,
+      message: `Tài khoản này đã là Quản trị viên (@${linkedAdmin.username}). Vui lòng quản lý tại tab Tài khoản Quản trị & Đơn vị.`,
+    });
     return;
   }
   const input = z.record(z.enum(STUDENT_PERMISSION_KEYS), z.boolean()).safeParse(req.body?.permissions);
@@ -692,10 +784,18 @@ router.patch('/student-accounts/:id/lock', requireAdmin, requireSuperAdmin, asyn
   const isLocked = Boolean(req.body?.isLocked);
   const existing = await prisma.student.findUnique({
     where: { id },
-    select: { id: true, studentNo: true, permissions: true },
+    select: { id: true, personType: true, studentNo: true, studentNoNormalized: true, permissions: true },
   });
   if (!existing) {
     res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản sinh viên' });
+    return;
+  }
+  const linkedAdmin = await findLinkedAdminForStudent(existing);
+  if (linkedAdmin) {
+    res.status(400).json({
+      success: false,
+      message: `Tài khoản này đã là Quản trị viên (@${linkedAdmin.username}). Vui lòng khóa/mở khóa tại tab Tài khoản Quản trị & Đơn vị.`,
+    });
     return;
   }
   const currentPerms = (existing.permissions as Record<string, boolean> | null) || {};
@@ -719,6 +819,22 @@ router.patch('/student-accounts/:id/lock', requireAdmin, requireSuperAdmin, asyn
 
 router.post('/student-accounts/:id/reset-password', requireAdmin, requireSuperAdmin, async (req, res) => {
   const id = String(req.params.id);
+  const existing = await prisma.student.findUnique({
+    where: { id },
+    select: { id: true, personType: true, studentNo: true, studentNoNormalized: true, permissions: true },
+  });
+  if (!existing) {
+    res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản' });
+    return;
+  }
+  const linkedAdmin = await findLinkedAdminForStudent(existing);
+  if (linkedAdmin) {
+    res.status(400).json({
+      success: false,
+      message: `Tài khoản này đã là Quản trị viên (@${linkedAdmin.username}). Vui lòng đặt lại mật khẩu tại tab Tài khoản Quản trị & Đơn vị.`,
+    });
+    return;
+  }
   const updated = await prisma.student.update({
     where: { id },
     data: { passwordHash: null },
@@ -749,6 +865,15 @@ router.post('/student/login', async (req, res) => {
   const student = await prisma.student.findUnique({ where: { studentNoNormalized: norm } });
   if (!student) {
     res.status(401).json({ success: false, message: 'MSSV hoặc mật khẩu không đúng' });
+    return;
+  }
+
+  const linkedAdmin = await findLinkedAdminForStudent(student);
+  if (linkedAdmin) {
+    res.status(403).json({
+      success: false,
+      message: 'Tài khoản này là Quản trị viên. Vui lòng đăng nhập tại cổng đăng nhập chính bằng mật khẩu quản trị.',
+    });
     return;
   }
 

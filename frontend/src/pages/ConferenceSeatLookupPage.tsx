@@ -15,9 +15,11 @@ import {
   DELEGATE_ROLE_META,
   describeSeatLocation,
   expandRowSlots,
+  getDefaultSeatMapForLocation,
   isStaffType,
   isValidSeatMapConfig,
   normalizeDelegateRole,
+  normalizeSeatCode,
   SeatMapConfig,
 } from '../utils/conferenceHall';
 import { formatDateVN } from '../utils/format';
@@ -79,12 +81,13 @@ export default function ConferenceSeatLookupPage() {
   };
 
   const hallConfig: SeatMapConfig | null = useMemo(() => {
-    return isValidSeatMapConfig(conference?.seatMapConfig)
-      ? (conference.seatMapConfig as SeatMapConfig)
-      : null;
-  }, [conference?.seatMapConfig]);
+    if (isValidSeatMapConfig(conference?.seatMapConfig)) {
+      return conference.seatMapConfig as SeatMapConfig;
+    }
+    return getDefaultSeatMapForLocation(conference?.location, conference?.settings?.stageLabel);
+  }, [conference?.seatMapConfig, conference?.location, conference?.settings?.stageLabel]);
 
-  const activeSeatCode = selected?.seatCode?.trim().toUpperCase() || '';
+  const activeSeatCode = normalizeSeatCode(selected?.seatCode);
   const seatLocation = useMemo(
     () => describeSeatLocation(activeSeatCode, hallConfig),
     [activeSeatCode, hallConfig]
@@ -284,7 +287,7 @@ export default function ConferenceSeatLookupPage() {
                                     <div key={bi} className="flex gap-1">
                                       {slots.map((slot) => {
                                         if (slot.disabled) return <span key={slot.seatCode} className="w-3.5 h-3.5" />;
-                                        const isMe = slot.seatCode === activeSeatCode;
+                                        const isMe = normalizeSeatCode(slot.seatCode) === activeSeatCode;
                                         return (
                                           <span
                                             key={slot.seatCode}

@@ -29,11 +29,13 @@ import {
   compareSeatRows,
   DELEGATE_ROLE_META,
   expandRowSlots,
+  getDefaultSeatMapForLocation,
   indexToRowLetter,
   isStaffType,
   isValidSeatMapConfig,
   listPhysicalSeatCodes,
   normalizeDelegateRole,
+  normalizeSeatCode,
   rowLetterToIndex,
   SeatMapConfig,
 } from '../utils/conferenceHall';
@@ -163,8 +165,9 @@ export default function ConferenceSeatsPage() {
   }, [search, typeFilter, filterMode]);
 
   const hallConfig: SeatMapConfig | null = useMemo(() => {
-    return isValidSeatMapConfig(conference?.seatMapConfig) ? (conference.seatMapConfig as SeatMapConfig) : null;
-  }, [conference?.seatMapConfig]);
+    if (isValidSeatMapConfig(conference?.seatMapConfig)) return conference.seatMapConfig as SeatMapConfig;
+    return getDefaultSeatMapForLocation(conference?.location, conference?.settings?.stageLabel);
+  }, [conference?.seatMapConfig, conference?.location, conference?.settings?.stageLabel]);
 
   useEffect(() => {
     if (autoOpen && hallConfig) {
@@ -200,7 +203,7 @@ export default function ConferenceSeatsPage() {
   const seatOwnerMap = useMemo(() => {
     const map = new Map<string, any>();
     for (const p of participants) {
-      const code = (drafts[p.id] ?? p.seatCode ?? '').trim().toUpperCase();
+      const code = normalizeSeatCode(drafts[p.id] ?? p.seatCode ?? '');
       if (code && !map.has(code)) map.set(code, p);
     }
     return map;
@@ -904,7 +907,8 @@ export default function ConferenceSeatsPage() {
                         const blocks = expandRowSlots(rowCfg);
                         const isVipRow = rowCfg.zone === 'VIP';
                         return (
-                          <div key={rowCfg.row} className="flex items-center gap-2.5 break-inside-avoid">
+                          <React.Fragment key={rowCfg.row}>
+                          <div className="flex items-center gap-2.5 break-inside-avoid">
                             <div
                               className={`w-8 h-14 rounded-xl flex flex-col items-center justify-center font-mono text-xs font-black shrink-0 border ${
                                 isVipRow
@@ -926,14 +930,24 @@ export default function ConferenceSeatsPage() {
                                 <div
                                   className="flex-1 grid gap-1.5"
                                   style={{
-                                    gridTemplateColumns: `repeat(${Math.max(1, maxPerBlock[bi] || slots.length)}, minmax(96px, 1fr))`,
+                                    gridTemplateColumns: `repeat(${Math.max(1, maxPerBlock[bi] || slots.length)}, minmax(76px, 1fr))`,
                                   }}
                                 >
                                   {slots.map((slot) => {
+                                    if (slot.areaLabel) {
+                                      return (
+                                        <div
+                                          key={slot.seatCode}
+                                          className="h-14 rounded-xl border border-dashed border-amber-300 dark:border-amber-700/70 bg-amber-50/70 dark:bg-amber-950/30 flex items-center justify-center text-[10px] font-black tracking-wider text-amber-800 dark:text-amber-300 px-1 text-center"
+                                        >
+                                          {slot.areaLabel}
+                                        </div>
+                                      );
+                                    }
                                     if (slot.disabled) {
                                       return <div key={slot.seatCode} className="h-14 rounded-xl bg-transparent" />;
                                     }
-                                    const occupant = seatOwnerMap.get(slot.seatCode);
+                                    const occupant = seatOwnerMap.get(normalizeSeatCode(slot.seatCode));
                                     if (occupant) {
                                       const dimmed = Boolean((search || typeFilter !== 'ALL' || filterMode !== 'ALL') && !filteredIdSet.has(occupant.id));
                                       return renderOccupiedCard(occupant, slot.seatCode, dimmed);
@@ -969,6 +983,12 @@ export default function ConferenceSeatsPage() {
                               {rowCfg.row}
                             </div>
                           </div>
+                          {rowCfg.aisleAfter && (
+                            <div className="my-2 py-1 rounded-lg border border-dashed border-amber-300 dark:border-amber-700/70 bg-amber-50/70 dark:bg-amber-950/20 text-center text-[10px] font-bold uppercase tracking-[0.2em] text-amber-700 dark:text-amber-300">
+                              {rowCfg.aisleAfter}
+                            </div>
+                          )}
+                          </React.Fragment>
                         );
                       })}
                     </div>

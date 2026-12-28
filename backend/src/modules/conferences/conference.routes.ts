@@ -114,7 +114,7 @@ router.post('/', requireConferenceManager, async (req: Request, res: Response) =
 });
 
 router.patch('/:id', requireConferenceManager, async (req: Request, res: Response) => {
-  const { code, name, description, eventDate, startTime, endTime, location, status, settings } = req.body || {};
+  const { code, name, description, eventDate, startTime, endTime, location, status, settings, seatMapConfig } = req.body || {};
   const normalizedStatus =
     typeof status === 'string' && ['DRAFT', 'OPEN', 'CLOSED', 'ARCHIVED'].includes(status.toUpperCase())
       ? (status.toUpperCase() as ConferenceStatus)
@@ -122,7 +122,7 @@ router.patch('/:id', requireConferenceManager, async (req: Request, res: Respons
   try {
     const updated = await ConferenceService.update(
       String(req.params.id),
-      { code, name, description, eventDate, startTime, endTime, location, status: normalizedStatus, settings },
+      { code, name, description, eventDate, startTime, endTime, location, status: normalizedStatus, settings, seatMapConfig },
       req.admin!.id
     );
     if (!updated) {
