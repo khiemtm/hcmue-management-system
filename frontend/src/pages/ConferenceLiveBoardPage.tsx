@@ -1920,12 +1920,14 @@ export default function ConferenceLiveBoardPage() {
         </section>
       </main>
 
-      {/* BEAT 1: 5-SECOND INSTITUTIONAL WELCOME POPUP (TOP: LOGO + SCHOOL + CONFERENCE | LEFT: PORTRAIT | RIGHT: NAME, POSITION, DEPT, CODE, SEAT) */}
+      {/* BEAT 1: 5-SECOND INSTITUTIONAL WELCOME POPUP (CENTERED TOP HEADER + LEFT PORTRAIT + RIGHT DETAILS) */}
       {welcomeOverlay && (() => {
         const d = welcomeOverlay.delegate;
         const isVip = normalizeDelegateRole(d.delegateRole) === 'VIP';
         const isStaff = isStaffType(d.personType);
         const portraitSrc = d.photoUrl || (d.personCode ? `/api/students/photo/${encodeURIComponent(d.personCode)}` : null);
+        const rawPos = (d.position || '').trim();
+        const displayPosition = rawPos && !/^sinh\s+viên\s+k\d+$/i.test(rawPos) ? rawPos : null;
         const progressKey = `${d.id}-${d.checkedInAt || ''}`;
         return (
           <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center p-4 sm:p-6 bg-slate-950/80">
@@ -1937,30 +1939,28 @@ export default function ConferenceLiveBoardPage() {
                   : 'border-sky-400/70 bg-[#0f2442]'
               } ${welcomeOverlay.phase === 'EXIT' ? 'animate-hcmue-welcome-out' : 'animate-hcmue-welcome-in'}`}
             >
-              {/* Top Institutional Header: Logo + School Name + Conference Name + Welcome Title */}
-              <div className="flex flex-col sm:flex-row items-center gap-4 pb-5 border-b border-white/15">
-                <div className="animate-hcmue-logo-in w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white p-2 ring-2 ring-amber-400/80 shadow-lg flex items-center justify-center shrink-0">
+              {/* Centered Institutional Header: Logo + School Name + Conference Name + Welcome Title */}
+              <div className="flex flex-col items-center text-center gap-2 pb-5 border-b border-white/15">
+                <div className="animate-hcmue-logo-in w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white p-2 ring-2 ring-amber-400/80 shadow-lg flex items-center justify-center">
                   <img
                     src="/logo_hcmue.png"
                     alt="Trường Đại học Sư phạm TP.HCM"
                     className="w-full h-full object-contain"
                   />
                 </div>
-                <div className="text-center sm:text-left min-w-0 flex-1 space-y-1">
-                  <div className="text-xs sm:text-sm font-bold uppercase tracking-[0.16em] text-sky-200">
-                    Trường Đại học Sư phạm Thành phố Hồ Chí Minh
-                  </div>
-                  <div className="text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-snug">
-                    {conference.name}
-                  </div>
-                  <div
-                    className={`inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold uppercase tracking-wider ${
-                      isVip ? 'text-amber-300' : 'text-emerald-300'
-                    }`}
-                  >
-                    {isVip && <Crown className="w-4 h-4" />}
-                    {isVip ? 'Trân trọng chào đón Đại biểu VIP' : welcomeTitleText}
-                  </div>
+                <div className="text-xs sm:text-sm font-bold uppercase tracking-[0.18em] text-sky-200 mt-1">
+                  Trường Đại học Sư phạm Thành phố Hồ Chí Minh
+                </div>
+                <div className="text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-snug max-w-3xl">
+                  {conference.name}
+                </div>
+                <div
+                  className={`inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold uppercase tracking-wider ${
+                    isVip ? 'text-amber-300' : 'text-emerald-300'
+                  }`}
+                >
+                  {isVip && <Crown className="w-4 h-4" />}
+                  {isVip ? 'Trân trọng chào đón Đại biểu VIP' : welcomeTitleText}
                 </div>
               </div>
 
@@ -1995,7 +1995,7 @@ export default function ConferenceLiveBoardPage() {
                   )}
                 </div>
 
-                {/* RIGHT: Name, Position, Department, Code, Seat */}
+                {/* RIGHT: Name, Custom Conference Position, Department, Code, Seat */}
                 <div className="flex-1 min-w-0 flex flex-col justify-between text-center sm:text-left gap-4">
                   <div className="space-y-2.5">
                     <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
@@ -2012,9 +2012,9 @@ export default function ConferenceLiveBoardPage() {
                       {d.fullName}
                     </h2>
 
-                    {d.position && (
+                    {displayPosition && (
                       <div className={`text-lg sm:text-2xl font-bold ${isVip ? 'text-amber-300' : 'text-emerald-300'}`}>
-                        {d.position}
+                        {displayPosition}
                       </div>
                     )}
 

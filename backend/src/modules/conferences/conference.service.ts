@@ -970,8 +970,7 @@ export class ConferenceService {
             existingProfilePatches.push({ id: existing.id, data: updateData });
           }
 
-          const snapshotPos =
-            row.position || (isExistingStaff ? existing.position : existing.cohort ? `Sinh viên ${existing.cohort}` : 'Sinh viên');
+          const snapshotPos = row.position || (isExistingStaff ? existing.position : null);
           const snapshotName = row.fullName || existing.fullName;
 
           if (existingParticipant) {
@@ -1376,8 +1375,7 @@ export class ConferenceService {
               employeeCodeSnapshot: p.studentNo,
               fullNameSnapshot: p.fullName,
               departmentSnapshot: p.department,
-              positionSnapshot:
-                p.position || (!isStaffPersonType(p.personType) && p.cohort ? `Sinh viên ${p.cohort}` : null),
+              positionSnapshot: isStaffPersonType(p.personType) ? p.position || null : null,
               delegateRole: defaultRole,
             })),
             skipDuplicates: true,
