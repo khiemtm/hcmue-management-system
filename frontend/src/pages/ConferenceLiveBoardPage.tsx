@@ -188,6 +188,7 @@ export default function ConferenceLiveBoardPage() {
   const [sectionFilter, setSectionFilter] = useState<string>('ALL');
   const [seatSearch, setSeatSearch] = useState('');
   const [compactSeats, setCompactSeats] = useState(true);
+  const [fullMapMode, setFullMapMode] = useState(false);
   const [autoCycle, setAutoCycle] = useState(false);
   const [deptSearch, setDeptSearch] = useState('');
   const [stageDark, setStageDark] = useState(true);
@@ -907,6 +908,17 @@ export default function ConferenceLiveBoardPage() {
 
         {/* Right: Digital Clock + Essential Controls */}
         <div className="flex items-center gap-2 shrink-0">
+          {fullMapMode && (
+            <div
+              className={`hidden sm:flex items-center gap-2 px-3 py-1 rounded-lg border text-xs font-bold tabular-nums ${
+                dark ? 'bg-[#0f2442] border-slate-700 text-white' : 'bg-[#1e3a5f] border-[#1e3a5f] text-white'
+              }`}
+            >
+              <span className="text-emerald-400">{stats.checkedIn.toLocaleString('vi-VN')}</span>
+              <span className="text-sky-200/80">/ {stats.total.toLocaleString('vi-VN')}</span>
+              <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[11px]">{stats.percent}%</span>
+            </div>
+          )}
           <div
             className={`hidden md:flex items-baseline gap-2 px-3 py-1 rounded-lg border ${
               dark ? 'bg-slate-900 border-slate-800' : 'bg-slate-50 border-slate-200'
@@ -919,6 +931,30 @@ export default function ConferenceLiveBoardPage() {
           </div>
 
           <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                setFullMapMode((prev) => {
+                  const next = !prev;
+                  if (next) {
+                    setViewTab('SEATS');
+                    setCompactSeats(true);
+                  }
+                  return next;
+                });
+              }}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-bold transition ${
+                fullMapMode
+                  ? 'border-emerald-500 bg-emerald-600 text-white hover:bg-emerald-500'
+                  : dark
+                  ? 'border-slate-700 bg-slate-800 text-sky-300 hover:bg-slate-700'
+                  : 'border-slate-300 bg-white text-[#1e3a5f] hover:bg-slate-100'
+              }`}
+              title={fullMapMode ? 'Quay lại giao diện đầy đủ (có danh sách vừa check-in)' : 'Phóng toàn bộ sơ đồ ghế kín màn hình'}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">{fullMapMode ? 'Thoát Full sơ đồ' : 'Full sơ đồ'}</span>
+            </button>
             <button
               type="button"
               onClick={() => setAutoCycle((v) => !v)}
@@ -980,7 +1016,8 @@ export default function ConferenceLiveBoardPage() {
 
       {/* Main Responsive Dashboard Content (Tight chrome for 100% Fit-to-Screen) */}
       <main className="flex-1 min-h-0 p-2 lg:p-2.5 flex flex-col gap-2 overflow-y-auto lg:overflow-hidden">
-        {/* Slim Single-Row Executive KPI Strip */}
+        {/* Slim Single-Row Executive KPI Strip (hidden in Full Map Mode) */}
+        {!fullMapMode && (
         <section className="shrink-0 grid grid-cols-2 lg:grid-cols-12 gap-2">
           <div
             className={`col-span-2 lg:col-span-4 rounded-xl border px-3 py-2 flex flex-col justify-between ${
@@ -1069,10 +1106,12 @@ export default function ConferenceLiveBoardPage() {
             </div>
           </div>
         </section>
+        )}
 
-        {/* Main 12-Column Live Stage (3 cols Spotlight/Ticker + 9 cols Hall B) */}
+        {/* Main 12-Column Live Stage (3/9 cols normal, or 12 cols Full Map Mode) */}
         <section className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-2.5">
-          {/* LEFT 3 COLS: Spotlight + Live Ticker + Optional QR Card */}
+          {/* LEFT 3 COLS: Spotlight + Live Ticker + Optional QR Card (hidden in Full Map Mode) */}
+          {!fullMapMode && (
           <div className="lg:col-span-3 flex flex-col gap-2.5 min-h-0">
             <div
               className={`shrink-0 rounded-xl border p-3 flex flex-col gap-2.5 transition-colors duration-300 ${
@@ -1307,9 +1346,10 @@ export default function ConferenceLiveBoardPage() {
               </div>
             )}
           </div>
+          )}
 
-          {/* RIGHT 9 COLS: Live Illuminated Hall Seat Map | Department Progress | Check-in Velocity */}
-          <div className={`lg:col-span-9 rounded-xl border flex flex-col min-h-[420px] lg:min-h-0 overflow-hidden ${cardBg}`}>
+          {/* RIGHT 9 COLS (or FULL 12 COLS in Full Map Mode) */}
+          <div className={`${fullMapMode ? 'lg:col-span-12' : 'lg:col-span-9'} rounded-xl border flex flex-col min-h-[420px] lg:min-h-0 overflow-hidden ${cardBg}`}>
             <div
               className={`shrink-0 px-3 py-1.5 border-b flex flex-wrap items-center justify-between gap-2 ${
                 dark ? 'border-slate-800' : 'border-slate-200'
@@ -1621,7 +1661,7 @@ export default function ConferenceLiveBoardPage() {
                                       </div>
                                     </div>
                                     {rowCfg.aisleAfter && (
-                                      <div className={`shrink-0 ${compactSeats ? 'my-[1px] py-0 text-[7.5px] leading-tight' : 'my-2 py-1 text-[10px]'} rounded border border-dashed text-center font-bold uppercase tracking-[0.2em] ${dark ? 'border-amber-500/30 bg-amber-500/5 text-amber-300/80' : 'border-amber-300 bg-amber-50/70 text-amber-800'}`}>
+                                      <div className={`shrink-0 ${compactSeats ? 'my-[2px] py-0 text-[7.5px] leading-tight' : 'my-2 py-1 text-[10px]'} rounded border border-dashed text-center font-semibold uppercase tracking-[0.22em] ${dark ? 'border-slate-700/80 bg-slate-900/60 text-slate-400' : 'border-slate-300 bg-slate-100/80 text-slate-500'}`}>
                                         {rowCfg.aisleAfter}
                                       </div>
                                     )}
