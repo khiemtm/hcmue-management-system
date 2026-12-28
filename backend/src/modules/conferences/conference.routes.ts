@@ -5,6 +5,8 @@ import multer from 'multer';
 import ExcelJS from 'exceljs';
 import { ConferenceStatus } from '@prisma/client';
 import { ConferenceService } from './conference.service';
+import { prisma } from '../../utils/prisma';
+import { normalizeStudentNo, normalizeVietnamese } from '../../utils/normalize';
 import {
   requireAdmin,
   requirePermission,
@@ -15,6 +17,7 @@ import {
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 30 * 1024 * 1024 } });
 const uploadPhoto = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
+const uploadBulkPhotos = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 100 } });
 const CONF_PHOTOS_DIR = path.resolve(process.cwd(), 'uploads', 'conference-photos');
 const requireConferenceManager = [requireAdmin, requirePermission('canManageAttendance')];
 const requireConferenceScanner = [requireScopedAccountOrDevice, requirePermissionOrDevice('canManageAttendance')];
@@ -445,6 +448,163 @@ router.patch('/:id/participants/:participantId', requireConferenceScanner, async
     throw err;
   }
 });
+
+router.post(
+  '/:id/participants/photos/bulk',
+  requireConferenceManager,
+  uploadBulkPhotos.array('photos', 100),
+  async (req: Request, res: Response) => {
+    const files = (req.files as Express.Multer.File[] | undefined) || [];
+    if (files.length === 0) {
+      res.status(400).json({ success: false, message: 'Vui lòng chọn ít nhất 1 tệp ảnh (JPG, PNG, WEBP)' });
+      return;
+    }
+    const confId = String(req.params.id);
+    const participants = await prisma.conferenceParticipant.findMany({
+      where: { conferenceId: confId },
+      select: {
+        id: true,
+        employeeCodeSnapshot: true,
+        fullNameSnapshot: true,
+        seatCode: true,
+        student: {
+          select: {
+            studentNo: true,
+            studentNoNormalized: true,
+            cardNumber: true,
+            fullName: true,
+          },
+        },
+      },
+    });
+    if (participants.length === 0) {
+      res.status(400).json({ success: false, message: 'Hội nghị chưa có đại biểu nào để gắn ảnh' });
+      return;
+    }
+
+    const byCode = new Map<string, string>();
+    const byCard = new Map<string, string>();
+    const bySeat = new Map<string, string>();
+    const byName = new Map<string, string>();
+    const nameCounts = new Map<string, number>();
+
+    const canonSeat = (raw?: string | null) => {
+      const clean = String(raw || '').trim().toUpperCase();
+      const m = clean.match(/^([A-Z]+)[.\-\s]?0*(\d+)$/);
+      return m ? `${m[1]}${Number(m[2])}` : clean;
+    };
+
+    for (const p of participants) {
+      const code1 = normalizeStudentNo(p.employeeCodeSnapshot || '');
+      const code2 = p.student.studentNoNormalized || '';
+      if (code1) byCode.set(code1, p.id);
+      if (code2) byCode.set(code2, p.id);
+      // Also allow numeric code without leading zeros for staff (e.g. 525 vs 0525)
+      const digits = (code1 || code2).replace(/^K0*|^0+/, '');
+      if (digits && !byCode.has(`NUM:${digits}`)) byCode.set(`NUM:${digits}`, p.id);
+
+      const card = (p.student.cardNumber || '').replace(/[^0-9]/g, '');
+      if (card) byCard.set(card, p.id);
+
+      if (p.seatCode) {
+        const sc = canonSeat(p.seatCode);
+        if (sc) bySeat.set(sc, p.id);
+      }
+
+      for (const rawName of [p.fullNameSnapshot, p.student.fullName]) {
+        const nm = normalizeVietnamese(rawName || '');
+        if (!nm) continue;
+        nameCounts.set(nm, (nameCounts.get(nm) || 0) + 1);
+        byName.set(nm, p.id);
+      }
+    }
+
+    const dir = path.join(CONF_PHOTOS_DIR, confId);
+    fs.mkdirSync(dir, { recursive: true });
+    const nowTs = Date.now();
+    const updates: Array<{ participantId: string; photoUrl: string }> = [];
+    const unmatchedFiles: string[] = [];
+    let invalid = 0;
+
+    for (const file of files) {
+      const detected = file.buffer ? detectImageExt(file.buffer) : null;
+      if (!detected) {
+        invalid++;
+        unmatchedFiles.push(`${file.originalname} (không phải ảnh hợp lệ)`);
+        continue;
+      }
+      // Decode UTF-8 filename cleanly (multer sometimes encodes latin1)
+      let origName = file.originalname || '';
+      try {
+        const decoded = Buffer.from(origName, 'latin1').toString('utf8');
+        if (!decoded.includes('\ufffd')) origName = decoded;
+      } catch {
+        // keep original
+      }
+      const stem = origName.replace(/\.[^.]+$/, '').trim();
+      const normCode = normalizeStudentNo(stem);
+      const trailingCardMatch = stem.match(/^(.*)-(\d{6,})$/);
+      const trailingCard = trailingCardMatch ? trailingCardMatch[2] : /^\d{10,}$/.test(stem) ? stem : '';
+      const namePrefix = trailingCardMatch ? trailingCardMatch[1].trim() : stem;
+
+      let matchedPid: string | undefined;
+      // 1. Card number match
+      if (trailingCard) matchedPid = byCard.get(trailingCard);
+      // 2. Exact code match (MSSV / Mã CB)
+      if (!matchedPid && normCode) {
+        matchedPid = byCode.get(normCode);
+        if (!matchedPid) {
+          const digits = normCode.replace(/^K0*|^0+/, '');
+          if (digits) matchedPid = byCode.get(`NUM:${digits}`);
+        }
+      }
+      // 3. Seat code match (e.g. A01.jpg -> A1)
+      if (!matchedPid) {
+        const sc = canonSeat(stem);
+        if (sc) matchedPid = bySeat.get(sc);
+      }
+      // 4. Unique normalized full name match
+      if (!matchedPid) {
+        const nm = normalizeVietnamese(namePrefix);
+        if (nm && (nameCounts.get(nm) || 0) <= 2 && byName.has(nm)) {
+          matchedPid = byName.get(nm);
+        }
+      }
+
+      if (!matchedPid) {
+        unmatchedFiles.push(origName);
+        continue;
+      }
+
+      for (const oldExt of ['jpg', 'jpeg', 'png', 'webp']) {
+        const oldPath = path.join(dir, `${matchedPid}.${oldExt}`);
+        if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+      }
+      const fileName = `${matchedPid}.${detected.ext}`;
+      fs.writeFileSync(path.join(dir, fileName), file.buffer);
+      updates.push({
+        participantId: matchedPid,
+        photoUrl: `/api/conferences/photos/${confId}/${fileName}?v=${nowTs}`,
+      });
+    }
+
+    if (updates.length > 0) {
+      await ConferenceService.bulkSetParticipantPhotos(confId, updates, req.admin!.id);
+    }
+
+    res.json({
+      success: true,
+      message: `Đã gắn thành công ${updates.length}/${files.length} ảnh đại biểu`,
+      summary: {
+        totalFiles: files.length,
+        matched: updates.length,
+        unmatched: unmatchedFiles.length,
+        invalid,
+        unmatchedFiles: unmatchedFiles.slice(0, 50),
+      },
+    });
+  }
+);
 
 router.post(
   '/:id/participants/:participantId/photo',

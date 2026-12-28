@@ -110,6 +110,17 @@ export default function ConferenceDetailPage() {
   const [savingParticipant, setSavingParticipant] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const bulkPhotoInputRef = useRef<HTMLInputElement | null>(null);
+  const [bulkPhotoFiles, setBulkPhotoFiles] = useState<File[]>([]);
+  const [uploadingBulkPhotos, setUploadingBulkPhotos] = useState(false);
+  const [bulkPhotoProgress, setBulkPhotoProgress] = useState('');
+  const [bulkPhotoResult, setBulkPhotoResult] = useState<{
+    totalFiles: number;
+    matched: number;
+    unmatched: number;
+    invalid: number;
+    unmatchedFiles: string[];
+  } | null>(null);
 
   // Print Badges Modal
   const [printOpen, setPrintOpen] = useState(false);
@@ -474,6 +485,42 @@ export default function ConferenceDetailPage() {
     } catch (e: any) {
       toast.error(e.message || 'Không thể xóa Hội nghị');
       setDeleting(false);
+    }
+  };
+
+  const runBulkPhotoUpload = async () => {
+    if (bulkPhotoFiles.length === 0 || uploadingBulkPhotos) return;
+    setUploadingBulkPhotos(true);
+    setBulkPhotoResult(null);
+    const CHUNK_SIZE = 40;
+    let totalFiles = 0;
+    let matched = 0;
+    let unmatched = 0;
+    let invalid = 0;
+    const unmatchedFiles: string[] = [];
+    try {
+      for (let i = 0; i < bulkPhotoFiles.length; i += CHUNK_SIZE) {
+        const chunk = bulkPhotoFiles.slice(i, i + CHUNK_SIZE);
+        setBulkPhotoProgress(`Đang tải ${Math.min(i + chunk.length, bulkPhotoFiles.length)} / ${bulkPhotoFiles.length} ảnh...`);
+        const fd = new FormData();
+        for (const f of chunk) fd.append('photos', f);
+        const res = await api.post(`/conferences/${id}/participants/photos/bulk`, fd);
+        const s = res.summary || {};
+        totalFiles += s.totalFiles || chunk.length;
+        matched += s.matched || 0;
+        unmatched += s.unmatched || 0;
+        invalid += s.invalid || 0;
+        if (Array.isArray(s.unmatchedFiles)) unmatchedFiles.push(...s.unmatchedFiles);
+      }
+      setBulkPhotoResult({ totalFiles, matched, unmatched, invalid, unmatchedFiles: unmatchedFiles.slice(0, 60) });
+      toast.success(`Đã gắn thành công ${matched}/${totalFiles} ảnh đại biểu cho Hội nghị`);
+      setBulkPhotoFiles([]);
+      await loadAll(true);
+    } catch (e: any) {
+      toast.error(e?.message || 'Lỗi khi upload ảnh đại biểu theo lô');
+    } finally {
+      setUploadingBulkPhotos(false);
+      setBulkPhotoProgress('');
     }
   };
 
@@ -1702,9 +1749,9 @@ export default function ConferenceDetailPage() {
         <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4 text-xs">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white">Import danh sách đại biểu từ Excel (.xlsx) — Cả Cán bộ &amp; Sinh viên</h2>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">Import thông tin đại biểu riêng cho Hội nghị từ Excel (.xlsx)</h2>
               <p className="mt-1 text-slate-500 dark:text-slate-400">
-                Hỗ trợ import chung <strong>Cán bộ / Giảng viên</strong> và <strong>Sinh viên</strong> trong cùng 1 file Excel. Hỗ trợ các cột: <strong>Đối tượng</strong>, <strong>Vai trò (VIP / Khách mời / Đại biểu / BTC)</strong>, <strong>Mã CBNV / MSSV</strong>, <strong>Họ và tên</strong>, <strong>Đơn vị</strong>, <strong>Vị trí ngồi</strong>, <strong>Ghi chú</strong> — tự kiểm tra trùng ghế trước khi ghi.
+                Cho phép import thông tin custom (<strong>Họ tên</strong>, <strong>Đơn vị</strong>, <strong>Chức vụ riêng hội nghị</strong>, <strong>Vai trò</strong>, <strong>Vị trí ngồi</strong>, <strong>Ghi chú</strong>) — chỉ áp dụng cho <strong>Sinh viên</strong> và <strong>Cán bộ</strong> đã có trong hệ thống.
               </p>
             </div>
             <a
@@ -1831,6 +1878,77 @@ export default function ConferenceDetailPage() {
               )}
             </div>
           )}
+
+          {/* Bulk Delegate Portrait Upload (Per-Conference) */}
+          <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                Upload ảnh đại biểu theo lô (riêng cho Hội nghị này)
+              </h2>
+              <p className="mt-1 text-slate-500 dark:text-slate-400">
+                Chọn nhiều ảnh cùng lúc (JPG, PNG, WEBP — tối đa 5MB/ảnh). Hệ thống tự động khớp vào đại biểu trong Hội nghị này theo tên file: <strong>Mã CBNV / MSSV</strong> (<code>K189.jpg</code>, <code>52.01.104.040.png</code>), <strong>Số ghế</strong> (<code>A01.jpg</code>), <strong>Họ và tên</strong> (<code>Nguyễn Văn A.jpg</code>) hoặc <code>Tên-SốThẻ.png</code>.
+              </p>
+            </div>
+
+            <div className="rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 p-5 flex flex-wrap items-center justify-between gap-4">
+              <div className="min-w-0">
+                <div className="font-semibold text-slate-900 dark:text-white">
+                  {bulkPhotoFiles.length > 0
+                    ? `Đã chọn ${bulkPhotoFiles.length.toLocaleString('vi-VN')} tệp ảnh đại biểu`
+                    : 'Chưa chọn tệp ảnh nào'}
+                </div>
+                <div className="text-slate-500">
+                  {bulkPhotoProgress || 'Có thể chọn hàng trăm ảnh cùng lúc (Ctrl+A trong thư mục ảnh)'}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-3.5 py-2 font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50">
+                  <input
+                    ref={bulkPhotoInputRef}
+                    type="file"
+                    multiple
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={(e) => {
+                      const list = Array.from(e.target.files || []);
+                      setBulkPhotoFiles(list);
+                      setBulkPhotoResult(null);
+                    }}
+                  />
+                  <Upload className="h-3.5 w-3.5" /> Chọn nhiều ảnh
+                </label>
+                <button
+                  type="button"
+                  disabled={uploadingBulkPhotos || bulkPhotoFiles.length === 0}
+                  onClick={runBulkPhotoUpload}
+                  className="rounded-xl bg-[#1e3a5f] hover:bg-[#162d4a] text-white px-4 py-2 font-semibold disabled:opacity-40"
+                >
+                  {uploadingBulkPhotos ? 'Đang tải ảnh...' : `Upload ${bulkPhotoFiles.length > 0 ? bulkPhotoFiles.length : ''} ảnh`}
+                </button>
+              </div>
+            </div>
+
+            {bulkPhotoResult && (
+              <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-4 space-y-2 bg-slate-50/50 dark:bg-slate-800/30">
+                <div className="flex flex-wrap items-center gap-3 font-semibold">
+                  <span className="text-emerald-700 dark:text-emerald-400">
+                    ✓ Khớp thành công: {bulkPhotoResult.matched} / {bulkPhotoResult.totalFiles} ảnh
+                  </span>
+                  {bulkPhotoResult.unmatched > 0 && (
+                    <span className="text-amber-700 dark:text-amber-400">
+                      • Chưa khớp: {bulkPhotoResult.unmatched} tệp
+                    </span>
+                  )}
+                </div>
+                {bulkPhotoResult.unmatchedFiles.length > 0 && (
+                  <div className="text-[11px] text-slate-500 max-h-28 overflow-y-auto">
+                    <span className="font-semibold">Tệp chưa khớp đại biểu trong Hội nghị:</span>{' '}
+                    {bulkPhotoResult.unmatchedFiles.join(', ')}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </section>
       )}
 

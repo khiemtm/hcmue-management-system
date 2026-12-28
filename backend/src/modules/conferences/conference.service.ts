@@ -1498,6 +1498,36 @@ export class ConferenceService {
     return updated;
   }
 
+  static async bulkSetParticipantPhotos(
+    id: string,
+    updates: Array<{ participantId: string; photoUrl: string }>,
+    actorId: string
+  ) {
+    if (!updates.length) return { updated: 0 };
+    let updatedCount = 0;
+    for (let i = 0; i < updates.length; i += 50) {
+      const batch = updates.slice(i, i + 50);
+      await prisma.$transaction(
+        batch.map((u) =>
+          prisma.conferenceParticipant.updateMany({
+            where: { id: u.participantId, conferenceId: id },
+            data: { photoUrl: u.photoUrl },
+          })
+        )
+      );
+      updatedCount += batch.length;
+    }
+    await recordAuditLog({
+      adminId: actorId,
+      action: 'CONFERENCE_PARTICIPANT_PHOTOS_BULK_UPDATED',
+      targetType: 'Conference',
+      targetId: id,
+      newValue: { count: updatedCount },
+    });
+    emitToConference(id, 'conference:participants_updated', { conferenceId: id, bulkPhotoCount: updatedCount });
+    return { updated: updatedCount };
+  }
+
   static async bulkUpdateParticipants(
     id: string,
     participantIds: string[],
