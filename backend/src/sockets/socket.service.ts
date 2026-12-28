@@ -204,11 +204,9 @@ export function emitToAdmin(event: string, payload: unknown): void {
 }
 
 export function emitToSession(sessionId: string, event: string, payload: unknown): void {
-  io?.to(`session:${sessionId}`).emit(event, payload);
-  io?.to('admin').emit(event, payload);
+  io?.to(`session:${sessionId}`).to('admin').emit(event, payload);
 }
 
 export function emitToConference(conferenceId: string, event: string, payload: unknown): void {
-  io?.to(`conference:${conferenceId}`).emit(event, payload);
-  io?.to('admin').emit(event, payload);
+  io?.to(`conference:${conferenceId}`).to('admin').emit(event, payload);
 }

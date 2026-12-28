@@ -17,13 +17,11 @@ import {
   Maximize2,
   Minimize2,
   Moon,
-  Play,
   QrCode,
   Radio,
   RefreshCw,
   Repeat,
   Search,
-  Sparkles,
   Sun,
   Users,
   Volume2,
@@ -149,21 +147,6 @@ interface FlyingBadgeState {
   opacity: number;
 }
 
-const SPARKLES = [
-  { tx: '-190px', ty: '-120px', color: '#34d399', delay: '0ms' },
-  { tx: '195px', ty: '-115px', color: '#fbbf24', delay: '40ms' },
-  { tx: '-230px', ty: '10px', color: '#38bdf8', delay: '70ms' },
-  { tx: '235px', ty: '15px', color: '#34d399', delay: '90ms' },
-  { tx: '-150px', ty: '115px', color: '#fbbf24', delay: '110ms' },
-  { tx: '155px', ty: '110px', color: '#818cf8', delay: '60ms' },
-  { tx: '-75px', ty: '-145px', color: '#fbbf24', delay: '30ms' },
-  { tx: '80px', ty: '-140px', color: '#38bdf8', delay: '80ms' },
-  { tx: '0px', ty: '-155px', color: '#34d399', delay: '20ms' },
-  { tx: '-210px', ty: '-65px', color: '#a78bfa', delay: '120ms' },
-  { tx: '210px', ty: '-60px', color: '#34d399', delay: '50ms' },
-  { tx: '0px', ty: '125px', color: '#fbbf24', delay: '100ms' },
-];
-
 function formatTimeOnlyVN(iso?: string | null): string {
   if (!iso) return '—';
   try {
@@ -221,6 +204,7 @@ export default function ConferenceLiveBoardPage() {
   const welcomeCardRef = useRef<HTMLDivElement | null>(null);
   const animQueueRef = useRef<QueuedAnimation[]>([]);
   const animRunningRef = useRef(false);
+  const recentAnimatedRef = useRef<Map<string, number>>(new Map());
   const rafRef = useRef<number | null>(null);
   const timersRef = useRef<number[]>([]);
   const refreshTimerRef = useRef<number | null>(null);
@@ -418,9 +402,9 @@ export default function ConferenceLiveBoardPage() {
           setSectionFilter('ALL');
         }
 
-        // BEAT 1: Welcome celebration overlay
+        // BEAT 1: Welcome overlay (single 5-second display)
         setWelcomeOverlay({ delegate, phase: 'SHOW' });
-        await sleep(fast ? 1050 : 1850);
+        await sleep(fast ? 2500 : 5000);
         if (!mountedRef.current) break;
 
         const wRect = welcomeCardRef.current?.getBoundingClientRect();
@@ -443,7 +427,7 @@ export default function ConferenceLiveBoardPage() {
             if (!mountedRef.current) break;
           }
 
-          // BEAT 3: Impact! Only real check-ins persist in localLitSeats; demo uses ephemeral previewLitSeat!
+          // BEAT 3: Impact! Only real check-ins persist in localLitSeats
           if (!isDemo) {
             setLocalLitSeats((prev) => ({
               ...prev,
@@ -462,12 +446,11 @@ export default function ConferenceLiveBoardPage() {
           }
 
           setImpactSeatCode(seatKey);
-          if (soundRef.current) playBeep('success');
-          await sleep(fast ? 420 : 900);
+          await sleep(fast ? 350 : 700);
           if (mountedRef.current) setImpactSeatCode((cur) => (cur === seatKey ? null : cur));
         }
 
-        await sleep(fast ? 150 : 400);
+        await sleep(fast ? 150 : 300);
         if (mountedRef.current) setSpotlightPulse(false);
       }
     } finally {
@@ -477,44 +460,22 @@ export default function ConferenceLiveBoardPage() {
 
   const enqueueCheckInAnimation = useCallback(
     (delegate: LiveDelegate, opts?: { isDemo?: boolean }) => {
+      const dedupeKey = `${delegate.id || delegate.personCode || delegate.fullName}:${opts?.isDemo ? 'demo' : 'live'}`;
+      const now = Date.now();
+      const prevAt = recentAnimatedRef.current.get(dedupeKey) || 0;
+      if (now - prevAt < 7000) return;
+      recentAnimatedRef.current.set(dedupeKey, now);
+      // Keep map bounded
+      if (recentAnimatedRef.current.size > 200) {
+        for (const [k, ts] of recentAnimatedRef.current.entries()) {
+          if (now - ts > 15000) recentAnimatedRef.current.delete(k);
+        }
+      }
       animQueueRef.current.push({ delegate, isDemo: Boolean(opts?.isDemo) });
       void drainAnimationQueue();
     },
     [drainAnimationQueue]
   );
-
-  const triggerDemoAnimation = () => {
-    const seatedList = board?.seats || [];
-    const pick = seatedList.find((s) => !s.checkedInAt) || seatedList[0] || null;
-    const demo: LiveDelegate = pick
-      ? {
-          id: pick.id,
-          personCode: pick.personCode,
-          fullName: pick.fullName,
-          department: pick.department,
-          position: isStaffType(pick.personType) ? 'Đại biểu Hội nghị' : null,
-          cohort: null,
-          personType: pick.personType,
-          delegateRole: pick.delegateRole || 'DELEGATE',
-          seatCode: pick.seatCode,
-          checkedInAt: new Date().toISOString(),
-          source: 'DEMO',
-        }
-      : {
-          id: 'demo-preview',
-          personCode: 'DEMO01',
-          fullName: 'Nguyễn Văn Minh',
-          department: 'Khoa Công nghệ Thông tin',
-          position: 'Giảng viên',
-          cohort: null,
-          personType: 'CAN_BO',
-          delegateRole: 'VIP',
-          seatCode: 'A01',
-          checkedInAt: new Date().toISOString(),
-          source: 'DEMO',
-        };
-    enqueueCheckInAnimation(demo, { isDemo: true });
-  };
 
   // Real-time Socket.IO subscription (supports BOTH authenticated admin/operator AND standalone liveDisplayToken!)
   useEffect(() => {
@@ -800,26 +761,8 @@ export default function ConferenceLiveBoardPage() {
         }}
         type="button"
         onMouseEnter={() => setHoveredSeat(cell)}
-        onClick={() => {
-          setHoveredSeat(cell);
-          enqueueCheckInAnimation(
-            {
-              id: cell.id,
-              personCode: cell.personCode,
-              fullName: cell.fullName,
-              department: cell.department,
-              position: null,
-              cohort: null,
-              personType: cell.personType,
-              delegateRole: cell.delegateRole,
-              seatCode: cell.seatCode,
-              checkedInAt: cell.checkedInAt || new Date().toISOString(),
-              source: 'DEMO',
-            },
-            { isDemo: true }
-          );
-        }}
-        className={`relative w-full ${seatHeightClass} px-1 py-0.5 rounded-xl border flex flex-col items-center justify-center transition-all duration-500 ${
+        onClick={() => setHoveredSeat(cell)}
+        className={`relative w-full ${seatHeightClass} px-1 py-0.5 rounded-lg border flex flex-col items-center justify-center transition-colors duration-300 ${
           hasSearch && !isSearchHit ? 'opacity-20' : ''
         } ${
           isSearchHit
@@ -827,34 +770,25 @@ export default function ConferenceLiveBoardPage() {
             : ''
         } ${
           isImpacting
-            ? 'animate-hcmue-seat-impact z-20 bg-gradient-to-b from-amber-300 via-emerald-400 to-emerald-500 text-slate-950 border-amber-200 shadow-[0_0_28px_rgba(52,211,153,0.95)]'
+            ? 'z-20 bg-emerald-500 text-white border-amber-300 ring-2 ring-amber-300'
             : isPreviewing
-            ? 'bg-gradient-to-b from-amber-300 to-emerald-500 text-slate-950 border-amber-200 ring-2 ring-amber-300 shadow-[0_0_22px_rgba(251,191,36,0.85)]'
+            ? 'bg-emerald-500 text-white border-amber-300 ring-2 ring-amber-300'
             : isRecentGlow && checked
-            ? 'bg-gradient-to-b from-emerald-400 to-emerald-600 text-white border-amber-300 ring-2 ring-amber-400/80 shadow-[0_0_20px_rgba(16,185,129,0.75)]'
+            ? 'bg-emerald-600 text-white border-emerald-300 ring-1 ring-emerald-300'
             : checked
             ? isVip
-              ? 'bg-gradient-to-b from-amber-400 to-emerald-500 text-slate-950 border-amber-200 shadow-[0_0_16px_rgba(251,191,36,0.65)]'
-              : 'bg-emerald-500/90 text-white border-emerald-300/80 shadow-[0_0_14px_rgba(16,185,129,0.45)] hover:bg-emerald-400'
+              ? 'bg-amber-500 text-slate-950 border-amber-300'
+              : 'bg-emerald-600 text-white border-emerald-400/70 hover:bg-emerald-500'
             : isVip
             ? dark
               ? 'bg-amber-950/35 text-amber-200 border-amber-500/40 hover:border-amber-400'
               : 'bg-amber-50 text-amber-900 border-amber-300'
             : dark
-            ? 'bg-slate-800/65 text-slate-300 border-slate-700/80 hover:border-sky-400/60 hover:bg-slate-800'
+            ? 'bg-slate-800/70 text-slate-300 border-slate-700/80 hover:border-sky-400/60 hover:bg-slate-800'
             : 'bg-slate-100 text-slate-600 border-slate-200 hover:border-slate-400'
         }`}
         title={`${cell.seatCode} — ${cell.fullName} (${cell.department})`}
       >
-        {isImpacting && (
-          <>
-            <span className="pointer-events-none absolute inset-0 rounded-xl border-2 border-amber-300 animate-hcmue-ripple" />
-            <span
-              className="pointer-events-none absolute inset-0 rounded-xl border-2 border-emerald-300 animate-hcmue-ripple"
-              style={{ animationDelay: '140ms' }}
-            />
-          </>
-        )}
         <div className="font-mono text-[10px] sm:text-[11px] font-black leading-tight flex items-center gap-0.5">
           {isVip && !compactSeats && <Crown className="w-2.5 h-2.5 shrink-0" />}
           <span>{cell.seatCode}</span>
@@ -900,6 +834,11 @@ export default function ConferenceLiveBoardPage() {
               <ArrowLeft className="w-4 h-4" />
             </Link>
           )}
+          <img
+            src="/logo_hcmue.png"
+            alt="Trường ĐH Sư phạm TP.HCM"
+            className="w-10 h-10 sm:w-11 sm:h-11 object-contain rounded-lg bg-white/95 p-1 shrink-0 border border-slate-200/60"
+          />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span
@@ -966,19 +905,6 @@ export default function ConferenceLiveBoardPage() {
           </div>
 
           <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={triggerDemoAnimation}
-              className={`inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border text-xs font-semibold transition ${
-                dark
-                  ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
-                  : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-              }`}
-              title="Xem thử hiệu ứng chào mừng & tên nhảy vào chỗ ngồi (không ảnh hưởng dữ liệu thật)"
-            >
-              <Play className="w-3.5 h-3.5" />
-              <span className="hidden xl:inline">Thử hiệu ứng</span>
-            </button>
             <button
               type="button"
               onClick={() => setAutoCycle((v) => !v)}
@@ -1049,29 +975,29 @@ export default function ConferenceLiveBoardPage() {
         {/* Top Executive KPI Strip */}
         <section className="shrink-0 grid grid-cols-2 lg:grid-cols-12 gap-3">
           <div
-            className={`col-span-2 lg:col-span-4 rounded-2xl border p-3.5 flex flex-col justify-between ${
+            className={`col-span-2 lg:col-span-4 rounded-xl border p-3.5 flex flex-col justify-between ${
               dark
-                ? 'bg-gradient-to-br from-[#0e2244] via-[#0c1a36] to-[#081328] border-sky-500/30'
-                : 'bg-gradient-to-br from-[#1e3a5f] to-[#0f294a] border-[#1e3a5f] text-white'
+                ? 'bg-[#0f2442] border-slate-700'
+                : 'bg-[#1e3a5f] border-[#1e3a5f] text-white'
             }`}
           >
             <div className="flex items-center justify-between text-xs font-semibold text-sky-200">
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400" /> TỔNG TIẾN ĐỘ CHECK-IN
               </span>
-              <span className="text-2xl font-black text-emerald-400 tabular-nums">{stats.percent}%</span>
+              <span className="text-2xl font-bold text-emerald-400 tabular-nums">{stats.percent}%</span>
             </div>
             <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-3xl font-black tracking-tight text-white tabular-nums">
+              <span className="text-3xl font-bold tracking-tight text-white tabular-nums">
                 {stats.checkedIn.toLocaleString('vi-VN')}
               </span>
-              <span className="text-base font-semibold text-sky-200/80 tabular-nums">
+              <span className="text-base font-medium text-sky-200/80 tabular-nums">
                 / {stats.total.toLocaleString('vi-VN')} đại biểu
               </span>
             </div>
-            <div className="mt-2 h-2.5 w-full rounded-full bg-slate-950/60 overflow-hidden p-0.5">
+            <div className="mt-2 h-2 w-full rounded-full bg-slate-950/50 overflow-hidden">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-teal-400 to-sky-400 transition-all duration-700"
+                className="h-full rounded-full bg-emerald-400 transition-all duration-500"
                 style={{ width: `${Math.min(100, stats.percent)}%` }}
               />
             </div>
@@ -1156,20 +1082,20 @@ export default function ConferenceLiveBoardPage() {
           {/* LEFT 4 COLS: Spotlight + Live Ticker + Optional QR Card */}
           <div className="lg:col-span-4 flex flex-col gap-3.5 min-h-0">
             <div
-              className={`shrink-0 rounded-2xl border p-4 flex flex-col gap-3 transition-all duration-500 ${
+              className={`shrink-0 rounded-xl border p-4 flex flex-col gap-3 transition-colors duration-300 ${
                 spotlightPulse
                   ? spotlightIsVip
-                    ? 'bg-gradient-to-br from-amber-950/90 via-[#2a1f0b] to-[#08142b] border-amber-400 ring-2 ring-amber-400/60 shadow-2xl shadow-amber-500/20'
+                    ? 'bg-[#1c1a12] border-amber-400/80'
                     : dark
-                    ? 'bg-gradient-to-br from-emerald-950/90 via-[#0c1d3d] to-[#08142b] border-emerald-400 ring-2 ring-emerald-400/50 shadow-2xl shadow-emerald-500/15'
-                    : 'bg-emerald-50 border-emerald-400 ring-2 ring-emerald-300 shadow-lg'
+                    ? 'bg-[#0d2238] border-emerald-500/70'
+                    : 'bg-emerald-50 border-emerald-400'
                   : cardBg
               }`}
             >
               <div className="flex items-center justify-between gap-2">
                 <div className={`inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider ${spotlightIsVip ? 'text-amber-400' : 'text-emerald-400'}`}>
-                  {spotlightIsVip ? <Crown className="w-4 h-4" /> : <Sparkles className={`w-4 h-4 ${spotlightPulse ? 'animate-spin' : ''}`} />}
-                  {spotlightIsVip ? 'Chào mừng Đại biểu VIP' : 'Chào mừng đại biểu'}
+                  {spotlightIsVip ? <Crown className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
+                  {spotlightIsVip ? 'Đại biểu VIP vừa check-in' : 'Đại biểu vừa check-in'}
                 </div>
                 {activeSpotlight?.checkedInAt && (
                   <span
@@ -1863,57 +1789,42 @@ export default function ConferenceLiveBoardPage() {
         </section>
       </main>
 
-      {/* BEAT 1: CINEMATIC WELCOME OVERLAY (VIP Gold vs Standard Emerald) */}
+      {/* BEAT 1: CLEAN INSTITUTIONAL WELCOME OVERLAY (5 SECONDS, WITH HCMUE LOGO) */}
       {welcomeOverlay && (() => {
         const isVip = normalizeDelegateRole(welcomeOverlay.delegate.delegateRole) === 'VIP';
         return (
-          <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-xs">
+          <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-xs">
             <div
               ref={welcomeCardRef}
-              className={`relative w-full max-w-2xl rounded-3xl border-2 p-7 sm:p-9 text-center text-white ${
+              className={`relative w-full max-w-2xl rounded-2xl border-2 px-8 py-8 sm:px-10 sm:py-9 text-center text-white shadow-2xl ${
                 isVip
-                  ? 'border-amber-400/90 bg-gradient-to-br from-[#3a2204] via-[#1f1b38] to-[#0a1630] shadow-[0_0_80px_rgba(251,191,36,0.5)]'
-                  : 'border-emerald-400/80 bg-gradient-to-br from-[#0b1f3f] via-[#0e2a4d] to-[#081931] shadow-[0_0_70px_rgba(16,185,129,0.45)]'
+                  ? 'border-amber-400 bg-[#17253d]'
+                  : 'border-sky-400/60 bg-[#0f2442]'
               } ${welcomeOverlay.phase === 'EXIT' ? 'animate-hcmue-welcome-out' : 'animate-hcmue-welcome-in'}`}
             >
-              {welcomeOverlay.phase === 'SHOW' &&
-                SPARKLES.map((sp, i) => (
-                  <span
-                    key={i}
-                    className="pointer-events-none absolute left-1/2 top-1/2 w-3 h-3 rounded-sm animate-hcmue-sparkle"
-                    style={
-                      {
-                        backgroundColor: isVip ? (i % 2 === 0 ? '#fbbf24' : '#fde68a') : sp.color,
-                        '--tx': sp.tx,
-                        '--ty': sp.ty,
-                        animationDelay: sp.delay,
-                      } as React.CSSProperties
-                    }
-                  />
-                ))}
-
-              <div
-                className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs sm:text-sm font-extrabold uppercase tracking-widest border ${
-                  isVip
-                    ? 'bg-amber-400/20 border-amber-300/60 text-amber-200'
-                    : 'bg-emerald-500/20 border-emerald-400/50 text-emerald-300'
-                }`}
-              >
-                {isVip ? <Crown className="w-4 h-4 text-amber-300" /> : <Sparkles className="w-4 h-4 text-amber-300" />}
-                {isVip ? 'Trân trọng chào đón Đại biểu VIP' : welcomeTitleText}
-                {isVip ? <Crown className="w-4 h-4 text-amber-300" /> : <Sparkles className="w-4 h-4 text-amber-300" />}
-              </div>
-
-              <div className="mt-5 flex flex-col items-center gap-2">
-                <span
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${
-                    isVip
-                      ? 'bg-amber-500/25 text-amber-200 border border-amber-400/50'
-                      : isStaffType(welcomeOverlay.delegate.personType)
-                      ? 'bg-indigo-500/25 text-indigo-200 border border-indigo-400/40'
-                      : 'bg-sky-500/25 text-sky-200 border border-sky-400/40'
+              {/* School Logo & Institution Header */}
+              <div className="flex flex-col items-center gap-2.5 pb-5 border-b border-white/15">
+                <img
+                  src="/logo_hcmue.png"
+                  alt="Trường Đại học Sư phạm TP.HCM"
+                  className="w-16 h-16 sm:w-20 sm:h-20 object-contain rounded-2xl bg-white p-2 shadow-sm"
+                />
+                <div className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.18em] text-sky-200/90">
+                  Trường Đại học Sư phạm Thành phố Hồ Chí Minh
+                </div>
+                <div
+                  className={`inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold uppercase tracking-wider ${
+                    isVip ? 'text-amber-300' : 'text-emerald-300'
                   }`}
                 >
+                  {isVip && <Crown className="w-4 h-4" />}
+                  {isVip ? 'Trân trọng chào đón Đại biểu VIP' : welcomeTitleText}
+                </div>
+              </div>
+
+              {/* Delegate Identity */}
+              <div className="mt-6 flex flex-col items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-sky-100 border border-white/15">
                   {isStaffType(welcomeOverlay.delegate.personType) ? (
                     <>
                       <Briefcase className="w-3.5 h-3.5" /> Cán bộ / Giảng viên
@@ -1926,28 +1837,29 @@ export default function ConferenceLiveBoardPage() {
                   <span className="font-mono opacity-80">• {welcomeOverlay.delegate.personCode}</span>
                 </span>
 
-                <h2 className="mt-1 text-3xl sm:text-5xl font-black tracking-tight text-white drop-shadow-sm leading-tight">
+                <h2 className="mt-1 text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
                   {welcomeOverlay.delegate.fullName}
                 </h2>
 
-                <p className="text-base sm:text-xl font-semibold text-sky-200">
+                <p className="text-base sm:text-xl font-medium text-sky-200">
                   {welcomeOverlay.delegate.department || 'Trường ĐH Sư phạm TP.HCM'}
                 </p>
               </div>
 
+              {/* Seat Callout */}
               <div
-                className={`mt-6 inline-flex items-center gap-4 rounded-2xl border-2 px-6 py-3 shadow-lg ${
+                className={`mt-6 inline-flex items-center gap-4 rounded-xl border px-6 py-3 ${
                   isVip
-                    ? 'bg-amber-400/20 border-amber-300/80 shadow-amber-500/25'
-                    : 'bg-emerald-500/20 border-emerald-400/70 shadow-emerald-500/20'
+                    ? 'bg-amber-400/15 border-amber-400/70'
+                    : 'bg-emerald-500/15 border-emerald-400/60'
                 }`}
               >
-                <Armchair className={`w-8 h-8 ${isVip ? 'text-amber-300' : 'text-emerald-300'}`} />
+                <Armchair className={`w-7 h-7 ${isVip ? 'text-amber-300' : 'text-emerald-300'}`} />
                 <div className="text-left">
-                  <div className={`text-[11px] font-bold uppercase tracking-widest ${isVip ? 'text-amber-200' : 'text-emerald-200'}`}>
+                  <div className="text-[11px] font-semibold uppercase tracking-widest text-sky-200/90">
                     Vị trí chỗ ngồi
                   </div>
-                  <div className="font-mono text-3xl sm:text-4xl font-black text-amber-300 tracking-wider leading-none mt-0.5">
+                  <div className="font-mono text-3xl sm:text-4xl font-extrabold text-amber-300 tracking-wider leading-none mt-0.5">
                     {welcomeOverlay.delegate.seatCode || 'TỰ DO'}
                   </div>
                 </div>
@@ -1967,15 +1879,15 @@ export default function ConferenceLiveBoardPage() {
           }}
         >
           <div
-            className={`flex items-center gap-2 rounded-2xl px-4 py-2 text-slate-950 font-black text-sm sm:text-base border-2 border-white whitespace-nowrap ${
+            className={`flex items-center gap-2 rounded-xl px-4 py-2 font-bold text-sm sm:text-base border whitespace-nowrap shadow-xl ${
               flyingBadge.isVip
-                ? 'bg-gradient-to-r from-amber-300 via-yellow-300 to-amber-400 shadow-[0_0_34px_rgba(251,191,36,0.95)]'
-                : 'bg-gradient-to-r from-amber-300 via-emerald-400 to-teal-400 shadow-[0_0_32px_rgba(52,211,153,0.95)]'
+                ? 'bg-amber-400 text-slate-950 border-amber-200'
+                : 'bg-emerald-500 text-white border-emerald-200'
             }`}
           >
-            {flyingBadge.isVip ? <Crown className="w-4 h-4 shrink-0" /> : <Sparkles className="w-4 h-4 shrink-0" />}
+            {flyingBadge.isVip && <Crown className="w-4 h-4 shrink-0" />}
             <span>{flyingBadge.fullName}</span>
-            <span className="font-mono px-2 py-0.5 rounded-lg bg-slate-950/90 text-amber-300 text-xs">
+            <span className="font-mono px-2 py-0.5 rounded-md bg-slate-950/85 text-amber-300 text-xs">
               {flyingBadge.seatCode}
             </span>
           </div>
