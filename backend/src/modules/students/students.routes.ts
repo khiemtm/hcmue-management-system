@@ -54,7 +54,7 @@ router.get('/photo/:studentNo', async (req, res) => {
     where: { studentNoNormalized: normalized },
     select: { personType: true, cardNumber: true, studentNoNormalized: true },
   });
-  if (!student || isStaffPersonType(student.personType)) {
+  if (!student) {
     res.status(404).end();
     return;
   }

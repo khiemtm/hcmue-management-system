@@ -1171,7 +1171,7 @@ export default function ConferenceLiveBoardPage() {
               ) : (
                 <div className="space-y-3">
                   <div className="flex items-center gap-3.5">
-                    {((activeSpotlight.photoUrl || (!spotlightIsStaff && activeSpotlight.personCode)) && spotlightPhotoOk) ? (
+                    {((activeSpotlight.photoUrl || activeSpotlight.personCode) && spotlightPhotoOk) ? (
                       <img
                         src={activeSpotlight.photoUrl || `/api/students/photo/${encodeURIComponent(activeSpotlight.personCode)}`}
                         alt={activeSpotlight.fullName}
@@ -1527,7 +1527,15 @@ export default function ConferenceLiveBoardPage() {
                                 <div
                                   className={`shrink-0 text-center font-bold uppercase tracking-[0.22em] ${
                                     dark ? 'text-sky-300' : 'text-[#1e3a5f]'
-                                  } ${compactSeats ? `text-[9px] leading-tight py-0.5 ${secIdx > 0 ? 'mt-1.5 border-t border-slate-800/80 pt-1' : ''}` : 'text-xs pb-1'}`}
+                                  } ${
+                                    compactSeats
+                                      ? `text-[9px] leading-tight py-0.5 ${
+                                          secIdx > 0
+                                            ? `mt-1.5 border-t pt-1 ${dark ? 'border-slate-800' : 'border-slate-300'}`
+                                            : ''
+                                        }`
+                                      : 'text-xs pb-1'
+                                  }`}
                                 >
                                   {cleanSectionTitle}
                                 </div>
@@ -1547,7 +1555,7 @@ export default function ConferenceLiveBoardPage() {
                                         style={{ flexGrow: colCount, flexBasis: 0 }}
                                         className={`text-center font-bold uppercase tracking-[0.16em] rounded ${
                                           compactSeats ? 'text-[8.5px] py-0.5' : 'text-[10px] py-1 rounded-lg'
-                                        } ${dark ? 'bg-slate-800/70 text-sky-300/90' : 'bg-slate-100 text-slate-700'}`}
+                                        } ${dark ? 'bg-slate-800/70 text-sky-300/90' : 'bg-slate-200/85 text-slate-800'}`}
                                       >
                                         {section.wingLabels?.[bi] || `Khu ${bi + 1}`}
                                       </div>
@@ -1565,13 +1573,9 @@ export default function ConferenceLiveBoardPage() {
                                     <div className={`flex items-center ${compactSeats ? 'flex-1 min-h-0 gap-1.5' : 'gap-3'}`}>
                                       <div
                                         className={`${compactSeats ? 'w-5 h-full min-h-0 rounded-[3px] text-[7.5px]' : `w-8 ${seatHeightClass} rounded-lg text-xs`} flex items-center justify-center font-mono font-bold shrink-0 border ${
-                                          isVipRow
-                                            ? dark
-                                              ? 'bg-amber-500/20 border-amber-400/50 text-amber-300'
-                                              : 'bg-amber-100 border-amber-300 text-amber-800'
-                                            : dark
+                                          dark
                                             ? 'bg-slate-800/90 border-slate-700 text-sky-300'
-                                            : 'bg-slate-200 border-slate-300 text-slate-700'
+                                            : 'bg-slate-200 border-slate-300 text-slate-800'
                                         }`}
                                       >
                                         {rowCfg.row}
@@ -1635,10 +1639,10 @@ export default function ConferenceLiveBoardPage() {
                                                     if (el) seatRefs.current.set(normSlot, el as any);
                                                     else seatRefs.current.delete(normSlot);
                                                   }}
-                                                  className={`w-full ${seatHeightClass} ${compactSeats ? 'rounded-[3px] text-[7px] xl:text-[8px]' : 'rounded-lg text-[10px]'} border border-dashed flex items-center justify-center font-mono leading-none ${
+                                                  className={`w-full ${seatHeightClass} ${compactSeats ? 'rounded-[3px] text-[7px] xl:text-[8px]' : 'rounded-lg text-[10px]'} border flex items-center justify-center font-mono font-semibold leading-none ${
                                                     dark
-                                                      ? 'border-slate-800/90 bg-slate-900/40 text-slate-600'
-                                                      : 'border-slate-200 bg-slate-50 text-slate-400'
+                                                      ? 'border-slate-700/80 bg-slate-900/60 text-slate-400'
+                                                      : 'border-slate-300 bg-slate-100/90 text-slate-700'
                                                   }`}
                                                   title={`Ghế trống ${slot.seatCode}`}
                                                 >
@@ -1652,13 +1656,9 @@ export default function ConferenceLiveBoardPage() {
 
                                       <div
                                         className={`${compactSeats ? 'w-5 h-full min-h-0 rounded-[3px] text-[7.5px]' : `w-8 ${seatHeightClass} rounded-lg text-xs`} flex items-center justify-center font-mono font-bold shrink-0 border ${
-                                          isVipRow
-                                            ? dark
-                                              ? 'bg-amber-500/20 border-amber-400/50 text-amber-300'
-                                              : 'bg-amber-100 border-amber-300 text-amber-800'
-                                            : dark
+                                          dark
                                             ? 'bg-slate-800/90 border-slate-700 text-sky-300'
-                                            : 'bg-slate-200 border-slate-300 text-slate-700'
+                                            : 'bg-slate-200 border-slate-300 text-slate-800'
                                         }`}
                                       >
                                         {rowCfg.row}
@@ -1925,7 +1925,7 @@ export default function ConferenceLiveBoardPage() {
         const d = welcomeOverlay.delegate;
         const isVip = normalizeDelegateRole(d.delegateRole) === 'VIP';
         const isStaff = isStaffType(d.personType);
-        const portraitSrc = d.photoUrl || (!isStaff && d.personCode ? `/api/students/photo/${encodeURIComponent(d.personCode)}` : null);
+        const portraitSrc = d.photoUrl || (d.personCode ? `/api/students/photo/${encodeURIComponent(d.personCode)}` : null);
         const progressKey = `${d.id}-${d.checkedInAt || ''}`;
         return (
           <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center p-4 sm:p-6 bg-slate-950/80">

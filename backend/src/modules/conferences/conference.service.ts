@@ -972,13 +972,14 @@ export class ConferenceService {
 
           const snapshotPos =
             row.position || (isExistingStaff ? existing.position : existing.cohort ? `Sinh viên ${existing.cohort}` : 'Sinh viên');
+          const snapshotName = row.fullName || existing.fullName;
 
           if (existingParticipant) {
             updateParticipantRows.push({
               participantId: existingParticipant.id,
               data: {
                 employeeCodeSnapshot: existing.studentNo,
-                fullNameSnapshot: existing.fullName,
+                fullNameSnapshot: snapshotName,
                 departmentSnapshot: row.department || existing.department,
                 positionSnapshot: snapshotPos,
                 ...(row.delegateRole ? { delegateRole: row.delegateRole } : {}),
@@ -991,7 +992,7 @@ export class ConferenceService {
               studentNorm: row.normalizedCode,
               studentId: existing.id,
               code: existing.studentNo,
-              fullName: existing.fullName,
+              fullName: snapshotName,
               department: row.department || existing.department,
               position: snapshotPos,
               delegateRole: row.delegateRole || 'DELEGATE',
@@ -1001,44 +1002,12 @@ export class ConferenceService {
           }
         }
       } else {
-        const inferredType = row.personTypeHint || inferPersonTypeFromCodeOrHint(row.code, '');
-        const cohort = inferredType === 'SINH_VIEN' ? row.cohort || inferCohortFromMssv(row.code) : null;
-        summary.newProfiles++;
-        summary.newParticipants++;
-        if (inferredType === 'SINH_VIEN') summary.matchedStudents++;
-        else summary.matchedStaff++;
-
-        if (!options.dryRun) {
-          const isNewStaff = isStaffPersonType(inferredType);
-          toCreateStudents.push({
-            studentNo: row.code,
-            studentNoNormalized: row.normalizedCode,
-            fullName: row.fullName,
-            fullNameNormalized: normalizeVietnamese(row.fullName),
-            department: row.department,
-            position: isNewStaff ? row.position : null,
-            cohort,
-            dob: isNewStaff ? null : row.dob,
-            gender: row.gender,
-            cccd: isNewStaff ? null : row.cccd,
-            birthplace: row.birthplace,
-            address: row.address,
-            email: isNewStaff ? null : row.email,
-            phone: isNewStaff ? null : row.phone,
-            serviceRegistration: row.service,
-            personType: inferredType,
-          });
-          newParticipantRows.push({
-            studentNorm: row.normalizedCode,
-            code: row.code,
-            fullName: row.fullName,
-            department: row.department,
-            position: row.position || (cohort ? `Sinh viên ${cohort}` : null),
-            delegateRole: row.delegateRole || 'DELEGATE',
-            seatCode: row.seatCode || null,
-            notes: row.notes || null,
-          });
-        }
+        // Only allow custom conference import for existing Sinh viên & Cán bộ in the system
+        summary.failedRows++;
+        summary.errors.push({
+          row: row.row,
+          reason: `Không tìm thấy mã "${row.code}" (${row.fullName}) trong danh sách Sinh viên / Cán bộ của hệ thống (chỉ cho phép import thông tin custom cho SV & CB)`,
+        });
       }
     }
 
