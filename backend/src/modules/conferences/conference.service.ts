@@ -1513,6 +1513,24 @@ export class ConferenceService {
     return updated;
   }
 
+  static async setParticipantPhoto(id: string, participantId: string, photoUrl: string | null, actorId: string) {
+    const existing = await prisma.conferenceParticipant.findUnique({ where: { id: participantId } });
+    if (!existing || existing.conferenceId !== id) return null;
+    const updated = await prisma.conferenceParticipant.update({
+      where: { id: participantId },
+      data: { photoUrl },
+    });
+    await recordAuditLog({
+      adminId: actorId,
+      action: photoUrl ? 'CONFERENCE_PARTICIPANT_PHOTO_UPDATED' : 'CONFERENCE_PARTICIPANT_PHOTO_REMOVED',
+      targetType: 'ConferenceParticipant',
+      targetId: participantId,
+      newValue: { photoUrl },
+    });
+    emitToConference(id, 'conference:participants_updated', { conferenceId: id, participantId });
+    return updated;
+  }
+
   static async bulkUpdateParticipants(
     id: string,
     participantIds: string[],
@@ -1741,6 +1759,7 @@ export class ConferenceService {
               fullName: p.fullNameSnapshot || p.student?.fullName || '',
               department: p.departmentSnapshot || p.student?.department || null,
               position: p.positionSnapshot || p.student?.position || null,
+              photoUrl: p.photoUrl || null,
               cohort: p.student?.cohort || null,
               personType: p.student?.personType || 'SINH_VIEN',
               delegateRole: p.delegateRole || 'DELEGATE',
@@ -1772,6 +1791,7 @@ export class ConferenceService {
         fullName: p.fullNameSnapshot || p.student.fullName,
         department: p.departmentSnapshot || p.student.department || null,
         position: p.positionSnapshot || p.student.position || null,
+        photoUrl: p.photoUrl || null,
         cohort: p.student.cohort || null,
         personType: p.student.personType || 'SINH_VIEN',
         delegateRole: p.delegateRole || 'DELEGATE',
@@ -1962,6 +1982,7 @@ export class ConferenceService {
           fullNameSnapshot: true,
           departmentSnapshot: true,
           positionSnapshot: true,
+          photoUrl: true,
           delegateRole: true,
           seatCode: true,
           checkedInAt: true,
@@ -2091,6 +2112,7 @@ export class ConferenceService {
         fullName: p.fullNameSnapshot || p.student.fullName,
         department: dept,
         position: p.positionSnapshot || p.student.position || null,
+        photoUrl: p.photoUrl || null,
         cohort: p.student.cohort || null,
         personType: p.student.personType,
         delegateRole: role,

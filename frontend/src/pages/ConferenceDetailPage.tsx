@@ -108,6 +108,8 @@ export default function ConferenceDetailPage() {
     notes: '',
   });
   const [savingParticipant, setSavingParticipant] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const photoInputRef = useRef<HTMLInputElement | null>(null);
 
   // Print Badges Modal
   const [printOpen, setPrintOpen] = useState(false);
@@ -2043,6 +2045,92 @@ export default function ConferenceDetailPage() {
               </button>
             </div>
 
+            {/* Per-Conference Delegate Portrait Upload */}
+            <div className="flex items-center gap-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3">
+              {editParticipant.photoUrl ? (
+                <img
+                  src={editParticipant.photoUrl}
+                  alt={editParticipant.fullNameSnapshot || 'Ảnh đại biểu'}
+                  className="w-16 h-20 rounded-xl object-cover border border-slate-200 dark:border-slate-700 shrink-0 bg-white"
+                />
+              ) : (
+                <div className="w-16 h-20 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 flex items-center justify-center text-[10px] text-slate-400 text-center px-1 shrink-0">
+                  Chưa có ảnh
+                </div>
+              )}
+              <div className="flex-1 min-w-0 space-y-1.5">
+                <div className="font-semibold text-slate-800 dark:text-slate-200">
+                  Ảnh đại biểu (hiển thị trên Popup chào mừng Hội nghị)
+                </div>
+                <div className="text-[11px] text-slate-500">
+                  Ảnh riêng cho Hội nghị này (JPG/PNG/WEBP, tối đa 5MB).
+                </div>
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                  <input
+                    ref={photoInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (!file || !editParticipant) return;
+                      setUploadingPhoto(true);
+                      try {
+                        const fd = new FormData();
+                        fd.append('photo', file);
+                        const res = await api.post(`/conferences/${id}/participants/${editParticipant.id}/photo`, fd);
+                        const nextUrl = res.data?.photoUrl || null;
+                        setEditParticipant((prev: any) => (prev ? { ...prev, photoUrl: nextUrl } : prev));
+                        setParticipants((prev) =>
+                          prev.map((x) => (x.id === editParticipant.id ? { ...x, photoUrl: nextUrl } : x))
+                        );
+                        toast.success('Đã tải ảnh đại biểu thành công');
+                      } catch (err: any) {
+                        toast.error(err?.message || 'Không thể tải ảnh lên');
+                      } finally {
+                        setUploadingPhoto(false);
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    disabled={uploadingPhoto}
+                    onClick={() => photoInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1e3a5f] hover:bg-[#162d4a] text-white font-semibold disabled:opacity-50"
+                  >
+                    <Upload className="h-3.5 w-3.5" />
+                    {uploadingPhoto ? 'Đang tải...' : editParticipant.photoUrl ? 'Đổi ảnh đại biểu' : 'Tải ảnh đại biểu'}
+                  </button>
+                  {editParticipant.photoUrl && (
+                    <button
+                      type="button"
+                      disabled={uploadingPhoto}
+                      onClick={async () => {
+                        if (!editParticipant) return;
+                        setUploadingPhoto(true);
+                        try {
+                          await api.delete(`/conferences/${id}/participants/${editParticipant.id}/photo`);
+                          setEditParticipant((prev: any) => (prev ? { ...prev, photoUrl: null } : prev));
+                          setParticipants((prev) =>
+                            prev.map((x) => (x.id === editParticipant.id ? { ...x, photoUrl: null } : x))
+                          );
+                          toast.success('Đã xóa ảnh đại biểu');
+                        } catch (err: any) {
+                          toast.error(err?.message || 'Không thể xóa ảnh');
+                        } finally {
+                          setUploadingPhoto(false);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-semibold disabled:opacity-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Xóa ảnh
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="sm:col-span-2">
                 <label className="block font-semibold mb-1">Họ và tên hiển thị trong Hội nghị</label>
@@ -2062,10 +2150,11 @@ export default function ConferenceDetailPage() {
                 />
               </div>
               <div>
-                <label className="block font-semibold mb-1">Chức danh / Khóa</label>
+                <label className="block font-semibold mb-1">Chức vụ (riêng cho Hội nghị này)</label>
                 <input
                   value={pEditForm.positionSnapshot}
                   onChange={(e) => setPEditForm({ ...pEditForm, positionSnapshot: e.target.value })}
+                  placeholder="VD: Đoàn Chủ tọa, Trưởng phòng, Báo cáo viên..."
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2"
                 />
               </div>

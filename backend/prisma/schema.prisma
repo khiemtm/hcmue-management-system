@@ -168,6 +168,7 @@ model ConferenceParticipant {
   fullNameSnapshot     String?   @map("full_name_snapshot")
   departmentSnapshot   String?   @map("department_snapshot")
   positionSnapshot     String?   @map("position_snapshot")
+  photoUrl             String?   @map("photo_url")
   delegateRole         String    @default("DELEGATE") @map("delegate_role")
   seatCode             String?   @map("seat_code")
   checkedInAt          DateTime? @map("checked_in_at")

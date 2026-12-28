@@ -1,4 +1,6 @@
 import { Router, Request, Response } from 'express';
+import fs from 'fs';
+import path from 'path';
 import multer from 'multer';
 import ExcelJS from 'exceljs';
 import { ConferenceStatus } from '@prisma/client';
@@ -12,8 +14,20 @@ import {
 
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 30 * 1024 * 1024 } });
+const uploadPhoto = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
+const CONF_PHOTOS_DIR = path.resolve(process.cwd(), 'uploads', 'conference-photos');
 const requireConferenceManager = [requireAdmin, requirePermission('canManageAttendance')];
 const requireConferenceScanner = [requireScopedAccountOrDevice, requirePermissionOrDevice('canManageAttendance')];
+
+function detectImageExt(buf: Buffer): { ext: string; mime: string } | null {
+  if (buf.length < 12) return null;
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return { ext: 'jpg', mime: 'image/jpeg' };
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return { ext: 'png', mime: 'image/png' };
+  if (buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP') {
+    return { ext: 'webp', mime: 'image/webp' };
+  }
+  return null;
+}
 
 const scanSchema = (body: any) => ({
   uid: typeof body?.uid === 'string' ? body.uid : '',
@@ -34,6 +48,22 @@ function handleKnownError(res: Response, err: any) {
 // =========================================================================
 // PUBLIC / TOKENIZED ENDPOINTS (Must be mounted BEFORE /:id)
 // =========================================================================
+
+router.get('/photos/:conferenceId/:fileName', (req: Request, res: Response) => {
+  const confId = String(req.params.conferenceId || '');
+  const fileName = String(req.params.fileName || '');
+  if (!/^[a-zA-Z0-9_-]{4,64}$/.test(confId) || !/^[a-zA-Z0-9_-]{4,80}\.(jpg|jpeg|png|webp)$/.test(fileName)) {
+    res.status(400).json({ success: false, message: 'Đường dẫn ảnh không hợp lệ' });
+    return;
+  }
+  const filePath = path.join(CONF_PHOTOS_DIR, confId, fileName);
+  if (!fs.existsSync(filePath)) {
+    res.status(404).end();
+    return;
+  }
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.sendFile(filePath);
+});
 
 router.get('/public/live/:token', async (req: Request, res: Response) => {
   const board = await ConferenceService.publicLiveBoardByToken(String(req.params.token || ''));
@@ -414,6 +444,57 @@ router.patch('/:id/participants/:participantId', requireConferenceScanner, async
     if (err?.httpStatus) return handleKnownError(res, err);
     throw err;
   }
+});
+
+router.post(
+  '/:id/participants/:participantId/photo',
+  requireConferenceManager,
+  uploadPhoto.single('photo'),
+  async (req: Request, res: Response) => {
+    if (!req.file?.buffer) {
+      res.status(400).json({ success: false, message: 'Vui lòng chọn tệp ảnh (JPG, PNG, WEBP, tối đa 5MB)' });
+      return;
+    }
+    const detected = detectImageExt(req.file.buffer);
+    if (!detected) {
+      res.status(400).json({ success: false, message: 'Định dạng ảnh không hợp lệ (chỉ hỗ trợ JPG, PNG, WEBP)' });
+      return;
+    }
+    const confId = String(req.params.id);
+    const participantId = String(req.params.participantId);
+    const dir = path.join(CONF_PHOTOS_DIR, confId);
+    fs.mkdirSync(dir, { recursive: true });
+    // Remove older extensions if any
+    for (const oldExt of ['jpg', 'jpeg', 'png', 'webp']) {
+      const oldPath = path.join(dir, `${participantId}.${oldExt}`);
+      if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+    }
+    const fileName = `${participantId}.${detected.ext}`;
+    fs.writeFileSync(path.join(dir, fileName), req.file.buffer);
+    const photoUrl = `/api/conferences/photos/${confId}/${fileName}?v=${Date.now()}`;
+    const updated = await ConferenceService.setParticipantPhoto(confId, participantId, photoUrl, req.admin!.id);
+    if (!updated) {
+      res.status(404).json({ success: false, message: 'Không tìm thấy đại biểu trong Hội nghị' });
+      return;
+    }
+    res.json({ success: true, message: 'Đã cập nhật ảnh đại biểu cho Hội nghị', data: updated });
+  }
+);
+
+router.delete('/:id/participants/:participantId/photo', requireConferenceManager, async (req: Request, res: Response) => {
+  const confId = String(req.params.id);
+  const participantId = String(req.params.participantId);
+  const dir = path.join(CONF_PHOTOS_DIR, confId);
+  for (const oldExt of ['jpg', 'jpeg', 'png', 'webp']) {
+    const oldPath = path.join(dir, `${participantId}.${oldExt}`);
+    if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+  }
+  const updated = await ConferenceService.setParticipantPhoto(confId, participantId, null, req.admin!.id);
+  if (!updated) {
+    res.status(404).json({ success: false, message: 'Không tìm thấy đại biểu trong Hội nghị' });
+    return;
+  }
+  res.json({ success: true, message: 'Đã xóa ảnh đại biểu', data: updated });
 });
 
 router.delete('/:id/participants/:participantId', requireConferenceManager, async (req: Request, res: Response) => {

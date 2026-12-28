@@ -56,6 +56,7 @@ interface LiveDelegate {
   fullName: string;
   department: string | null;
   position: string | null;
+  photoUrl?: string | null;
   cohort: string | null;
   personType: string;
   delegateRole?: string;
@@ -172,6 +173,7 @@ export default function ConferenceLiveBoardPage() {
   const [spotlight, setSpotlight] = useState<LiveDelegate | null>(null);
   const [spotlightPulse, setSpotlightPulse] = useState(false);
   const [spotlightPhotoOk, setSpotlightPhotoOk] = useState(true);
+  const [welcomePhotoOk, setWelcomePhotoOk] = useState(true);
 
   // Welcome -> Jump-to-Seat -> Seat-Light-Up choreography states
   const [welcomeOverlay, setWelcomeOverlay] = useState<WelcomeOverlayState | null>(null);
@@ -394,6 +396,7 @@ export default function ConferenceLiveBoardPage() {
         const seatKey = delegate.seatCode ? normalizeSeatCode(delegate.seatCode) : '';
 
         setSpotlightPhotoOk(true);
+        setWelcomePhotoOk(true);
         if (!isDemo) setSpotlight(delegate);
         setSpotlightPulse(true);
         if (soundRef.current) playBeep('success');
@@ -525,6 +528,7 @@ export default function ConferenceLiveBoardPage() {
           fullName: payload.participant.fullName || '',
           department: payload.participant.department || null,
           position: payload.participant.position || null,
+          photoUrl: payload.participant.photoUrl || null,
           cohort: payload.participant.cohort || null,
           personType: payload.participant.personType || 'SINH_VIEN',
           delegateRole: payload.participant.delegateRole || 'DELEGATE',
@@ -1167,12 +1171,12 @@ export default function ConferenceLiveBoardPage() {
               ) : (
                 <div className="space-y-3">
                   <div className="flex items-center gap-3.5">
-                    {!spotlightIsStaff && spotlightPhotoOk && activeSpotlight.personCode ? (
+                    {((activeSpotlight.photoUrl || (!spotlightIsStaff && activeSpotlight.personCode)) && spotlightPhotoOk) ? (
                       <img
-                        src={`/api/students/photo/${encodeURIComponent(activeSpotlight.personCode)}`}
+                        src={activeSpotlight.photoUrl || `/api/students/photo/${encodeURIComponent(activeSpotlight.personCode)}`}
                         alt={activeSpotlight.fullName}
                         onError={() => setSpotlightPhotoOk(false)}
-                        className="w-16 h-20 rounded-xl object-cover border-2 border-emerald-400/70 shrink-0 bg-slate-800"
+                        className="w-14 h-16 rounded-xl object-cover border border-emerald-500/60 shrink-0 bg-slate-800"
                       />
                     ) : (
                       <div
@@ -1916,81 +1920,129 @@ export default function ConferenceLiveBoardPage() {
         </section>
       </main>
 
-      {/* BEAT 1: 5-SECOND INSTITUTIONAL WELCOME POPUP WITH HCMUE LOGO & PROGRESS BAR */}
+      {/* BEAT 1: 5-SECOND INSTITUTIONAL WELCOME POPUP (TOP: LOGO + SCHOOL + CONFERENCE | LEFT: PORTRAIT | RIGHT: NAME, POSITION, DEPT, CODE, SEAT) */}
       {welcomeOverlay && (() => {
-        const isVip = normalizeDelegateRole(welcomeOverlay.delegate.delegateRole) === 'VIP';
-        const progressKey = `${welcomeOverlay.delegate.id}-${welcomeOverlay.delegate.checkedInAt || ''}`;
+        const d = welcomeOverlay.delegate;
+        const isVip = normalizeDelegateRole(d.delegateRole) === 'VIP';
+        const isStaff = isStaffType(d.personType);
+        const portraitSrc = d.photoUrl || (!isStaff && d.personCode ? `/api/students/photo/${encodeURIComponent(d.personCode)}` : null);
+        const progressKey = `${d.id}-${d.checkedInAt || ''}`;
         return (
           <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center p-4 sm:p-6 bg-slate-950/80">
             <div
               ref={welcomeCardRef}
-              className={`relative w-full max-w-3xl xl:max-w-4xl rounded-2xl border-2 px-8 py-8 sm:px-12 sm:py-10 text-center text-white shadow-2xl overflow-hidden ${
+              className={`relative w-full max-w-4xl xl:max-w-5xl rounded-2xl border-2 px-7 py-7 sm:px-10 sm:py-9 text-white shadow-2xl overflow-hidden ${
                 isVip
                   ? 'border-amber-400 bg-[#17253d]'
                   : 'border-sky-400/70 bg-[#0f2442]'
               } ${welcomeOverlay.phase === 'EXIT' ? 'animate-hcmue-welcome-out' : 'animate-hcmue-welcome-in'}`}
             >
-              {/* HCMUE School Crest Logo & Institution Header */}
-              <div className="flex flex-col items-center gap-3 pb-6 border-b border-white/15">
-                <div className="animate-hcmue-logo-in w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-white p-2.5 ring-2 ring-amber-400/80 shadow-lg flex items-center justify-center">
+              {/* Top Institutional Header: Logo + School Name + Conference Name + Welcome Title */}
+              <div className="flex flex-col sm:flex-row items-center gap-4 pb-5 border-b border-white/15">
+                <div className="animate-hcmue-logo-in w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white p-2 ring-2 ring-amber-400/80 shadow-lg flex items-center justify-center shrink-0">
                   <img
                     src="/logo_hcmue.png"
                     alt="Trường Đại học Sư phạm TP.HCM"
                     className="w-full h-full object-contain"
                   />
                 </div>
-                <div className="text-sm sm:text-base lg:text-lg font-bold uppercase tracking-[0.16em] text-sky-100">
-                  Trường Đại học Sư phạm Thành phố Hồ Chí Minh
-                </div>
-                <div
-                  className={`inline-flex items-center gap-2 text-base sm:text-xl font-bold uppercase tracking-wider ${
-                    isVip ? 'text-amber-300' : 'text-emerald-300'
-                  }`}
-                >
-                  {isVip && <Crown className="w-5 h-5" />}
-                  {isVip ? 'Trân trọng chào đón Đại biểu VIP' : welcomeTitleText}
-                </div>
-              </div>
-
-              {/* Delegate Identity (15m LED readable) */}
-              <div className="mt-7 flex flex-col items-center gap-2.5">
-                <span className="inline-flex items-center gap-2 px-4 py-1 rounded-full text-sm sm:text-base font-semibold bg-white/10 text-sky-100 border border-white/15">
-                  {isStaffType(welcomeOverlay.delegate.personType) ? (
-                    <>
-                      <Briefcase className="w-4 h-4" /> Cán bộ / Giảng viên
-                    </>
-                  ) : (
-                    <>
-                      <GraduationCap className="w-4 h-4" /> Sinh viên
-                    </>
-                  )}
-                  <span className="font-mono opacity-85">• {welcomeOverlay.delegate.personCode}</span>
-                </span>
-
-                <h2 className="mt-1 text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-tight">
-                  {welcomeOverlay.delegate.fullName}
-                </h2>
-
-                <p className="text-lg sm:text-2xl font-medium text-sky-200">
-                  {welcomeOverlay.delegate.department || 'Trường ĐH Sư phạm TP.HCM'}
-                </p>
-              </div>
-
-              {/* Seat Callout */}
-              <div
-                className={`mt-7 inline-flex items-center gap-4 rounded-xl border px-7 py-3.5 ${
-                  isVip
-                    ? 'bg-amber-400/15 border-amber-400/75'
-                    : 'bg-emerald-500/15 border-emerald-400/65'
-                }`}
-              >
-                <Armchair className={`w-8 h-8 ${isVip ? 'text-amber-300' : 'text-emerald-300'}`} />
-                <div className="text-left">
-                  <div className="text-xs font-semibold uppercase tracking-widest text-sky-200/90">
-                    Vị trí chỗ ngồi
+                <div className="text-center sm:text-left min-w-0 flex-1 space-y-1">
+                  <div className="text-xs sm:text-sm font-bold uppercase tracking-[0.16em] text-sky-200">
+                    Trường Đại học Sư phạm Thành phố Hồ Chí Minh
                   </div>
-                  <div className="font-mono text-4xl sm:text-5xl font-extrabold text-amber-300 tracking-wider leading-none mt-1">
-                    {welcomeOverlay.delegate.seatCode || 'TỰ DO'}
+                  <div className="text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-snug">
+                    {conference.name}
+                  </div>
+                  <div
+                    className={`inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold uppercase tracking-wider ${
+                      isVip ? 'text-amber-300' : 'text-emerald-300'
+                    }`}
+                  >
+                    {isVip && <Crown className="w-4 h-4" />}
+                    {isVip ? 'Trân trọng chào đón Đại biểu VIP' : welcomeTitleText}
+                  </div>
+                </div>
+              </div>
+
+              {/* 2-Column Body: Portrait Left | Delegate Details Right */}
+              <div className="mt-6 flex flex-col sm:flex-row items-center sm:items-stretch gap-6 sm:gap-8">
+                {/* LEFT: Delegate Portrait */}
+                <div className="shrink-0 flex items-center justify-center">
+                  {portraitSrc && welcomePhotoOk ? (
+                    <img
+                      src={portraitSrc}
+                      alt={d.fullName}
+                      onError={() => setWelcomePhotoOk(false)}
+                      className={`w-44 h-56 sm:w-52 sm:h-64 rounded-2xl object-cover border-2 bg-slate-900 shadow-xl ${
+                        isVip ? 'border-amber-400' : 'border-sky-300/60'
+                      }`}
+                    />
+                  ) : (
+                    <div
+                      className={`w-44 h-56 sm:w-52 sm:h-64 rounded-2xl border-2 flex flex-col items-center justify-center gap-3 shadow-xl ${
+                        isVip
+                          ? 'border-amber-400 bg-amber-500/15 text-amber-200'
+                          : 'border-sky-400/40 bg-slate-800/80 text-sky-100'
+                      }`}
+                    >
+                      <span className="text-5xl sm:text-6xl font-extrabold tracking-tight">
+                        {getInitials(d.fullName)}
+                      </span>
+                      <span className="text-xs uppercase tracking-widest opacity-75">
+                        {isStaff ? 'Cán bộ / GV' : 'Sinh viên'}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* RIGHT: Name, Position, Department, Code, Seat */}
+                <div className="flex-1 min-w-0 flex flex-col justify-between text-center sm:text-left gap-4">
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs sm:text-sm font-semibold bg-white/10 text-sky-100 border border-white/15">
+                        {isStaff ? <Briefcase className="w-4 h-4" /> : <GraduationCap className="w-4 h-4" />}
+                        {isStaff ? 'Cán bộ / Giảng viên' : 'Sinh viên'}
+                      </span>
+                      <span className="font-mono text-sm sm:text-base font-bold px-3 py-1 rounded-md bg-slate-950/50 text-sky-200 border border-white/10">
+                        Mã số: {d.personCode}
+                      </span>
+                    </div>
+
+                    <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-tight">
+                      {d.fullName}
+                    </h2>
+
+                    {d.position && (
+                      <div className={`text-lg sm:text-2xl font-bold ${isVip ? 'text-amber-300' : 'text-emerald-300'}`}>
+                        {d.position}
+                      </div>
+                    )}
+
+                    <div className="text-base sm:text-xl font-medium text-sky-100/90 flex items-center justify-center sm:justify-start gap-2">
+                      <Building2 className="w-5 h-5 text-sky-300 shrink-0 hidden sm:inline" />
+                      <span>{d.department || 'Trường ĐH Sư phạm TP.HCM'}</span>
+                    </div>
+                  </div>
+
+                  {/* Seat Callout */}
+                  <div className="flex justify-center sm:justify-start">
+                    <div
+                      className={`inline-flex items-center gap-4 rounded-xl border px-6 py-3 ${
+                        isVip
+                          ? 'bg-amber-400/15 border-amber-400/75'
+                          : 'bg-emerald-500/15 border-emerald-400/65'
+                      }`}
+                    >
+                      <Armchair className={`w-7 h-7 ${isVip ? 'text-amber-300' : 'text-emerald-300'}`} />
+                      <div className="text-left">
+                        <div className="text-[11px] font-semibold uppercase tracking-widest text-sky-200/90">
+                          Vị trí chỗ ngồi
+                        </div>
+                        <div className="font-mono text-3xl sm:text-4xl font-extrabold text-amber-300 tracking-wider leading-none mt-0.5">
+                          {d.seatCode || 'TỰ DO'}
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
