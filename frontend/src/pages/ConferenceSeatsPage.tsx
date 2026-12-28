@@ -902,30 +902,39 @@ export default function ConferenceSeatsPage() {
                   return acc;
                 }, []);
 
+                const cleanSectionTitle = section.id === 'hall-b-ground'
+                  ? 'Tầng trệt'
+                  : section.id === 'hall-b-balcony'
+                  ? 'Khu D'
+                  : section.name;
+
                 return (
-                  <div key={section.id} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3 overflow-x-auto">
+                  <div key={section.id} className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-2.5 overflow-x-auto">
                     <div className="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-2">
-                      <span className="font-bold text-sm text-slate-900 dark:text-white">{section.name}</span>
+                      <span className="font-bold text-sm text-slate-900 dark:text-white">{cleanSectionTitle}</span>
                       <span className="text-xs text-slate-400">{section.rows.length} hàng ghế</span>
                     </div>
 
-                    {/* Wing headers */}
-                    <div className="min-w-max space-y-2">
-                      <div className="flex items-center gap-2.5">
-                        <div className="w-8 shrink-0" />
-                        {maxPerBlock.map((_, bi) => (
+                    {/* Wing headers (Proportional 10:7:10 alignment) */}
+                    <div className="w-full min-w-[960px] space-y-1.5">
+                      <div className="flex items-center gap-2">
+                        <div className="w-7 shrink-0" />
+                        {maxPerBlock.map((colCount, bi) => (
                           <React.Fragment key={bi}>
                             {bi > 0 && (
-                              <div className="w-10 shrink-0 text-center text-[9px] font-bold uppercase text-amber-600/80">
-                                {section.aisleLabels?.[bi - 1] || 'Lối đi'}
+                              <div className="w-5 shrink-0 text-center text-[8px] font-bold uppercase text-amber-600/80">
+                                Lối
                               </div>
                             )}
-                            <div className="flex-1 text-center text-[10px] font-bold uppercase tracking-wider py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                            <div
+                              style={{ flexGrow: colCount, flexBasis: 0 }}
+                              className="text-center text-[10px] font-bold uppercase tracking-wider py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                            >
                               {section.wingLabels?.[bi] || `Khu ${bi + 1}`}
                             </div>
                           </React.Fragment>
                         ))}
-                        <div className="w-8 shrink-0" />
+                        <div className="w-7 shrink-0" />
                       </div>
 
                       {section.rows.map((rowCfg) => {
@@ -933,9 +942,9 @@ export default function ConferenceSeatsPage() {
                         const isVipRow = rowCfg.zone === 'VIP';
                         return (
                           <React.Fragment key={rowCfg.row}>
-                          <div className="flex items-center gap-2.5 break-inside-avoid">
+                          <div className="flex items-center gap-2 break-inside-avoid">
                             <div
-                              className={`w-8 h-14 rounded-xl flex flex-col items-center justify-center font-mono text-xs font-black shrink-0 border ${
+                              className={`w-7 h-11 rounded-lg flex flex-col items-center justify-center font-mono text-[11px] font-bold shrink-0 border ${
                                 isVipRow
                                   ? 'bg-amber-100 border-amber-300 text-amber-800 dark:bg-amber-950/60 dark:border-amber-700 dark:text-amber-300'
                                   : 'bg-slate-100 border-slate-200 text-slate-700 dark:bg-slate-800 dark:border-slate-700 dark:text-sky-300'
@@ -948,14 +957,16 @@ export default function ConferenceSeatsPage() {
                             {blocks.map((slots, bi) => (
                               <React.Fragment key={bi}>
                                 {bi > 0 && (
-                                  <div className="w-10 shrink-0 self-stretch flex justify-center">
+                                  <div className="w-5 shrink-0 self-stretch flex justify-center">
                                     <div className="h-full w-px border-l border-dashed border-slate-300 dark:border-slate-700" />
                                   </div>
                                 )}
                                 <div
-                                  className="flex-1 grid gap-1.5"
+                                  className="grid gap-1"
                                   style={{
-                                    gridTemplateColumns: `repeat(${Math.max(1, maxPerBlock[bi] || slots.length)}, minmax(76px, 1fr))`,
+                                    flexGrow: maxPerBlock[bi] || slots.length,
+                                    flexBasis: 0,
+                                    gridTemplateColumns: `repeat(${Math.max(1, maxPerBlock[bi] || slots.length)}, minmax(0, 1fr))`,
                                   }}
                                 >
                                   {slots.map((slot) => {
@@ -963,14 +974,14 @@ export default function ConferenceSeatsPage() {
                                       return (
                                         <div
                                           key={slot.seatCode}
-                                          className="h-14 rounded-xl border border-dashed border-amber-300 dark:border-amber-700/70 bg-amber-50/70 dark:bg-amber-950/30 flex items-center justify-center text-[10px] font-black tracking-wider text-amber-800 dark:text-amber-300 px-1 text-center"
+                                          className="h-11 rounded-lg border border-dashed border-amber-300 dark:border-amber-700/70 bg-amber-50/70 dark:bg-amber-950/30 flex items-center justify-center text-[8px] font-bold tracking-wider text-amber-800 dark:text-amber-300 px-0.5 text-center overflow-hidden"
                                         >
                                           {slot.areaLabel}
                                         </div>
                                       );
                                     }
                                     if (slot.disabled) {
-                                      return <div key={slot.seatCode} className="h-14 rounded-xl bg-transparent" />;
+                                      return <div key={slot.seatCode} className="h-11 rounded-lg bg-transparent" />;
                                     }
                                     const occupant = seatOwnerMap.get(normalizeSeatCode(slot.seatCode));
                                     if (occupant) {
@@ -982,15 +993,14 @@ export default function ConferenceSeatsPage() {
                                         key={slot.seatCode}
                                         type="button"
                                         onClick={() => void handleEmptySeatClick(slot.seatCode)}
-                                        className={`h-14 rounded-xl border border-dashed flex flex-col items-center justify-center text-[11px] transition hover:border-[#1e3a5f] hover:bg-sky-50/40 dark:hover:bg-slate-800 ${
+                                        className={`h-11 rounded-lg border border-dashed flex flex-col items-center justify-center text-[10px] transition hover:border-[#1e3a5f] hover:bg-sky-50/40 dark:hover:bg-slate-800 ${
                                           isVipRow
                                             ? 'border-amber-300/80 bg-amber-50/20 text-amber-700/70'
                                             : 'border-slate-300 dark:border-slate-700 text-slate-400'
                                         }`}
                                         title={`Ghế trống ${slot.seatCode} — bấm để xếp đại biểu`}
                                       >
-                                        <span className="font-mono font-bold">{slot.seatCode}</span>
-                                        <span className="text-[9px] opacity-70">{quickSwapSource ? 'Chuyển tới đây' : '+ Trống'}</span>
+                                        <span className="font-mono font-bold leading-none">{slot.seatCode}</span>
                                       </button>
                                     );
                                   })}
@@ -999,7 +1009,7 @@ export default function ConferenceSeatsPage() {
                             ))}
 
                             <div
-                              className={`w-8 h-14 rounded-xl flex items-center justify-center font-mono text-xs font-black shrink-0 border ${
+                              className={`w-7 h-11 rounded-lg flex items-center justify-center font-mono text-[11px] font-bold shrink-0 border ${
                                 isVipRow
                                   ? 'bg-amber-100 border-amber-300 text-amber-800 dark:bg-amber-950/60 dark:border-amber-700 dark:text-amber-300'
                                   : 'bg-slate-100 border-slate-200 text-slate-700 dark:bg-slate-800 dark:border-slate-700 dark:text-sky-300'

@@ -320,7 +320,7 @@ export function buildHallBPreset(stageLabel = 'SÂN KHẤU — HỘI TRƯỜNG B
       zone: r === 1 ? 'VIP' : r <= 12 ? 'STAFF' : 'STUDENT',
       blocks: [10, 7, 10],
       customBlocks: [aBlock, bBlock, cBlock],
-      ...(r === 21 ? { aisleAfter: 'Lối đi ngang (Tầng trệt)' } : {}),
+      ...(r === 21 ? { aisleAfter: 'Lối đi ngang' } : {}),
     });
   }
 
@@ -424,16 +424,16 @@ export function buildHallBPreset(stageLabel = 'SÂN KHẤU — HỘI TRƯỜNG B
     sections: [
       {
         id: 'hall-b-ground',
-        name: 'Tầng trệt — Hội trường B (Khu A • Khu B • Khu C)',
-        wingLabels: ['KHU A (Bên trái)', 'KHU B (Trung tâm)', 'KHU C (Bên phải)'],
-        aisleLabels: ['Lối đi trái', 'Lối đi phải'],
+        name: 'Tầng trệt',
+        wingLabels: ['KHU A', 'KHU B', 'KHU C'],
+        aisleLabels: ['Lối đi', 'Lối đi'],
         rows: groundRows,
       },
       {
         id: 'hall-b-balcony',
-        name: 'Khu D — Lầu (Ban công Hội trường B)',
-        wingLabels: ['Khu D • Cánh trái', 'Khu D • Khu giữa', 'Khu D • Cánh phải'],
-        aisleLabels: ['Lối đi trái', 'Lối đi phải'],
+        name: 'Khu D',
+        wingLabels: ['CÁNH TRÁI', 'KHU GIỮA', 'CÁNH PHẢI'],
+        aisleLabels: ['Lối đi', 'Lối đi'],
         rows: balconyRows,
       },
     ],
