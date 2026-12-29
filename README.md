@@ -1,58 +1,120 @@
-# HCMUE Management System
+# Hệ thống Quản lý Hoạt động Nhà trường — HCMUE Management System
 
-A unified management platform for **Ho Chi Minh City University of Education (HCMUE)** covering student records, NFC/RFID card tracking, live attendance (Web, Mobile, and Windows PyQt6 Desktop), volunteer day tracking, activity and shift registration, and multi-campus room booking.
+Nền tảng quản lý toàn diện dành cho **Trường Đại học Sư phạm Thành phố Hồ Chí Minh (HCMUE)**, tích hợp quản lý hồ sơ Sinh viên & Cán bộ, điểm danh đa nền tảng (**Web, Windows Desktop, CLI Windows/Linux, Android Native**) bằng **NFC (ACR1252U), QR Code, MSSV / Mã cán bộ**, quản lý **Hội nghị & Sơ đồ chỗ ngồi Hội trường B (822 ghế)**, **Màn hình Live Check-in & Trình chiếu Ảnh Tuyên dương**, **Hoạt động Tình nguyện phân nhóm theo ca** và **Đăng ký mượn phòng đa cơ sở**.
 
-- **Repository:** https://github.com/remyvnkhiemtruong/hcmue-management-system
-- **Tech Stack:** Node.js, Express, TypeScript, Prisma, PostgreSQL, Socket.IO, React 19, Vite, Tailwind CSS v4, Python (PyQt6), Kotlin, Swift, Nginx
-- **Author:** Truong Minh Khiem (`RemyVN`)
+- **Kho lưu trữ:** [https://github.com/khiemtm/hcmue-management-system](https://github.com/khiemtm/hcmue-management-system)
+- **Hệ thống vận hành:** `https://tinhnguyen.tmkhiem.id.vn`
+- **Tác giả:** Trương Minh Khiêm (`khiemtm`)
+- **Phiên bản ứng dụng đồng bộ:** `v2.5.0`
 
 ---
 
-## Architecture
+## Kiến trúc hệ thống
 
-| Component | Stack | Path |
+```mermaid
+flowchart LR
+  subgraph Clients["Ứng dụng & Thiết bị điểm danh"]
+    WEB["Web Portal\nReact 19 + Vite + Tailwind v4"]
+    WIN["Windows Desktop GUI\nPython + PyQt6 (NFC / QR)"]
+    CLI["CLI Scanner (Win / Linux)\nRust + PC/SC + Serial"]
+    AND["Android Native App\nKotlin + CameraX + NFC"]
+  end
+
+  subgraph Edge["Reverse Proxy"]
+    NGX["Nginx (HTTPS / HTTP2 / WebSocket)"]
+  end
+
+  subgraph Core["Máy chủ ứng dụng"]
+    API["Backend API\nNode.js + Express + TypeScript"]
+    WS["Socket.IO Realtime\nLive Board / Honor Screen"]
+    PRISMA["Prisma ORM"]
+  end
+
+  subgraph Data["Lưu trữ"]
+    PG[("PostgreSQL")]
+    FS[("Uploads & ID Photos")]
+  end
+
+  WEB --> NGX
+  WIN --> NGX
+  CLI --> NGX
+  AND --> NGX
+  NGX --> API
+  NGX --> WS
+  API --> PRISMA --> PG
+  API --> FS
+```
+
+### Cấu trúc thư mục
+
+| Thành phần | Công nghệ chính | Đường dẫn |
 | --- | --- | --- |
-| **Backend API** | Node.js, Express, TypeScript, Prisma, PostgreSQL, Socket.IO | `backend/` |
+| **Backend API & Realtime** | Node.js, Express, TypeScript, Prisma, PostgreSQL, Socket.IO | `backend/` |
 | **Web Frontend** | React 19, TypeScript, Vite, Tailwind CSS v4 | `frontend/` |
-| **Desktop NFC App** | Python, PyQt6, `pyscard` (PC/SC NFC), PyInstaller | `attendance-desktop/` |
-| **PC/SC NFC Bridge** | Python CLI bridge for local NFC readers | `nfc-bridge/` |
-| **Mobile Companion** | Android (Kotlin) & iOS (Swift) NFC readers | `mobile/` |
-| **Reverse Proxy** | Nginx (HTTPS / HTTP2 / WebSocket) | `nginx/` |
+| **Windows Desktop (GUI)** | Python, PyQt6, `pyscard` (PC/SC NFC), Serial/USB HID QR, PyInstaller | `attendance-desktop/` |
+| **CLI Scanner (Win & Linux)** | Rust (`ureq` + `rustls`), PC/SC NFC, Serial/HID QR | `attendance-cli/` |
+| **Android Native App** | Kotlin, CameraX, ML Kit Barcode, Android NFC `ReaderMode` | `mobile/android/` |
+| **PC/SC NFC Bridge** | Công cụ cầu nối đầu đọc thẻ cục bộ | `nfc-bridge/` |
+| **Reverse Proxy & Deploy** | Nginx config & scripts sao lưu / triển khai | `nginx/`, `scripts/` |
 
 ---
 
-## Features
+## Tính năng nổi bật
 
-- **Unified Authentication & Role-Based Access Control (RBAC)**
-  - Single login portal (`/login`) automatically routing administrators, delegated staff/students, and students to their respective workspaces.
-  - Fine-grained permission delegation (`canManageAttendance`, `canManageVolunteer`, `canCreateActivity`, `canBookRoom`, `canManageRooms`). Student accounts are strictly restricted from campus/room management (`canManageRooms`).
-  - Strict CORS allowlist, per-route rate limiting (failed login protection & public lookup throttling), bcrypt password hashing, HttpOnly cookies, and production-protected Swagger docs.
-- **Student Portal (`/student`)**
-  - View verified volunteer days, recognized participation records, registered activities/shifts, and NFC/RFID card link status.
-  - Searchable volunteer history and modal-based password management.
-- **Live Attendance & Device Management**
-  - Multi-round Check-in / Check-out attendance sessions with real-time Socket.IO updates.
-  - Supports PC/SC NFC cards (`APDU FF CA 00 00 00`), USB HID scanners, and manual student ID entry.
-  - Automatic RFID card registration/replacement with full audit history.
-- **Volunteer Activities & Excel Import/Export**
-  - Public activity/shift registration, strict Check-in & Check-out verification before crediting volunteer days, deterministic deduplication on Excel imports, and formatted Excel exports.
-- **Multi-Campus Room Booking**
-  - Dynamic campus & room catalog across all 9 HCMUE campuses/branches, capacity filtering, booking approval workflow, and printable schedules.
+### 1. Xác thực hợp nhất & Phân quyền (RBAC)
+- **Một cổng đăng nhập duy nhất (`/login`)** tự động điều hướng theo vai trò:
+  - **Quản trị viên (`ADMIN` / `SUPER_ADMIN` / `QUAN_TRI`)**: hỗ trợ đăng nhập bằng tên tài khoản hoặc Mã cán bộ (khi liên kết tài khoản Quản trị – Cán bộ).
+  - **Cán bộ / Giảng viên (`CAN_BO`)**: đăng nhập lần đầu bằng tên tài khoản chuẩn trường (`tên + chữ cái đầu họ đệm`, VD: `annv`), vào thẳng cổng **Hội nghị & Tự điểm danh** (`/admin/my-conferences`).
+  - **Sinh viên (`SINH_VIEN`)**: đăng nhập lần đầu bằng `MSSV / MSSV`, truy cập cổng **Hoạt động Tình nguyện** (`/admin/portal`) và tra cứu ngày tình nguyện.
+- **Ủy quyền chi tiết**: `canManageAttendance`, `canManageVolunteer`, `canCreateActivity`, `canBookRoom`, `canManageRooms`.
+- **Bảo mật**: mật khẩu mã hóa `bcrypt`, phiên đăng nhập `HttpOnly` cookie, CORS allowlist, rate limiting theo tuyến, nhật ký kiểm toán (`AuditLog`).
+
+### 2. Quản lý Hội nghị, Sơ đồ Hội trường & Trình chiếu Live
+- **Sơ đồ chuẩn Hội trường B (822 ghế)**: tích hợp sẵn 4 khu vực (`Khu A`, `Khu B + LIVESTREAM`, `Khu C`, `Khu D`), chọn nhanh Hội trường (A, B, Thư viện), kéo/gán/hoán đổi ghế trực quan và import danh sách đại biểu (Cán bộ & Sinh viên) kèm ghế từ Excel.
+- **Điểm danh đa luồng hợp nhất**: gộp NFC, QR Code và MSSV / Mã cán bộ vào một luồng xử lý chung; đồng bộ realtime qua WebSocket từ Web, Windows, Android và CLI.
+- **Màn hình Live Check-in (`/admin/conferences/:id/live` & link công khai không cần đăng nhập)**:
+  - Toàn bộ sơ đồ Hội trường B hiển thị vừa khít màn hình, có chế độ **Full sơ đồ**.
+  - **Popup chào mừng 5 giây**: hiển thị logo Trường, tên Hội nghị, ảnh thẻ đại biểu, họ tên, chức vụ riêng theo Hội nghị, đơn vị, mã số và hiệu ứng tên nhảy vào đúng vị trí ghế sáng lên.
+- **Màn hình Ảnh Tuyên dương (`?mode=honor`)**:
+  - Tách riêng hoàn toàn **Ảnh thẻ điểm danh** (`photo_url`) và **Ảnh Tuyên dương thiết kế** (`honor_photo_url`), hỗ trợ upload đơn lẻ và upload theo lô.
+  - Chế độ toàn màn hình thuần ảnh (không chữ, không logo đè, không nút thừa để chụp ảnh): quét thẻ hiện ngay ảnh tuyên dương của đại biểu trong **30 giây**, sau 30 giây tự động xoay vòng toàn bộ ảnh tuyên dương mỗi **30 giây**.
+- **Cổng Tra cứu Chỗ ngồi & Thẻ Đại biểu Online (`/conference-seat/:code`)**:
+  - Tối ưu hiển thị điện thoại, hỗ trợ mở thẳng thẻ từng đại biểu qua `?q=<MSSV|MaCB>`, tự cuộn đến đúng vị trí ghế trên sơ đồ.
+  - **Bộ chuyển đổi Layout / Nền** (mặc định **Đoàn TNCS HCM 2026–2027**, **Truyền thống HCMUE Navy**, **Trang trọng Đại hội Đỏ – Vàng**), tải ảnh Thẻ Đại biểu (PNG) có logo Trường & mã QR, và in thẻ / phiếu đặt ghế giữ nguyên màu nền.
+- **Cổng Cán bộ (`/admin/my-conferences`)**: Cán bộ thường chỉ xem mục Hội nghị, xem chỗ ngồi, mở Thẻ đại biểu Online và bấm **Tự điểm danh ngay** khi Hội nghị đang mở.
+
+### 3. Hoạt động Tình nguyện & Điểm danh Buổi
+- **Phân nhóm theo ca tình nguyện**: giới hạn số lượng sinh viên từng nhóm/ca, cấu hình số ngày tình nguyện riêng theo nhóm, nhật ký đăng ký / hủy / chuyển nhóm ngay trong từng hoạt động.
+- **Điểm danh đa lượt (Đầu ca / Cuối ca)**: hỗ trợ 1 lượt hoặc 2 lượt (Vào / Ra), trạng thái Có mặt / Vắng, tự động cập nhật RFID và lưu lịch sử đổi thẻ (`RfidUpdateLog`).
+- **Xuất / Nhập Excel chuẩn hóa**: xuất báo cáo nhiều sheet, chuẩn hóa định dạng ngày `dd/mm/yyyy` toàn hệ thống.
+
+### 4. Quản lý Hồ sơ & Tiện ích
+- **Danh sách Sinh viên & Cán bộ**: tra cứu nhanh, đồng bộ ảnh thẻ sinh viên & cán bộ (nhấn xem phóng to ảnh thẻ), ẩn hoàn toàn các trường nhạy cảm (CCCD/SĐT/Email/Ngày sinh) ở danh sách cán bộ.
+- **Đăng ký mượn phòng đa cơ sở**: quản lý danh mục phòng theo cơ sở, lọc theo sức chứa, phê duyệt lịch mượn.
 
 ---
 
-## Getting Started
+## Cài đặt & Phát triển
+
+### Yêu cầu môi trường
+- **Node.js** `>= 20`, **PostgreSQL** `>= 15`
+- **Python** `>= 3.11` (nếu build ứng dụng Windows Desktop PyQt6)
+- **Rust** `>= 1.80` (nếu build ứng dụng CLI Windows / Linux)
+- **JDK 17 + Android SDK + Gradle 8.7** (nếu build ứng dụng Android APK)
+
+### 1. Clone dự án
 
 ```bash
-git clone https://github.com/remyvnkhiemtruong/hcmue-management-system.git
+git clone https://github.com/khiemtm/hcmue-management-system.git
 cd hcmue-management-system
 ```
 
-### 1. Backend
+### 2. Backend API
 
 ```bash
 cd backend
 cp ../.env.example .env
+# Cập nhật DATABASE_URL, SESSION_SECRET, CORS_ORIGIN trong .env
 npm install
 npx prisma generate
 npx prisma db push
@@ -60,7 +122,13 @@ npm run seed
 npm run dev
 ```
 
-### 2. Frontend
+Build production:
+```bash
+npm run build
+npm start
+```
+
+### 3. Web Frontend
 
 ```bash
 cd frontend
@@ -68,7 +136,12 @@ npm install
 npm run dev
 ```
 
-### 3. Desktop NFC Attendance App (Windows `.exe`)
+Build production:
+```bash
+npm run build
+```
+
+### 4. Ứng dụng Windows Desktop (PyQt6)
 
 ```bash
 cd attendance-desktop
@@ -76,15 +149,54 @@ pip install -r requirements.txt
 python hcmue_nfc_portable.py
 ```
 
+Đóng gói `.exe`:
+```bash
+python -m PyInstaller --noconfirm --clean HCMUE-NFC-Portable.spec
+```
+
+### 5. Ứng dụng CLI Scanner (Windows & Linux)
+
+```bash
+cd attendance-cli
+cargo build --release
+```
+
+Chạy nhanh:
+```bash
+./target/release/hcmue-diemdanh-cli --server https://tinhnguyen.tmkhiem.id.vn
+```
+
+### 6. Ứng dụng Android Native (Kotlin)
+
+```bash
+cd mobile/android
+gradle assembleRelease
+# Output: app/build/outputs/apk/release/app-release.apk
+```
+
 ---
 
-## Security Notes
+## Biến môi trường chính (`.env`)
 
-- Never commit `.env`, SSL certificates (`ssl/`), database dumps (`backups/`), or student data spreadsheets (`*.xlsx`).
-- Always configure strong `SESSION_SECRET` and `CORS_ORIGIN` values in production.
+| Biến | Mô tả |
+| --- | --- |
+| `DATABASE_URL` | Chuỗi kết nối PostgreSQL (`postgresql://user:pass@host:5432/hcmue_management`) |
+| `PORT` | Cổng chạy Backend API (mặc định `3001`) |
+| `SESSION_SECRET` | Khóa bí mật ký JWT/Cookie (tối thiểu 32 ký tự ngẫu nhiên ở production) |
+| `CORS_ORIGIN` | Danh sách domain được phép gọi API (phân tách bằng dấu phẩy) |
+| `TZ` | Múi giờ hệ thống (`Asia/Ho_Chi_Minh`) |
 
 ---
 
-## License
+## Quy ước bảo mật & triển khai
 
-Internal university management system for Ho Chi Minh City University of Education (HCMUE).
+- **Không bao giờ commit** tệp `.env`, chứng chỉ SSL, bản sao lưu cơ sở dữ liệu (`backups/`), dữ liệu cá nhân (`*.xlsx`), ảnh thẻ hay tệp build nặng (`.exe`, `.apk`).
+- Luôn cấu hình `Cache-Control: no-cache, no-store, must-revalidate` cho `index.html` trên Nginx để trình duyệt nhận bản cập nhật mới nhất ngay lập tức.
+- Kiểm tra sức khỏe dịch vụ sau triển khai qua endpoint `GET /api/health`.
+
+---
+
+## Bản quyền
+
+Hệ thống quản lý nội bộ phát triển cho **Trường Đại học Sư phạm Thành phố Hồ Chí Minh (HCMUE)**.  
+© 2026 Trương Minh Khiêm.
