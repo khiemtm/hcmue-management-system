@@ -122,6 +122,7 @@ export default function ConferenceBadgePrintModal({
         : '';
       const origin = window.location.origin;
       const doanBgUrl = `${origin}/themes/doan_2026_bg.jpg`;
+      const logoUrl = `${origin}/logo_hcmue.png`;
 
       const cardsHtml = targetList
         .map((p) => {
@@ -140,7 +141,10 @@ export default function ConferenceBadgePrintModal({
             return `
               <div class="seat-card theme-${theme.id.toLowerCase()} ${isVip ? 'vip' : ''}">
                 <div class="sc-top ${isVip ? 'vip' : ''}">
-                  <div class="sc-org">TRƯỜNG ĐẠI HỌC SƯ PHẠM TP.HCM</div>
+                  <div class="sc-org-wrap">
+                    <img class="sc-logo" src="${logoUrl}" alt="HCMUE" />
+                    <div class="sc-org">TRƯỜNG ĐẠI HỌC SƯ PHẠM TP.HCM</div>
+                  </div>
                   <div class="sc-conf">${escapeHtml(conference.name)}</div>
                 </div>
                 <div class="sc-body">
@@ -162,6 +166,9 @@ export default function ConferenceBadgePrintModal({
           return `
             <div class="badge theme-${theme.id.toLowerCase()} ${isVip ? 'vip' : ''}">
               <div class="b-head ${isVip ? 'vip' : ''}">
+                <div class="b-logo-row">
+                  <img class="b-logo" src="${logoUrl}" alt="HCMUE" />
+                </div>
                 <div class="b-school">TRƯỜNG ĐẠI HỌC SƯ PHẠM TP.HCM</div>
                 <div class="b-conf">${escapeHtml(conference.name)}</div>
                 ${dateStr || conference.location ? `<div class="b-meta">${escapeHtml([dateStr, timeStr, conference.location || ''].filter(Boolean).join(' • '))}</div>` : ''}
@@ -225,9 +232,11 @@ export default function ConferenceBadgePrintModal({
   .badge.theme-ceremonial_gold .b-name { color: #991b1b; }
   .badge.theme-ceremonial_gold .b-seat-val { color: #991b1b; }
 
-  .b-head { background: #1e3a5f; color: #fff; padding: 10px 12px; text-align: center; }
+  .b-head { background: #1e3a5f; color: #fff; padding: 8px 12px 10px; text-align: center; }
   .b-head.vip { background: linear-gradient(135deg, #92400e, #b45309, #d97706) !important; color: #fff !important; }
   .b-head.vip .b-conf, .b-head.vip .b-meta { color: #fff !important; }
+  .b-logo-row { display: flex; justify-content: center; margin-bottom: 4px; }
+  .b-logo { width: 11mm; height: 11mm; object-fit: contain; background: #fff; border-radius: 5px; padding: 1.5px; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
   .b-school { font-size: 9px; font-weight: 700; letter-spacing: 1px; opacity: 0.92; }
   .b-conf { font-size: 12px; font-weight: 800; margin-top: 3px; line-height: 1.25; }
   .b-meta { font-size: 8.5px; opacity: 0.85; margin-top: 3px; }
@@ -256,6 +265,8 @@ export default function ConferenceBadgePrintModal({
 
   .sc-top { background: #1e3a5f; color: #fff; padding: 8px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .sc-top.vip { background: linear-gradient(90deg, #92400e, #d97706) !important; }
+  .sc-org-wrap { display: flex; align-items: center; gap: 7px; }
+  .sc-logo { width: 8mm; height: 8mm; object-fit: contain; background: #fff; border-radius: 4px; padding: 1px; }
   .sc-org { font-size: 9px; font-weight: 800; letter-spacing: 0.8px; }
   .sc-conf { font-size: 11px; font-weight: 700; text-align: right; }
   .sc-body { padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
@@ -450,6 +461,13 @@ export default function ConferenceBadgePrintModal({
                         }
                   }
                 >
+                  <div className="flex justify-center mb-1">
+                    <img
+                      src="/logo_hcmue.png"
+                      alt="HCMUE"
+                      className="w-8 h-8 object-contain rounded-md bg-white p-0.5 shadow-xs"
+                    />
+                  </div>
                   <div className={`text-[8px] font-bold tracking-wider ${isDoan ? 'text-[#0b67b3]' : 'opacity-85'}`}>
                     TRƯỜNG ĐẠI HỌC SƯ PHẠM TP.HCM
                   </div>

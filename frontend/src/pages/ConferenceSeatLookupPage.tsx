@@ -223,17 +223,34 @@ export default function ConferenceSeatLookupPage() {
         ctx.fill();
       }
 
-      // Header text
+      // Header: Official HCMUE Logo + School Name + Conference Name
+      const logoImg = await loadImg('/logo_hcmue.png');
+      if (logoImg) {
+        const lw = 86;
+        const lh = 86;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.roundRect(W / 2 - lw / 2 - 8, 28, lw + 16, lh + 16, 18);
+        ctx.fill();
+        ctx.strokeStyle = theme.isLight ? 'rgba(11,103,179,0.22)' : 'rgba(255,255,255,0.35)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        const ratio = Math.min(lw / logoImg.width, lh / logoImg.height);
+        const dw = logoImg.width * ratio;
+        const dh = logoImg.height * ratio;
+        ctx.drawImage(logoImg, W / 2 - dw / 2, 36 + (lh - dh) / 2, dw, dh);
+      }
+
       ctx.textAlign = 'center';
       ctx.fillStyle = theme.isLight ? '#0b67b3' : '#fde68a';
-      ctx.font = '700 22px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('TRƯỜNG ĐẠI HỌC SƯ PHẠM THÀNH PHỐ HỒ CHÍ MINH', W / 2, 115);
+      ctx.font = '700 20px "Segoe UI", Arial, sans-serif';
+      ctx.fillText('TRƯỜNG ĐẠI HỌC SƯ PHẠM THÀNH PHỐ HỒ CHÍ MINH', W / 2, 152);
 
       ctx.fillStyle = theme.isLight ? '#d92638' : '#ffffff';
-      ctx.font = '900 32px "Segoe UI", Arial, sans-serif';
+      ctx.font = '900 30px "Segoe UI", Arial, sans-serif';
       const confLines = wrapText(ctx, String(conference.name || '').toUpperCase(), W - 120);
       confLines.slice(0, 2).forEach((ln, idx) => {
-        ctx.fillText(ln, W / 2, 160 + idx * 38);
+        ctx.fillText(ln, W / 2, 190 + idx * 36);
       });
 
       // Role Pill
@@ -487,7 +504,7 @@ export default function ConferenceSeatLookupPage() {
                 className="rounded-2xl bg-white/95 backdrop-blur-xs border-2 shadow-xl overflow-hidden"
                 style={{ borderColor: isVip ? '#d97706' : theme.accentHex }}
               >
-                {/* Card Header */}
+                {/* Card Header with Official HCMUE Logo */}
                 <div
                   className="px-4 sm:px-5 py-4 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5"
                   style={{
@@ -496,15 +513,24 @@ export default function ConferenceSeatLookupPage() {
                       : theme.printHeaderBg,
                   }}
                 >
-                  <div className="min-w-0">
-                    <div className="text-[10px] font-bold uppercase tracking-widest opacity-90 flex items-center gap-1">
-                      {isVip && <Crown className="w-3.5 h-3.5" />}
-                      {DELEGATE_ROLE_META[role].label}
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-white p-1.5 shadow-sm shrink-0 flex items-center justify-center">
+                      <img
+                        src="/logo_hcmue.png"
+                        alt="Logo Trường ĐH Sư phạm TP.HCM"
+                        className="w-full h-full object-contain"
+                      />
                     </div>
-                    <div className="text-lg sm:text-xl font-black mt-0.5 leading-snug break-words">{selected.fullName}</div>
-                    <div className="text-xs opacity-90 mt-0.5 break-words">
-                      {selected.department || 'Trường ĐH Sư phạm TP.HCM'}
-                      {selected.position ? ` · ${selected.position}` : ''}
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-bold uppercase tracking-widest opacity-90 flex items-center gap-1">
+                        {isVip && <Crown className="w-3.5 h-3.5" />}
+                        {DELEGATE_ROLE_META[role].label}
+                      </div>
+                      <div className="text-lg sm:text-xl font-black mt-0.5 leading-snug break-words">{selected.fullName}</div>
+                      <div className="text-xs opacity-90 mt-0.5 break-words">
+                        {selected.department || 'Trường ĐH Sư phạm TP.HCM'}
+                        {selected.position ? ` · ${selected.position}` : ''}
+                      </div>
                     </div>
                   </div>
                   <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2 shrink-0 pt-1 sm:pt-0 border-t border-white/15 sm:border-0">
