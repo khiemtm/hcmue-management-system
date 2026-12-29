@@ -851,28 +851,52 @@ export default function ConferenceLiveBoardPage() {
     const honorPortraitSrc = activeHonoree
       ? activeHonoree.photoUrl || (activeHonoree.personCode ? `/api/students/photo/${encodeURIComponent(activeHonoree.personCode)}` : null)
       : null;
-    const honorNotesLines = (activeHonoree?.notes || '')
+    const isCustomPngCutout = Boolean(activeHonoree?.photoUrl && /\.png(\?|$)/i.test(activeHonoree.photoUrl));
+    const honorBgUrl = typeof confSettings.honorBackgroundUrl === 'string' && confSettings.honorBackgroundUrl ? confSettings.honorBackgroundUrl : null;
+    const honorAchievements = (activeHonoree?.notes || '')
       .split(/\r?\n|;/)
       .map((s) => s.trim())
-      .filter(Boolean);
+      .filter(Boolean)
+      .map((line) => {
+        const sepIdx = line.indexOf('|');
+        if (sepIdx > 0) {
+          return {
+            title: line.slice(0, sepIdx).trim(),
+            detail: line.slice(sepIdx + 1).trim(),
+          };
+        }
+        return { title: null as string | null, detail: line };
+      });
 
     return (
       <div
         className="relative w-screen h-screen overflow-hidden select-none flex flex-col"
-        style={{
-          background:
-            'linear-gradient(125deg, #ffd27d 0%, #fff4d6 28%, #ffffff 56%, #d9f3ff 82%, #9fe5ff 100%)',
-        }}
+        style={
+          honorBgUrl
+            ? {
+                backgroundImage: `url(${honorBgUrl})`,
+                backgroundSize: 'cover',
+                backgroundPosition: 'center',
+              }
+            : {
+                background:
+                  'linear-gradient(125deg, #ffd27d 0%, #fff4d6 28%, #ffffff 56%, #d9f3ff 82%, #9fe5ff 100%)',
+              }
+        }
       >
-        {/* Subtle Ceremonial Corner Accents */}
-        <div
-          className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full opacity-35"
-          style={{ background: 'radial-gradient(circle, #f59e0b 0%, transparent 70%)' }}
-        />
-        <div
-          className="pointer-events-none absolute -bottom-28 -right-24 w-[28rem] h-[28rem] rounded-full opacity-35"
-          style={{ background: 'radial-gradient(circle, #0ea5e9 0%, transparent 70%)' }}
-        />
+        {/* Subtle Ceremonial Corner Accents (only when using default built-in backdrop) */}
+        {!honorBgUrl && (
+          <>
+            <div
+              className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full opacity-35"
+              style={{ background: 'radial-gradient(circle, #f59e0b 0%, transparent 70%)' }}
+            />
+            <div
+              className="pointer-events-none absolute -bottom-28 -right-24 w-[28rem] h-[28rem] rounded-full opacity-35"
+              style={{ background: 'radial-gradient(circle, #0ea5e9 0%, transparent 70%)' }}
+            />
+          </>
+        )}
 
         {/* Invisible Hover-Only Operator Controls (ZERO visual clutter for taking photos) */}
         <div className="fixed top-3 right-3 z-50 flex items-center gap-1.5 opacity-0 hover:opacity-100 focus-within:opacity-100 transition-opacity duration-200 bg-slate-900/80 backdrop-blur-xs text-white px-2.5 py-1.5 rounded-xl text-xs shadow-lg">
@@ -969,14 +993,18 @@ export default function ConferenceLiveBoardPage() {
                 )}
               </div>
 
-              {honorNotesLines.length > 0 && (
-                <div className="w-full max-w-3xl space-y-3 pt-2">
-                  {honorNotesLines.map((line, i) => (
-                    <div
-                      key={i}
-                      className="text-base sm:text-xl font-bold text-[#8a4b08] leading-snug uppercase tracking-wide"
-                    >
-                      {line}
+              {honorAchievements.length > 0 && (
+                <div className="w-full max-w-3xl space-y-4 pt-2">
+                  {honorAchievements.map((item, i) => (
+                    <div key={i} className="space-y-0.5">
+                      {item.title && (
+                        <div className="text-lg sm:text-2xl font-bold italic text-[#c47a08] leading-snug">
+                          {item.title}
+                        </div>
+                      )}
+                      <div className="text-base sm:text-xl font-extrabold text-[#c81e1e] leading-snug uppercase tracking-wide">
+                        {item.detail}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -1001,28 +1029,36 @@ export default function ConferenceLiveBoardPage() {
                   )}
                 </div>
 
-                {honorNotesLines.length > 0 && (
-                  <div className="space-y-3.5 pt-2">
-                    {honorNotesLines.map((line, i) => (
-                      <div
-                        key={i}
-                        className="text-base lg:text-xl xl:text-2xl font-extrabold text-[#9a4d06] leading-snug uppercase"
-                      >
-                        {line}
+                {honorAchievements.length > 0 && (
+                  <div className="space-y-4 pt-2">
+                    {honorAchievements.map((item, i) => (
+                      <div key={i} className="space-y-0.5">
+                        {item.title && (
+                          <div className="text-lg lg:text-2xl font-bold italic text-[#c47a08] leading-snug">
+                            {item.title}
+                          </div>
+                        )}
+                        <div className="text-base lg:text-xl xl:text-2xl font-extrabold text-[#c81e1e] leading-snug uppercase">
+                          {item.detail}
+                        </div>
                       </div>
                     ))}
                   </div>
                 )}
               </div>
 
-              {/* RIGHT 5 COLS: Large Crisp Portrait */}
-              <div className="col-span-5 flex items-center justify-center h-full">
+              {/* RIGHT 5 COLS: Large Crisp Portrait (seamless if PNG cutout, framed if ID photo) */}
+              <div className="col-span-5 flex items-end justify-center h-full">
                 {honorPortraitSrc && honorPhotoOk ? (
                   <img
                     src={honorPortraitSrc}
                     alt={activeHonoree.fullName}
                     onError={() => setHonorPhotoOk(false)}
-                    className="max-h-[68vh] w-auto max-w-full rounded-3xl object-cover object-top border-4 border-white shadow-2xl bg-white"
+                    className={
+                      isCustomPngCutout
+                        ? 'max-h-[72vh] w-auto max-w-full object-contain object-bottom drop-shadow-[0_14px_28px_rgba(15,36,66,0.22)]'
+                        : 'max-h-[68vh] w-auto max-w-full rounded-3xl object-cover object-top border-4 border-white shadow-2xl bg-white'
+                    }
                   />
                 ) : (
                   <div className="w-72 h-96 lg:w-80 lg:h-[28rem] rounded-3xl border-4 border-white bg-[#1e3a5f] text-white shadow-2xl flex flex-col items-center justify-center gap-3">

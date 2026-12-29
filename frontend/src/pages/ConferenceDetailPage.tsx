@@ -109,7 +109,9 @@ export default function ConferenceDetailPage() {
   });
   const [savingParticipant, setSavingParticipant] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [uploadingHonorBg, setUploadingHonorBg] = useState(false);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const honorBgInputRef = useRef<HTMLInputElement | null>(null);
   const bulkPhotoInputRef = useRef<HTMLInputElement | null>(null);
   const [bulkPhotoFiles, setBulkPhotoFiles] = useState<File[]>([]);
   const [uploadingBulkPhotos, setUploadingBulkPhotos] = useState(false);
@@ -2016,6 +2018,62 @@ export default function ConferenceDetailPage() {
                     >
                       <ExternalLink className="h-3.5 w-3.5" /> Màn hình Tuyên dương (Dọc)
                     </a>
+                    {isManager && (
+                      <>
+                        <input
+                          ref={honorBgInputRef}
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            e.target.value = '';
+                            if (!file) return;
+                            setUploadingHonorBg(true);
+                            try {
+                              const fd = new FormData();
+                              fd.append('photo', file);
+                              await api.post(`/conferences/${id}/honor-background`, fd);
+                              toast.success('Đã cập nhật ảnh nền Tuyên dương cho Hội nghị');
+                              await loadAll(true);
+                            } catch (err: any) {
+                              toast.error(err?.message || 'Không thể tải ảnh nền');
+                            } finally {
+                              setUploadingHonorBg(false);
+                            }
+                          }}
+                        />
+                        <button
+                          type="button"
+                          disabled={uploadingHonorBg}
+                          onClick={() => honorBgInputRef.current?.click()}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
+                        >
+                          <Upload className="h-3.5 w-3.5" /> {uploadingHonorBg ? 'Đang tải...' : 'Tải ảnh nền Tuyên dương'}
+                        </button>
+                        {conference?.settings?.honorBackgroundUrl && (
+                          <button
+                            type="button"
+                            disabled={uploadingHonorBg}
+                            onClick={async () => {
+                              setUploadingHonorBg(true);
+                              try {
+                                await api.delete(`/conferences/${id}/honor-background`);
+                                toast.success('Đã khôi phục nền Tuyên dương mặc định');
+                                await loadAll(true);
+                              } catch (err: any) {
+                                toast.error(err?.message || 'Không thể xóa ảnh nền');
+                              } finally {
+                                setUploadingHonorBg(false);
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 text-rose-600 px-2.5 py-1.5 font-semibold hover:bg-rose-50 disabled:opacity-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" /> Xóa nền riêng
+                          </button>
+                        )}
+                      </>
+                    )}
                   </div>
                   {isManager && (
                     <div className="flex items-center gap-2">
@@ -2341,12 +2399,13 @@ export default function ConferenceDetailPage() {
                 </label>
               </div>
               <div className="sm:col-span-2">
-                <label className="block font-semibold mb-1">Ghi chú đại biểu</label>
-                <input
+                <label className="block font-semibold mb-1">Thành tích / Nội dung tuyên dương (hiển thị trên Màn hình Tuyên dương)</label>
+                <textarea
+                  rows={4}
                   value={pEditForm.notes}
                   onChange={(e) => setPEditForm({ ...pEditForm, notes: e.target.value })}
-                  placeholder="VD: Đoàn Chủ tọa, vắng có phép (công tác), nhận tài liệu..."
-                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2"
+                  placeholder={'Mỗi dòng 1 thành tích (có thể tách Tiêu đề | Nội dung):\nBằng khen Ban Chấp hành Hội SV TP.HCM | ĐÃ CÓ THÀNH TÍCH XUẤT SẮC TRONG CÔNG TÁC HỘI NĂM HỌC 2024-2025\nGiấy khen Hiệu trưởng Trường ĐH Sư phạm TP.HCM | ĐÃ CÓ THÀNH TÍCH XUẤT SẮC TIÊU BIỂU'}
+                  className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2 leading-relaxed"
                 />
               </div>
             </div>

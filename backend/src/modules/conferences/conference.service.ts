@@ -311,7 +311,17 @@ export async function parseConferenceWorkbook(buffer: Buffer): Promise<{
       email: get('Email') || null,
       service: get('Đăng ký dịch vụ') || null,
       seatCode: rawSeat ? rawSeat.toUpperCase() : null,
-      notes: get('Ghi chú', 'Ghi chú đại biểu', 'Note') || null,
+      notes:
+        get(
+          'Thành tích / Tuyên dương',
+          'Thành tích / Ghi chú',
+          'Thành tích',
+          'Khen thưởng',
+          'Tuyên dương',
+          'Ghi chú đại biểu',
+          'Ghi chú',
+          'Note'
+        ) || null,
     });
   });
 
@@ -353,6 +363,9 @@ function sanitizeConferenceSettings(raw: unknown): Record<string, unknown> | und
   if (typeof src.welcomeTitle === 'string') out.welcomeTitle = src.welcomeTitle.trim().slice(0, 160);
   if (typeof src.welcomeSubtitle === 'string') out.welcomeSubtitle = src.welcomeSubtitle.trim().slice(0, 200);
   if (typeof src.stageLabel === 'string') out.stageLabel = src.stageLabel.trim().slice(0, 120);
+  if (typeof src.honorBackgroundUrl === 'string' || src.honorBackgroundUrl === null) {
+    out.honorBackgroundUrl = src.honorBackgroundUrl;
+  }
   if (typeof src.enablePublicSeatLookup === 'boolean') out.enablePublicSeatLookup = src.enablePublicSeatLookup;
   if (typeof src.allowWalkIn === 'boolean') out.allowWalkIn = src.allowWalkIn;
   if (typeof src.trackMaterials === 'boolean') out.trackMaterials = src.trackMaterials;
