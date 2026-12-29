@@ -1,61 +1,94 @@
-# Hệ thống Quản lý Hoạt động Nhà trường — HCMUE Management System
+# 🏛️ Hệ thống Quản lý Hoạt động Nhà trường — HCMUE Management System
+
+<p align="left">
+  <img src="https://img.shields.io/badge/Phiên%20bản-v2.5.0-1e3a5f?style=for-the-badge" alt="Version v2.5.0" />
+  <img src="https://img.shields.io/badge/React-19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React 19" />
+  <img src="https://img.shields.io/badge/TypeScript-5-007ACC?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Node.js-Express-339933?style=for-the-badge&logo=nodedotjs&logoColor=white" alt="Node.js" />
+  <img src="https://img.shields.io/badge/PostgreSQL-Prisma-316192?style=for-the-badge&logo=postgresql&logoColor=white" alt="PostgreSQL & Prisma" />
+  <img src="https://img.shields.io/badge/Socket.IO-Realtime-010101?style=for-the-badge&logo=socketdotio&logoColor=white" alt="Socket.IO" />
+  <img src="https://img.shields.io/badge/Python-PyQt6-3776AB?style=for-the-badge&logo=python&logoColor=FFD43B" alt="Python PyQt6" />
+  <img src="https://img.shields.io/badge/Rust-CLI-000000?style=for-the-badge&logo=rust&logoColor=white" alt="Rust CLI" />
+  <img src="https://img.shields.io/badge/Android-Kotlin-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android Kotlin" />
+</p>
 
 Nền tảng quản lý toàn diện dành cho **Trường Đại học Sư phạm Thành phố Hồ Chí Minh (HCMUE)**, tích hợp quản lý hồ sơ Sinh viên & Cán bộ, điểm danh đa nền tảng (**Web, Windows Desktop, CLI Windows/Linux, Android Native**) bằng **NFC (ACR1252U), QR Code, MSSV / Mã cán bộ**, quản lý **Hội nghị & Sơ đồ chỗ ngồi Hội trường B (822 ghế)**, **Màn hình Live Check-in & Trình chiếu Ảnh Tuyên dương**, **Hoạt động Tình nguyện phân nhóm theo ca** và **Đăng ký mượn phòng đa cơ sở**.
 
-- **Kho lưu trữ:** [https://github.com/khiemtm/hcmue-management-system](https://github.com/khiemtm/hcmue-management-system)
-- **Hệ thống vận hành:** `https://tinhnguyen.tmkhiem.id.vn`
-- **Tác giả:** Trương Minh Khiêm (`khiemtm`)
-- **Phiên bản ứng dụng đồng bộ:** `v2.5.0`
+- 📦 **Kho lưu trữ:** [https://github.com/khiemtm/hcmue-management-system](https://github.com/khiemtm/hcmue-management-system)
+- 🌐 **Hệ thống vận hành:** [https://tinhnguyen.tmkhiem.id.vn](https://tinhnguyen.tmkhiem.id.vn)
+- 👨‍💻 **Tác giả:** Trương Minh Khiêm (`khiemtm`)
+- 🏷️ **Phiên bản ứng dụng đồng bộ:** `v2.5.0`
 
 ---
 
-## Kiến trúc hệ thống
+## 🏗️ Kiến trúc hệ thống
 
 ```mermaid
 flowchart LR
-  subgraph Clients["Ứng dụng & Thiết bị điểm danh"]
-    WEB["Web Portal\nReact 19 + Vite + Tailwind v4"]
-    WIN["Windows Desktop GUI\nPython + PyQt6 (NFC / QR)"]
-    CLI["CLI Scanner (Win / Linux)\nRust + PC/SC + Serial"]
-    AND["Android Native App\nKotlin + CameraX + NFC"]
+  subgraph Clients["📡 Ứng dụng & Thiết bị điểm danh"]
+    direction TB
+    WEB["🌐 Web Portal<br/>React 19 · Vite · Tailwind v4"]:::clientWeb
+    WIN["💻 Windows Desktop GUI<br/>Python · PyQt6 · NFC / QR"]:::clientWin
+    CLI["⌨️ CLI Scanner (Win / Linux)<br/>Rust · PC/SC · Serial QR"]:::clientCli
+    AND["📱 Android Native App<br/>Kotlin · CameraX · NFC"]:::clientAnd
   end
 
-  subgraph Edge["Reverse Proxy"]
-    NGX["Nginx (HTTPS / HTTP2 / WebSocket)"]
+  subgraph Edge["🛡️ Cổng biên (Reverse Proxy)"]
+    NGX["🔀 Nginx<br/>HTTPS · HTTP/2 · WebSocket"]:::edge
   end
 
-  subgraph Core["Máy chủ ứng dụng"]
-    API["Backend API\nNode.js + Express + TypeScript"]
-    WS["Socket.IO Realtime\nLive Board / Honor Screen"]
-    PRISMA["Prisma ORM"]
+  subgraph Core["⚙️ Máy chủ ứng dụng"]
+    direction TB
+    API["🚀 Backend API<br/>Node.js · Express · TypeScript"]:::coreApi
+    WS["⚡ Socket.IO Realtime<br/>Live Board · Màn hình Ảnh Tuyên dương"]:::coreWs
+    PRISMA["🔷 Prisma ORM<br/>Truy vấn & Bảo toàn giao dịch"]:::coreOrm
   end
 
-  subgraph Data["Lưu trữ"]
-    PG[("PostgreSQL")]
-    FS[("Uploads & ID Photos")]
+  subgraph Data["💾 Tầng lưu trữ"]
+    direction TB
+    PG[("🐘 PostgreSQL<br/>Hồ sơ SV/CB · Hội nghị · Điểm danh")]:::dataDb
+    FS[("🖼️ Lưu trữ Tệp & Ảnh<br/>Ảnh thẻ · Ảnh Tuyên dương · Uploads")]:::dataFs
   end
 
-  WEB --> NGX
-  WIN --> NGX
-  CLI --> NGX
-  AND --> NGX
-  NGX --> API
-  NGX --> WS
+  WEB -- "HTTPS / WS" --> NGX
+  WIN -- "NFC / QR" --> NGX
+  CLI -- "NFC / Serial" --> NGX
+  AND -- "NFC / Camera" --> NGX
+
+  NGX -- "REST API" --> API
+  NGX -- "Realtime" --> WS
+  API <--> WS
   API --> PRISMA --> PG
   API --> FS
+
+  classDef clientWeb fill:#0ea5e9,stroke:#38bdf8,stroke-width:2px,color:#ffffff,font-weight:bold
+  classDef clientWin fill:#2563eb,stroke:#60a5fa,stroke-width:2px,color:#ffffff,font-weight:bold
+  classDef clientCli fill:#ea580c,stroke:#fb923c,stroke-width:2px,color:#ffffff,font-weight:bold
+  classDef clientAnd fill:#16a34a,stroke:#4ade80,stroke-width:2px,color:#ffffff,font-weight:bold
+  classDef edge fill:#0f766e,stroke:#2dd4bf,stroke-width:2px,color:#ffffff,font-weight:bold
+  classDef coreApi fill:#4f46e5,stroke:#818cf8,stroke-width:2px,color:#ffffff,font-weight:bold
+  classDef coreWs fill:#7c3aed,stroke:#a78bfa,stroke-width:2px,color:#ffffff,font-weight:bold
+  classDef coreOrm fill:#1e3a5f,stroke:#60a5fa,stroke-width:2px,color:#ffffff,font-weight:bold
+  classDef dataDb fill:#1d4ed8,stroke:#93c5fd,stroke-width:2px,color:#ffffff,font-weight:bold
+  classDef dataFs fill:#b45309,stroke:#fbbf24,stroke-width:2px,color:#ffffff,font-weight:bold
+
+  style Clients fill:#0f172a,stroke:#38bdf8,stroke-width:1.5px,color:#e2e8f0
+  style Edge fill:#042f2e,stroke:#2dd4bf,stroke-width:1.5px,color:#ccfbf1
+  style Core fill:#1e1b4b,stroke:#818cf8,stroke-width:1.5px,color:#e0e7ff
+  style Data fill:#172554,stroke:#60a5fa,stroke-width:1.5px,color:#dbeafe
 ```
 
-### Cấu trúc thư mục
+### 📂 Cấu trúc thư mục
 
 | Thành phần | Công nghệ chính | Đường dẫn |
 | --- | --- | --- |
-| **Backend API & Realtime** | Node.js, Express, TypeScript, Prisma, PostgreSQL, Socket.IO | `backend/` |
-| **Web Frontend** | React 19, TypeScript, Vite, Tailwind CSS v4 | `frontend/` |
-| **Windows Desktop (GUI)** | Python, PyQt6, `pyscard` (PC/SC NFC), Serial/USB HID QR, PyInstaller | `attendance-desktop/` |
-| **CLI Scanner (Win & Linux)** | Rust (`ureq` + `rustls`), PC/SC NFC, Serial/HID QR | `attendance-cli/` |
-| **Android Native App** | Kotlin, CameraX, ML Kit Barcode, Android NFC `ReaderMode` | `mobile/android/` |
-| **PC/SC NFC Bridge** | Công cụ cầu nối đầu đọc thẻ cục bộ | `nfc-bridge/` |
-| **Reverse Proxy & Deploy** | Nginx config & scripts sao lưu / triển khai | `nginx/`, `scripts/` |
+| 🚀 **Backend API & Realtime** | Node.js, Express, TypeScript, Prisma, PostgreSQL, Socket.IO | `backend/` |
+| 🌐 **Web Frontend** | React 19, TypeScript, Vite, Tailwind CSS v4 | `frontend/` |
+| 💻 **Windows Desktop (GUI)** | Python, PyQt6, `pyscard` (PC/SC NFC), Serial/USB HID QR, PyInstaller | `attendance-desktop/` |
+| ⌨️ **CLI Scanner (Win & Linux)** | Rust (`ureq` + `rustls`), PC/SC NFC, Serial/HID QR | `attendance-cli/` |
+| 📱 **Android Native App** | Kotlin, CameraX, ML Kit Barcode, Android NFC `ReaderMode` | `mobile/android/` |
+| 🔌 **PC/SC NFC Bridge** | Công cụ cầu nối đầu đọc thẻ cục bộ | `nfc-bridge/` |
+| 🛡️ **Reverse Proxy & Deploy** | Nginx config & scripts sao lưu / triển khai | `nginx/`, `scripts/` |
 
 ---
 
