@@ -1766,6 +1766,31 @@ export class ConferenceService {
             }
           : null,
       });
+    } else if (result.status === 'DUPLICATE') {
+      const p = (result as any).participant;
+      if (p) {
+        emitToConference(id, 'conference:honor_tap', {
+          conferenceId: id,
+          participantId,
+          checkedInAt: result.checkedInAt || new Date().toISOString(),
+          source,
+          participant: {
+            id: p.id,
+            personId: p.student?.id || p.studentId,
+            personCode: p.employeeCodeSnapshot || p.student?.studentNo || '',
+            fullName: p.fullNameSnapshot || p.student?.fullName || '',
+            department: p.departmentSnapshot || p.student?.department || null,
+            position: p.positionSnapshot || (isStaffPersonType(p.student?.personType) ? p.student?.position || null : null),
+            photoUrl: p.photoUrl || null,
+            cohort: p.student?.cohort || null,
+            personType: p.student?.personType || 'SINH_VIEN',
+            delegateRole: p.delegateRole || 'DELEGATE',
+            seatCode: p.seatCode || null,
+            materialsReceived: Boolean(p.materialsReceived),
+            notes: p.notes || null,
+          },
+        });
+      }
     }
     return result;
   }
@@ -1794,6 +1819,7 @@ export class ConferenceService {
         delegateRole: p.delegateRole || 'DELEGATE',
         seatCode: p.seatCode || null,
         materialsReceived: Boolean(p.materialsReceived),
+        notes: p.notes || null,
       },
     };
     emitToConference(id, 'conference:spotlight_replay', payload);
@@ -1984,6 +2010,7 @@ export class ConferenceService {
           seatCode: true,
           checkedInAt: true,
           materialsReceived: true,
+          notes: true,
           status: true,
           student: {
             select: {
@@ -2117,6 +2144,7 @@ export class ConferenceService {
         checkedInAt: p.checkedInAt ? p.checkedInAt.toISOString() : null,
         status: p.status,
         materialsReceived: Boolean(p.materialsReceived),
+        notes: p.notes || null,
         source: latestSourceByPid.get(p.id) || 'MANUAL',
       };
     });
@@ -2125,6 +2153,29 @@ export class ConferenceService {
       .filter((x) => x.checkedInAt !== null)
       .sort((a, b) => new Date(b.checkedInAt!).getTime() - new Date(a.checkedInAt!).getTime())
       .slice(0, 30);
+
+    const honorees = [...formatted]
+      .sort((a, b) => {
+        const scoreA = (a.notes ? 2 : 0) + (a.delegateRole === 'VIP' ? 1 : 0);
+        const scoreB = (b.notes ? 2 : 0) + (b.delegateRole === 'VIP' ? 1 : 0);
+        if (scoreB !== scoreA) return scoreB - scoreA;
+        return a.fullName.localeCompare(b.fullName, 'vi');
+      })
+      .map((x) => ({
+        id: x.id,
+        personId: x.personId,
+        personCode: x.personCode,
+        fullName: x.fullName,
+        department: x.department,
+        position: x.position,
+        photoUrl: x.photoUrl,
+        cohort: x.cohort,
+        personType: x.personType,
+        delegateRole: x.delegateRole,
+        seatCode: x.seatCode,
+        notes: x.notes,
+        checkedInAt: x.checkedInAt,
+      }));
 
     const departments = Array.from(deptMap.values())
       .map((d) => ({
@@ -2172,6 +2223,7 @@ export class ConferenceService {
         seatedCheckedIn,
       },
       recentCheckIns,
+      honorees,
       departments,
       timeline,
       seats,

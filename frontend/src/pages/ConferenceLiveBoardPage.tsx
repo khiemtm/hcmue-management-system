@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { io, Socket } from 'socket.io-client';
 import QRCode from 'qrcode';
 import {
   Activity,
   Armchair,
   ArrowLeft,
+  Award,
   Briefcase,
   Building2,
   CheckCircle2,
@@ -62,6 +63,7 @@ interface LiveDelegate {
   delegateRole?: string;
   seatCode: string | null;
   checkedInAt: string | null;
+  notes?: string | null;
   source?: string;
 }
 
@@ -120,6 +122,7 @@ interface LiveBoardPayload {
     seatedCheckedIn: number;
   };
   recentCheckIns: LiveDelegate[];
+  honorees?: LiveDelegate[];
   departments: DeptProgress[];
   timeline: Array<{ label: string; count: number }>;
   seats: SeatCell[];
@@ -164,8 +167,22 @@ function formatTimeOnlyVN(iso?: string | null): string {
 
 export default function ConferenceLiveBoardPage() {
   const { id = '', token = '' } = useParams();
+  const [searchParams] = useSearchParams();
   const isTokenMode = Boolean(token);
   const navigate = useNavigate();
+
+  // Commendation / Photo-Backdrop Mode ("Chế độ Tuyên dương / Chụp ảnh": 30s on tap -> auto-rotate all honorees, zero UI clutter)
+  const [honorMode, setHonorMode] = useState(() => searchParams.get('mode') === 'honor');
+  const [honorOrientation, setHonorOrientation] = useState<'auto' | 'landscape' | 'portrait'>(() => {
+    const o = searchParams.get('orientation');
+    return o === 'portrait' || o === 'landscape' ? o : 'auto';
+  });
+  const [honorPinned, setHonorPinned] = useState<LiveDelegate | null>(null);
+  const [honorRotateIdx, setHonorRotateIdx] = useState(0);
+  const [honorPhotoOk, setHonorPhotoOk] = useState(true);
+  const honorHoldTimerRef = useRef<number | null>(null);
+  const honorModeRef = useRef(honorMode);
+  honorModeRef.current = honorMode;
 
   const [board, setBoard] = useState<LiveBoardPayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -223,8 +240,46 @@ export default function ConferenceLiveBoardPage() {
       timersRef.current.forEach((t) => window.clearTimeout(t));
       timersRef.current = [];
       if (refreshTimerRef.current) window.clearTimeout(refreshTimerRef.current);
+      if (honorHoldTimerRef.current) window.clearTimeout(honorHoldTimerRef.current);
     };
   }, []);
+
+  // Pin delegate on Honor Photo-Backdrop for 30 seconds, then resume auto-rotation through all honorees
+  const triggerHonorPin = useCallback((delegate: LiveDelegate) => {
+    setHonorPhotoOk(true);
+    setHonorPinned(delegate);
+    if (honorHoldTimerRef.current) window.clearTimeout(honorHoldTimerRef.current);
+    honorHoldTimerRef.current = window.setTimeout(() => {
+      if (mountedRef.current) setHonorPinned(null);
+    }, 30000);
+  }, []);
+
+  // Auto-rotate through all honorees every 8 seconds whenever Honor Mode is active and no delegate is pinned (30s idle elapsed)
+  const honoreesList = useMemo(() => {
+    if (board?.honorees && board.honorees.length > 0) return board.honorees;
+    if (board?.recentCheckIns && board.recentCheckIns.length > 0) return board.recentCheckIns;
+    return [] as LiveDelegate[];
+  }, [board?.honorees, board?.recentCheckIns]);
+
+  useEffect(() => {
+    if (!honorMode || honorPinned || honoreesList.length <= 1) return;
+    const iv = window.setInterval(() => {
+      setHonorPhotoOk(true);
+      setHonorRotateIdx((prev) => (prev + 1) % honoreesList.length);
+    }, 8000);
+    return () => window.clearInterval(iv);
+  }, [honorMode, honorPinned, honoreesList.length]);
+
+  useEffect(() => {
+    if (!honorMode) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !document.fullscreenElement) {
+        setHonorMode(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [honorMode]);
 
   const sleep = (ms: number) =>
     new Promise<void>((resolve) => {
@@ -534,15 +589,26 @@ export default function ConferenceLiveBoardPage() {
           delegateRole: payload.participant.delegateRole || 'DELEGATE',
           seatCode: payload.participant.seatCode || null,
           checkedInAt: payload.checkedInAt || new Date().toISOString(),
+          notes: payload.participant.notes || null,
           source: payload.source || 'NFC',
         };
-        enqueueCheckInAnimation(incoming, { isDemo: isReplay });
+        if (honorModeRef.current) {
+          triggerHonorPin(incoming);
+        } else {
+          enqueueCheckInAnimation(incoming, { isDemo: isReplay });
+        }
       }
       if (!isReplay) scheduleBoardRefresh();
     };
 
     const onCheckedIn = (payload: any) => handleIncomingHighlight(payload, false);
     const onReplay = (payload: any) => handleIncomingHighlight(payload, true);
+    const onHonorTap = (payload: any) => {
+      if (!isTokenMode && payload?.conferenceId && payload.conferenceId !== id) return;
+      if (honorModeRef.current && payload?.participant) {
+        handleIncomingHighlight(payload, true);
+      }
+    };
 
     const onCancelled = (payload: any) => {
       if (!isTokenMode && payload?.conferenceId && payload.conferenceId !== id) return;
@@ -576,6 +642,7 @@ export default function ConferenceLiveBoardPage() {
 
     activeSocket.on('conference:participant_checked_in', onCheckedIn);
     activeSocket.on('conference:spotlight_replay', onReplay);
+    activeSocket.on('conference:honor_tap', onHonorTap);
     activeSocket.on('conference:participant_checkin_cancelled', onCancelled);
     activeSocket.on('conference:participants_updated', onAnyUpdate);
     activeSocket.on('conference:seats_updated', onAnyUpdate);
@@ -593,6 +660,7 @@ export default function ConferenceLiveBoardPage() {
       activeSocket.off('disconnect', onDisconnect);
       activeSocket.off('conference:participant_checked_in', onCheckedIn);
       activeSocket.off('conference:spotlight_replay', onReplay);
+      activeSocket.off('conference:honor_tap', onHonorTap);
       activeSocket.off('conference:participant_checkin_cancelled', onCancelled);
       activeSocket.off('conference:participants_updated', onAnyUpdate);
       activeSocket.off('conference:seats_updated', onAnyUpdate);
@@ -761,6 +829,219 @@ export default function ConferenceLiveBoardPage() {
   const hasSearch = seatSearch.trim().length > 0;
   const seatHeightClass = compactSeats ? 'h-full min-h-0' : 'h-[42px]';
   const minSeatWidth = compactSeats ? '0px' : '64px';
+
+  // =========================================================================
+  // HONOR / PHOTO-BACKDROP MODE (Clean 100vw x 100vh poster for taking photos)
+  // - Tap NFC/QR -> holds delegate for 30s
+  // - After 30s -> auto-rotates continuously through all honorees
+  // - Supports Landscape (ngang) & Portrait (dọc) automatically or manually
+  // =========================================================================
+  if (honorMode) {
+    const activeHonoree: LiveDelegate | null =
+      honorPinned || (honoreesList.length > 0 ? honoreesList[honorRotateIdx % honoreesList.length] : null);
+    const isPortrait =
+      honorOrientation === 'portrait' ||
+      (honorOrientation === 'auto' && typeof window !== 'undefined' && window.innerHeight > window.innerWidth);
+    const honorTitle =
+      confSettings.welcomeTitle && confSettings.welcomeTitle.trim()
+        ? confSettings.welcomeTitle.trim()
+        : 'Trân trọng chúc mừng và tuyên dương';
+    const rawHonorPos = (activeHonoree?.position || '').trim();
+    const displayHonorPos = rawHonorPos && !/^sinh\s+viên\s+k\d+$/i.test(rawHonorPos) ? rawHonorPos : null;
+    const honorPortraitSrc = activeHonoree
+      ? activeHonoree.photoUrl || (activeHonoree.personCode ? `/api/students/photo/${encodeURIComponent(activeHonoree.personCode)}` : null)
+      : null;
+    const honorNotesLines = (activeHonoree?.notes || '')
+      .split(/\r?\n|;/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    return (
+      <div
+        className="relative w-screen h-screen overflow-hidden select-none flex flex-col"
+        style={{
+          background:
+            'linear-gradient(125deg, #ffd27d 0%, #fff4d6 28%, #ffffff 56%, #d9f3ff 82%, #9fe5ff 100%)',
+        }}
+      >
+        {/* Subtle Ceremonial Corner Accents */}
+        <div
+          className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full opacity-35"
+          style={{ background: 'radial-gradient(circle, #f59e0b 0%, transparent 70%)' }}
+        />
+        <div
+          className="pointer-events-none absolute -bottom-28 -right-24 w-[28rem] h-[28rem] rounded-full opacity-35"
+          style={{ background: 'radial-gradient(circle, #0ea5e9 0%, transparent 70%)' }}
+        />
+
+        {/* Invisible Hover-Only Operator Controls (ZERO visual clutter for taking photos) */}
+        <div className="fixed top-3 right-3 z-50 flex items-center gap-1.5 opacity-0 hover:opacity-100 focus-within:opacity-100 transition-opacity duration-200 bg-slate-900/80 backdrop-blur-xs text-white px-2.5 py-1.5 rounded-xl text-xs shadow-lg">
+          <button
+            type="button"
+            onClick={() =>
+              setHonorOrientation((cur) => (cur === 'portrait' ? 'landscape' : 'portrait'))
+            }
+            className="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 font-semibold"
+          >
+            {isPortrait ? 'Chuyển Ngang' : 'Chuyển Dọc'}
+          </button>
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            className="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 font-semibold"
+          >
+            {isFullscreen ? 'Thu nhỏ' : 'Toàn màn hình'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setHonorMode(false)}
+            className="px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 font-semibold"
+          >
+            Thoát
+          </button>
+        </div>
+
+        {/* Main Poster Frame */}
+        <div
+          key={activeHonoree?.id || 'empty-honor'}
+          className={`relative z-10 flex-1 min-h-0 w-full max-w-[1600px] mx-auto flex flex-col justify-between animate-hcmue-welcome-in ${
+            isPortrait ? 'px-8 py-10 sm:px-14 sm:py-14' : 'px-10 py-8 lg:px-20 lg:py-12'
+          }`}
+        >
+          {/* TOP: Official HCMUE Logo + Ceremonial Title */}
+          <div className="shrink-0 flex flex-col items-center text-center gap-3">
+            <div className="flex items-center justify-center gap-4">
+              <img
+                src="/logo_hcmue.png"
+                alt="Trường Đại học Sư phạm TP.HCM"
+                className={isPortrait ? 'h-20 sm:h-24 w-auto object-contain drop-shadow-xs' : 'h-16 lg:h-20 w-auto object-contain drop-shadow-xs'}
+              />
+            </div>
+            <div
+              className={`font-extrabold tracking-wide text-[#0b5fa5] drop-shadow-[0_1px_0_rgba(255,255,255,0.9)] ${
+                isPortrait ? 'text-2xl sm:text-4xl' : 'text-2xl lg:text-4xl'
+              }`}
+            >
+              {honorTitle}
+            </div>
+            {conference.name && (
+              <div className="text-sm sm:text-base lg:text-lg font-bold uppercase tracking-[0.14em] text-[#1e3a5f]/85">
+                {conference.name}
+              </div>
+            )}
+          </div>
+
+          {/* CENTER BODY */}
+          {!activeHonoree ? (
+            <div className="flex-1 flex flex-col items-center justify-center text-center gap-3">
+              <Award className="w-16 h-16 text-[#1e3a5f]/50" />
+              <div className="text-2xl font-bold text-[#1e3a5f]">Đang sẵn sàng trình chiếu tuyên dương</div>
+            </div>
+          ) : isPortrait ? (
+            /* PORTRAIT (DỌC) LAYOUT */
+            <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-7 py-6 text-center">
+              <div className="shrink-0">
+                {honorPortraitSrc && honorPhotoOk ? (
+                  <img
+                    src={honorPortraitSrc}
+                    alt={activeHonoree.fullName}
+                    onError={() => setHonorPhotoOk(false)}
+                    className="w-64 h-80 sm:w-80 sm:h-[26rem] rounded-3xl object-cover object-top border-4 border-white shadow-2xl bg-white"
+                  />
+                ) : (
+                  <div className="w-64 h-80 sm:w-80 sm:h-[26rem] rounded-3xl border-4 border-white bg-[#1e3a5f] text-white shadow-2xl flex flex-col items-center justify-center gap-3">
+                    <span className="text-7xl font-extrabold">{getInitials(activeHonoree.fullName)}</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-2.5 max-w-3xl">
+                <div className="text-2xl sm:text-3xl font-bold italic text-[#1e3a5f]">
+                  {isStaffType(activeHonoree.personType) ? 'Đồng chí' : 'Sinh viên'}
+                </div>
+                <h1 className="text-4xl sm:text-6xl font-black uppercase tracking-tight text-[#c81e1e] leading-tight">
+                  {activeHonoree.fullName}
+                </h1>
+                {(displayHonorPos || activeHonoree.department) && (
+                  <div className="text-xl sm:text-3xl font-extrabold text-[#1e3a5f] leading-snug">
+                    {[displayHonorPos, activeHonoree.department].filter(Boolean).join(' — ')}
+                  </div>
+                )}
+              </div>
+
+              {honorNotesLines.length > 0 && (
+                <div className="w-full max-w-3xl space-y-3 pt-2">
+                  {honorNotesLines.map((line, i) => (
+                    <div
+                      key={i}
+                      className="text-base sm:text-xl font-bold text-[#8a4b08] leading-snug uppercase tracking-wide"
+                    >
+                      {line}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            /* LANDSCAPE (NGANG) LAYOUT — Matches Reference Poster */
+            <div className="flex-1 min-h-0 grid grid-cols-12 items-center gap-8 lg:gap-12 py-4">
+              {/* LEFT 7 COLS: Salutation, Huge Crimson Name, Position/Dept, Commendations */}
+              <div className="col-span-7 flex flex-col justify-center space-y-4 lg:space-y-5 text-left">
+                <div className="space-y-1.5">
+                  <div className="text-2xl lg:text-3xl font-bold italic text-[#1e3a5f]">
+                    {isStaffType(activeHonoree.personType) ? 'Đồng chí' : 'Sinh viên'}
+                  </div>
+                  <h1 className="text-4xl lg:text-6xl xl:text-7xl font-black uppercase tracking-tight text-[#c81e1e] leading-[1.08]">
+                    {activeHonoree.fullName}
+                  </h1>
+                  {(displayHonorPos || activeHonoree.department) && (
+                    <div className="text-xl lg:text-3xl font-extrabold text-[#1e3a5f] leading-snug pt-1">
+                      {[displayHonorPos, activeHonoree.department].filter(Boolean).join(' • ')}
+                    </div>
+                  )}
+                </div>
+
+                {honorNotesLines.length > 0 && (
+                  <div className="space-y-3.5 pt-2">
+                    {honorNotesLines.map((line, i) => (
+                      <div
+                        key={i}
+                        className="text-base lg:text-xl xl:text-2xl font-extrabold text-[#9a4d06] leading-snug uppercase"
+                      >
+                        {line}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* RIGHT 5 COLS: Large Crisp Portrait */}
+              <div className="col-span-5 flex items-center justify-center h-full">
+                {honorPortraitSrc && honorPhotoOk ? (
+                  <img
+                    src={honorPortraitSrc}
+                    alt={activeHonoree.fullName}
+                    onError={() => setHonorPhotoOk(false)}
+                    className="max-h-[68vh] w-auto max-w-full rounded-3xl object-cover object-top border-4 border-white shadow-2xl bg-white"
+                  />
+                ) : (
+                  <div className="w-72 h-96 lg:w-80 lg:h-[28rem] rounded-3xl border-4 border-white bg-[#1e3a5f] text-white shadow-2xl flex flex-col items-center justify-center gap-3">
+                    <span className="text-7xl font-extrabold">{getInitials(activeHonoree.fullName)}</span>
+                    <span className="text-sm uppercase tracking-widest text-sky-200">
+                      {activeHonoree.personCode}
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Subtle bottom spacer so vertical rhythm stays balanced */}
+          <div className="shrink-0 h-2" />
+        </div>
+      </div>
+    );
+  }
 
   const renderSeatButton = (cell: SeatCell, _isVipZone = false) => {
     const seatKey = normalizeSeatCode(cell.seatCode);
@@ -935,6 +1216,22 @@ export default function ConferenceLiveBoardPage() {
           </div>
 
           <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                setHonorPhotoOk(true);
+                setHonorMode(true);
+              }}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-bold transition ${
+                dark
+                  ? 'border-amber-500/50 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25'
+                  : 'border-amber-400 bg-amber-50 text-amber-800 hover:bg-amber-100'
+              }`}
+              title="Chế độ Tuyên dương / Chụp ảnh (chạm thẻ hiện 30s, hết 30s tự xoay vòng, không hiện nút thừa)"
+            >
+              <Award className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Tuyên dương</span>
+            </button>
             <button
               type="button"
               onClick={() => {

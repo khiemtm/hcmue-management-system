@@ -1999,6 +1999,24 @@ export default function ConferenceDetailPage() {
                       <ExternalLink className="h-3.5 w-3.5" /> Mở
                     </a>
                   </div>
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    <a
+                      href={`${livePublicUrl}?mode=honor&orientation=landscape`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 px-2.5 py-1.5 font-semibold hover:bg-amber-100"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" /> Màn hình Tuyên dương (Ngang)
+                    </a>
+                    <a
+                      href={`${livePublicUrl}?mode=honor&orientation=portrait`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-300 px-2.5 py-1.5 font-semibold hover:bg-amber-100"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" /> Màn hình Tuyên dương (Dọc)
+                    </a>
+                  </div>
                   {isManager && (
                     <div className="flex items-center gap-2">
                       <button
