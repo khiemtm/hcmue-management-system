@@ -136,10 +136,10 @@ export default function LoginPage() {
             </div>
             <div className="space-y-0.5 pl-5 text-slate-600 dark:text-slate-300">
               <p>
-                <span className="font-medium text-slate-800 dark:text-slate-100">Tên đăng nhập:</span> Mã cán bộ
+                <span className="font-medium text-slate-800 dark:text-slate-100">Tên đăng nhập:</span> Tên + chữ cái đầu họ đệm (không dấu, phần trước <code>@hcmue.edu.vn</code>; VD: <em>Nguyễn Văn An</em> → <code>annv</code>)
               </p>
               <p>
-                <span className="font-medium text-slate-800 dark:text-slate-100">Mật khẩu:</span> Mã cán bộ
+                <span className="font-medium text-slate-800 dark:text-slate-100">Mật khẩu:</span> Giống tên đăng nhập (hoặc Mã cán bộ)
               </p>
             </div>
           </div>
