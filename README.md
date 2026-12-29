@@ -11,7 +11,7 @@ Hệ thống quản lý tập trung cho **Trường Đại học Sư phạm Thà
 ## Thành phần hệ thống
 
 <p align="center">
-  <img src="docs/assets/architecture.png" alt="Sơ đồ kiến trúc hệ thống HCMUE Management System" width="100%" />
+  <img src="docs/assets/architecture.webp" alt="Sơ đồ kiến trúc hệ thống HCMUE Management System" width="100%" />
 </p>
 
 | Thành phần | Công nghệ | Thư mục |
