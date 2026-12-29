@@ -1493,19 +1493,33 @@ export class ConferenceService {
     return updated;
   }
 
-  static async setParticipantPhoto(id: string, participantId: string, photoUrl: string | null, actorId: string) {
+  static async setParticipantPhoto(
+    id: string,
+    participantId: string,
+    photoUrl: string | null,
+    actorId: string,
+    kind: 'photo' | 'honor' = 'photo'
+  ) {
     const existing = await prisma.conferenceParticipant.findUnique({ where: { id: participantId } });
     if (!existing || existing.conferenceId !== id) return null;
+    const data = kind === 'honor' ? { honorPhotoUrl: photoUrl } : { photoUrl };
     const updated = await prisma.conferenceParticipant.update({
       where: { id: participantId },
-      data: { photoUrl },
+      data,
     });
     await recordAuditLog({
       adminId: actorId,
-      action: photoUrl ? 'CONFERENCE_PARTICIPANT_PHOTO_UPDATED' : 'CONFERENCE_PARTICIPANT_PHOTO_REMOVED',
+      action:
+        kind === 'honor'
+          ? photoUrl
+            ? 'CONFERENCE_PARTICIPANT_HONOR_PHOTO_UPDATED'
+            : 'CONFERENCE_PARTICIPANT_HONOR_PHOTO_REMOVED'
+          : photoUrl
+          ? 'CONFERENCE_PARTICIPANT_PHOTO_UPDATED'
+          : 'CONFERENCE_PARTICIPANT_PHOTO_REMOVED',
       targetType: 'ConferenceParticipant',
       targetId: participantId,
-      newValue: { photoUrl },
+      newValue: data,
     });
     emitToConference(id, 'conference:participants_updated', { conferenceId: id, participantId });
     return updated;
@@ -1514,7 +1528,8 @@ export class ConferenceService {
   static async bulkSetParticipantPhotos(
     id: string,
     updates: Array<{ participantId: string; photoUrl: string }>,
-    actorId: string
+    actorId: string,
+    kind: 'photo' | 'honor' = 'photo'
   ) {
     if (!updates.length) return { updated: 0 };
     let updatedCount = 0;
@@ -1524,7 +1539,7 @@ export class ConferenceService {
         batch.map((u) =>
           prisma.conferenceParticipant.updateMany({
             where: { id: u.participantId, conferenceId: id },
-            data: { photoUrl: u.photoUrl },
+            data: kind === 'honor' ? { honorPhotoUrl: u.photoUrl } : { photoUrl: u.photoUrl },
           })
         )
       );
@@ -1532,10 +1547,10 @@ export class ConferenceService {
     }
     await recordAuditLog({
       adminId: actorId,
-      action: 'CONFERENCE_PARTICIPANT_PHOTOS_BULK_UPDATED',
+      action: kind === 'honor' ? 'CONFERENCE_PARTICIPANT_HONOR_PHOTOS_BULK_UPDATED' : 'CONFERENCE_PARTICIPANT_PHOTOS_BULK_UPDATED',
       targetType: 'Conference',
       targetId: id,
-      newValue: { count: updatedCount },
+      newValue: { count: updatedCount, kind },
     });
     emitToConference(id, 'conference:participants_updated', { conferenceId: id, bulkPhotoCount: updatedCount });
     return { updated: updatedCount };
@@ -1770,6 +1785,7 @@ export class ConferenceService {
               department: p.departmentSnapshot || p.student?.department || null,
               position: p.positionSnapshot || (isStaffPersonType(p.student?.personType) ? p.student?.position || null : null),
               photoUrl: p.photoUrl || null,
+              honorPhotoUrl: p.honorPhotoUrl || null,
               cohort: p.student?.cohort || null,
               personType: p.student?.personType || 'SINH_VIEN',
               delegateRole: p.delegateRole || 'DELEGATE',
@@ -1795,6 +1811,7 @@ export class ConferenceService {
             department: p.departmentSnapshot || p.student?.department || null,
             position: p.positionSnapshot || (isStaffPersonType(p.student?.personType) ? p.student?.position || null : null),
             photoUrl: p.photoUrl || null,
+            honorPhotoUrl: p.honorPhotoUrl || null,
             cohort: p.student?.cohort || null,
             personType: p.student?.personType || 'SINH_VIEN',
             delegateRole: p.delegateRole || 'DELEGATE',
@@ -1827,6 +1844,7 @@ export class ConferenceService {
         department: p.departmentSnapshot || p.student.department || null,
         position: p.positionSnapshot || (isStaffPersonType(p.student.personType) ? p.student.position || null : null),
         photoUrl: p.photoUrl || null,
+        honorPhotoUrl: p.honorPhotoUrl || null,
         cohort: p.student.cohort || null,
         personType: p.student.personType || 'SINH_VIEN',
         delegateRole: p.delegateRole || 'DELEGATE',
@@ -2019,6 +2037,7 @@ export class ConferenceService {
           departmentSnapshot: true,
           positionSnapshot: true,
           photoUrl: true,
+          honorPhotoUrl: true,
           delegateRole: true,
           seatCode: true,
           checkedInAt: true,
@@ -2150,6 +2169,7 @@ export class ConferenceService {
         department: dept,
         position: p.positionSnapshot || (staff ? p.student.position || null : null),
         photoUrl: p.photoUrl || null,
+        honorPhotoUrl: p.honorPhotoUrl || null,
         cohort: p.student.cohort || null,
         personType: p.student.personType,
         delegateRole: role,
@@ -2182,6 +2202,7 @@ export class ConferenceService {
         department: x.department,
         position: x.position,
         photoUrl: x.photoUrl,
+        honorPhotoUrl: x.honorPhotoUrl,
         cohort: x.cohort,
         personType: x.personType,
         delegateRole: x.delegateRole,

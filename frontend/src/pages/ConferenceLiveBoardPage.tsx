@@ -58,6 +58,7 @@ interface LiveDelegate {
   department: string | null;
   position: string | null;
   photoUrl?: string | null;
+  honorPhotoUrl?: string | null;
   cohort: string | null;
   personType: string;
   delegateRole?: string;
@@ -239,9 +240,9 @@ export default function ConferenceLiveBoardPage() {
     };
   }, []);
 
-  // Pin delegate's uploaded commendation poster for 30 seconds on scan/tap, then auto-rotate every 30s
+  // Pin delegate's uploaded commendation poster (honorPhotoUrl) for 30 seconds on scan/tap, then auto-rotate every 30s
   const triggerHonorPin = useCallback((delegate: LiveDelegate) => {
-    if (!delegate.photoUrl) return;
+    if (!delegate.honorPhotoUrl) return;
     setHonorPinned(delegate);
     if (honorHoldTimerRef.current) window.clearTimeout(honorHoldTimerRef.current);
     honorHoldTimerRef.current = window.setTimeout(() => {
@@ -249,7 +250,7 @@ export default function ConferenceLiveBoardPage() {
     }, 30000);
   }, []);
 
-  // Only include participants who have an uploaded commendation poster image (photoUrl)
+  // Only include participants who have an uploaded commendation poster image (honorPhotoUrl)
   const honoreesList = useMemo(() => {
     const source =
       board?.honorees && board.honorees.length > 0
@@ -257,7 +258,7 @@ export default function ConferenceLiveBoardPage() {
         : board?.recentCheckIns && board.recentCheckIns.length > 0
         ? board.recentCheckIns
         : ([] as LiveDelegate[]);
-    return source.filter((x) => Boolean(x.photoUrl));
+    return source.filter((x) => Boolean(x.honorPhotoUrl));
   }, [board?.honorees, board?.recentCheckIns]);
 
   // Auto-rotate through all uploaded commendation posters every 30 seconds once idle / check-in completes
@@ -583,6 +584,7 @@ export default function ConferenceLiveBoardPage() {
           department: payload.participant.department || null,
           position: payload.participant.position || null,
           photoUrl: payload.participant.photoUrl || null,
+          honorPhotoUrl: payload.participant.honorPhotoUrl || null,
           cohort: payload.participant.cohort || null,
           personType: payload.participant.personType || 'SINH_VIEN',
           delegateRole: payload.participant.delegateRole || 'DELEGATE',
@@ -859,10 +861,10 @@ export default function ConferenceLiveBoardPage() {
           </button>
         </div>
 
-        {activeHonoree?.photoUrl ? (
+        {activeHonoree?.honorPhotoUrl ? (
           <img
-            key={`${activeHonoree.id}-${activeHonoree.photoUrl}`}
-            src={activeHonoree.photoUrl}
+            key={`${activeHonoree.id}-${activeHonoree.honorPhotoUrl}`}
+            src={activeHonoree.honorPhotoUrl}
             alt={activeHonoree.fullName}
             className="w-full h-full object-contain animate-hcmue-welcome-in"
           />

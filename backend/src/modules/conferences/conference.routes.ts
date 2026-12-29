@@ -19,6 +19,7 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 30 
 const uploadPhoto = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
 const uploadBulkPhotos = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 100 } });
 const CONF_PHOTOS_DIR = path.resolve(process.cwd(), 'uploads', 'conference-photos');
+const CONF_HONOR_PHOTOS_DIR = path.resolve(process.cwd(), 'uploads', 'conference-honor-photos');
 const requireConferenceManager = [requireAdmin, requirePermission('canManageAttendance')];
 const requireConferenceScanner = [requireScopedAccountOrDevice, requirePermissionOrDevice('canManageAttendance')];
 
@@ -60,6 +61,22 @@ router.get('/photos/:conferenceId/:fileName', (req: Request, res: Response) => {
     return;
   }
   const filePath = path.join(CONF_PHOTOS_DIR, confId, fileName);
+  if (!fs.existsSync(filePath)) {
+    res.status(404).end();
+    return;
+  }
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.sendFile(filePath);
+});
+
+router.get('/honor-photos/:conferenceId/:fileName', (req: Request, res: Response) => {
+  const confId = String(req.params.conferenceId || '');
+  const fileName = String(req.params.fileName || '');
+  if (!/^[a-zA-Z0-9_-]{4,64}$/.test(confId) || !/^[a-zA-Z0-9_-]{4,80}\.(jpg|jpeg|png|webp)$/.test(fileName)) {
+    res.status(400).json({ success: false, message: 'Đường dẫn ảnh không hợp lệ' });
+    return;
+  }
+  const filePath = path.join(CONF_HONOR_PHOTOS_DIR, confId, fileName);
   if (!fs.existsSync(filePath)) {
     res.status(404).end();
     return;
@@ -577,7 +594,11 @@ router.post(
       }
     }
 
-    const dir = path.join(CONF_PHOTOS_DIR, confId);
+    const kind: 'photo' | 'honor' =
+      String(req.query.kind || req.body?.kind || '').toLowerCase() === 'honor' ? 'honor' : 'photo';
+    const baseDir = kind === 'honor' ? CONF_HONOR_PHOTOS_DIR : CONF_PHOTOS_DIR;
+    const urlSegment = kind === 'honor' ? 'honor-photos' : 'photos';
+    const dir = path.join(baseDir, confId);
     fs.mkdirSync(dir, { recursive: true });
     const nowTs = Date.now();
     const updates: Array<{ participantId: string; photoUrl: string }> = [];
@@ -642,17 +663,17 @@ router.post(
       fs.writeFileSync(path.join(dir, fileName), file.buffer);
       updates.push({
         participantId: matchedPid,
-        photoUrl: `/api/conferences/photos/${confId}/${fileName}?v=${nowTs}`,
+        photoUrl: `/api/conferences/${urlSegment}/${confId}/${fileName}?v=${nowTs}`,
       });
     }
 
     if (updates.length > 0) {
-      await ConferenceService.bulkSetParticipantPhotos(confId, updates, req.admin!.id);
+      await ConferenceService.bulkSetParticipantPhotos(confId, updates, req.admin!.id, kind);
     }
 
     res.json({
       success: true,
-      message: `Đã gắn thành công ${updates.length}/${files.length} ảnh đại biểu`,
+      message: `Đã gắn thành công ${updates.length}/${files.length} ${kind === 'honor' ? 'ảnh tuyên dương' : 'ảnh đại biểu'}`,
       summary: {
         totalFiles: files.length,
         matched: updates.length,
@@ -707,12 +728,62 @@ router.delete('/:id/participants/:participantId/photo', requireConferenceManager
     const oldPath = path.join(dir, `${participantId}.${oldExt}`);
     if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
   }
-  const updated = await ConferenceService.setParticipantPhoto(confId, participantId, null, req.admin!.id);
+  const updated = await ConferenceService.setParticipantPhoto(confId, participantId, null, req.admin!.id, 'photo');
   if (!updated) {
     res.status(404).json({ success: false, message: 'Không tìm thấy đại biểu trong Hội nghị' });
     return;
   }
   res.json({ success: true, message: 'Đã xóa ảnh đại biểu', data: updated });
+});
+
+router.post(
+  '/:id/participants/:participantId/honor-photo',
+  requireConferenceManager,
+  uploadPhoto.single('photo'),
+  async (req: Request, res: Response) => {
+    if (!req.file?.buffer) {
+      res.status(400).json({ success: false, message: 'Vui lòng chọn tệp ảnh tuyên dương (JPG, PNG, WEBP, tối đa 5MB)' });
+      return;
+    }
+    const detected = detectImageExt(req.file.buffer);
+    if (!detected) {
+      res.status(400).json({ success: false, message: 'Định dạng ảnh không hợp lệ (chỉ hỗ trợ JPG, PNG, WEBP)' });
+      return;
+    }
+    const confId = String(req.params.id);
+    const participantId = String(req.params.participantId);
+    const dir = path.join(CONF_HONOR_PHOTOS_DIR, confId);
+    fs.mkdirSync(dir, { recursive: true });
+    for (const oldExt of ['jpg', 'jpeg', 'png', 'webp']) {
+      const oldPath = path.join(dir, `${participantId}.${oldExt}`);
+      if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+    }
+    const fileName = `${participantId}.${detected.ext}`;
+    fs.writeFileSync(path.join(dir, fileName), req.file.buffer);
+    const honorPhotoUrl = `/api/conferences/honor-photos/${confId}/${fileName}?v=${Date.now()}`;
+    const updated = await ConferenceService.setParticipantPhoto(confId, participantId, honorPhotoUrl, req.admin!.id, 'honor');
+    if (!updated) {
+      res.status(404).json({ success: false, message: 'Không tìm thấy đại biểu trong Hội nghị' });
+      return;
+    }
+    res.json({ success: true, message: 'Đã cập nhật ảnh tuyên dương cho đại biểu', data: updated });
+  }
+);
+
+router.delete('/:id/participants/:participantId/honor-photo', requireConferenceManager, async (req: Request, res: Response) => {
+  const confId = String(req.params.id);
+  const participantId = String(req.params.participantId);
+  const dir = path.join(CONF_HONOR_PHOTOS_DIR, confId);
+  for (const oldExt of ['jpg', 'jpeg', 'png', 'webp']) {
+    const oldPath = path.join(dir, `${participantId}.${oldExt}`);
+    if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+  }
+  const updated = await ConferenceService.setParticipantPhoto(confId, participantId, null, req.admin!.id, 'honor');
+  if (!updated) {
+    res.status(404).json({ success: false, message: 'Không tìm thấy đại biểu trong Hội nghị' });
+    return;
+  }
+  res.json({ success: true, message: 'Đã xóa ảnh tuyên dương', data: updated });
 });
 
 router.delete('/:id/participants/:participantId', requireConferenceManager, async (req: Request, res: Response) => {

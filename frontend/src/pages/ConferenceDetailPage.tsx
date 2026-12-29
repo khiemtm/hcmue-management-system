@@ -109,8 +109,11 @@ export default function ConferenceDetailPage() {
   });
   const [savingParticipant, setSavingParticipant] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [uploadingHonorPhoto, setUploadingHonorPhoto] = useState(false);
   const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const honorPhotoInputRef = useRef<HTMLInputElement | null>(null);
   const bulkPhotoInputRef = useRef<HTMLInputElement | null>(null);
+  const [bulkPhotoKind, setBulkPhotoKind] = useState<'honor' | 'photo'>('honor');
   const [bulkPhotoFiles, setBulkPhotoFiles] = useState<File[]>([]);
   const [uploadingBulkPhotos, setUploadingBulkPhotos] = useState(false);
   const [bulkPhotoProgress, setBulkPhotoProgress] = useState('');
@@ -504,7 +507,7 @@ export default function ConferenceDetailPage() {
         setBulkPhotoProgress(`Đang tải ${Math.min(i + chunk.length, bulkPhotoFiles.length)} / ${bulkPhotoFiles.length} ảnh...`);
         const fd = new FormData();
         for (const f of chunk) fd.append('photos', f);
-        const res = await api.post(`/conferences/${id}/participants/photos/bulk`, fd);
+        const res = await api.post(`/conferences/${id}/participants/photos/bulk?kind=${bulkPhotoKind}`, fd);
         const s = res.summary || {};
         totalFiles += s.totalFiles || chunk.length;
         matched += s.matched || 0;
@@ -513,7 +516,9 @@ export default function ConferenceDetailPage() {
         if (Array.isArray(s.unmatchedFiles)) unmatchedFiles.push(...s.unmatchedFiles);
       }
       setBulkPhotoResult({ totalFiles, matched, unmatched, invalid, unmatchedFiles: unmatchedFiles.slice(0, 60) });
-      toast.success(`Đã gắn thành công ${matched}/${totalFiles} ảnh đại biểu cho Hội nghị`);
+      toast.success(
+        `Đã gắn thành công ${matched}/${totalFiles} ${bulkPhotoKind === 'honor' ? 'ảnh tuyên dương' : 'ảnh đại biểu điểm danh'}`
+      );
       setBulkPhotoFiles([]);
       await loadAll(true);
     } catch (e: any) {
@@ -1879,15 +1884,47 @@ export default function ConferenceDetailPage() {
             </div>
           )}
 
-          {/* Bulk Delegate Portrait Upload (Per-Conference) */}
+          {/* Bulk Photo Upload (Separate: Honor Poster vs Check-in Portrait) */}
           <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
-            <div>
-              <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                Upload ảnh đại biểu theo lô (riêng cho Hội nghị này)
-              </h2>
-              <p className="mt-1 text-slate-500 dark:text-slate-400">
-                Chọn nhiều ảnh cùng lúc (JPG, PNG, WEBP — tối đa 5MB/ảnh). Hệ thống tự động khớp vào đại biểu trong Hội nghị này theo tên file: <strong>Mã CBNV / MSSV</strong> (<code>K189.jpg</code>, <code>52.01.104.040.png</code>), <strong>Số ghế</strong> (<code>A01.jpg</code>), <strong>Họ và tên</strong> (<code>Nguyễn Văn A.jpg</code>) hoặc <code>Tên-SốThẻ.png</code>.
-              </p>
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Upload ảnh theo lô (tách riêng Ảnh Tuyên dương & Ảnh thẻ điểm danh)
+                </h2>
+                <p className="mt-1 text-slate-500 dark:text-slate-400">
+                  Chọn nhiều ảnh cùng lúc (JPG, PNG, WEBP — tối đa 5MB/ảnh). Hệ thống tự động khớp vào đại biểu theo tên file: <strong>Mã CBNV / MSSV</strong> (<code>K189.jpg</code>, <code>52.01.104.040.png</code>), <strong>Số ghế</strong> (<code>A01.jpg</code>), <strong>Họ và tên</strong> (<code>Nguyễn Văn A.jpg</code>) hoặc <code>Tên-SốThẻ.png</code>.
+                </p>
+              </div>
+              <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-0.5 text-xs shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBulkPhotoKind('honor');
+                    setBulkPhotoResult(null);
+                  }}
+                  className={`px-3 py-1.5 rounded-lg font-semibold transition ${
+                    bulkPhotoKind === 'honor'
+                      ? 'bg-amber-600 text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+                  }`}
+                >
+                  Ảnh Tuyên dương
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBulkPhotoKind('photo');
+                    setBulkPhotoResult(null);
+                  }}
+                  className={`px-3 py-1.5 rounded-lg font-semibold transition ${
+                    bulkPhotoKind === 'photo'
+                      ? 'bg-[#1e3a5f] text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+                  }`}
+                >
+                  Ảnh thẻ / điểm danh
+                </button>
+              </div>
             </div>
 
             <div className="rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 p-5 flex flex-wrap items-center justify-between gap-4">
@@ -2183,7 +2220,7 @@ export default function ConferenceDetailPage() {
               </button>
             </div>
 
-            {/* Per-Conference Delegate Portrait Upload */}
+            {/* 1. Per-Conference Delegate Portrait (Check-in Welcome Popup) */}
             <div className="flex items-center gap-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3">
               {editParticipant.photoUrl ? (
                 <img
@@ -2193,15 +2230,15 @@ export default function ConferenceDetailPage() {
                 />
               ) : (
                 <div className="w-16 h-20 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 flex items-center justify-center text-[10px] text-slate-400 text-center px-1 shrink-0">
-                  Chưa có ảnh
+                  Mặc định ảnh thẻ
                 </div>
               )}
               <div className="flex-1 min-w-0 space-y-1.5">
                 <div className="font-semibold text-slate-800 dark:text-slate-200">
-                  Ảnh tuyên dương / Ảnh đại biểu (tải nguyên tấm hình thiết kế)
+                  Ảnh đại biểu khi điểm danh (mặc định dùng ảnh thẻ SV/CB)
                 </div>
                 <div className="text-[11px] text-slate-500">
-                  Khi quét thẻ ở Màn hình Ảnh Tuyên dương sẽ hiện đúng tấm hình này (JPG/PNG/WEBP, tối đa 5MB).
+                  Chỉ thay đổi ảnh chân dung trên Popup chào mừng ở màn hình sơ đồ ghế (JPG/PNG/WEBP, tối đa 5MB).
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pt-0.5">
                   <input
@@ -2253,7 +2290,7 @@ export default function ConferenceDetailPage() {
                           setParticipants((prev) =>
                             prev.map((x) => (x.id === editParticipant.id ? { ...x, photoUrl: null } : x))
                           );
-                          toast.success('Đã xóa ảnh đại biểu');
+                          toast.success('Đã xóa ảnh đại biểu riêng (dùng lại ảnh thẻ mặc định)');
                         } catch (err: any) {
                           toast.error(err?.message || 'Không thể xóa ảnh');
                         } finally {
@@ -2263,6 +2300,92 @@ export default function ConferenceDetailPage() {
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-semibold disabled:opacity-50"
                     >
                       <Trash2 className="h-3.5 w-3.5" /> Xóa ảnh
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* 2. Commendation Poster Image (Honor Screen ?mode=honor ONLY) */}
+            <div className="flex items-center gap-3.5 rounded-xl border border-amber-200 dark:border-amber-900/50 bg-amber-50/50 dark:bg-amber-950/20 p-3">
+              {editParticipant.honorPhotoUrl ? (
+                <img
+                  src={editParticipant.honorPhotoUrl}
+                  alt="Ảnh tuyên dương"
+                  className="w-24 h-16 rounded-xl object-contain border border-amber-200 dark:border-amber-800 shrink-0 bg-black"
+                />
+              ) : (
+                <div className="w-24 h-16 rounded-xl border border-dashed border-amber-300 dark:border-amber-800 bg-white dark:bg-slate-900 flex items-center justify-center text-[10px] text-amber-600/80 text-center px-1 shrink-0">
+                  Chưa có ảnh tuyên dương
+                </div>
+              )}
+              <div className="flex-1 min-w-0 space-y-1.5">
+                <div className="font-semibold text-amber-900 dark:text-amber-200">
+                  Ảnh Tuyên dương (nguyên tấm hình thiết kế — tách riêng với ảnh thẻ)
+                </div>
+                <div className="text-[11px] text-slate-500">
+                  Chỉ dùng trên Màn hình Ảnh Tuyên dương (quét thẻ hiện nguyên tấm hình 30s, tự xoay vòng mỗi 30s).
+                </div>
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                  <input
+                    ref={honorPhotoInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (!file || !editParticipant) return;
+                      setUploadingHonorPhoto(true);
+                      try {
+                        const fd = new FormData();
+                        fd.append('photo', file);
+                        const res = await api.post(`/conferences/${id}/participants/${editParticipant.id}/honor-photo`, fd);
+                        const nextUrl = res.data?.honorPhotoUrl || null;
+                        setEditParticipant((prev: any) => (prev ? { ...prev, honorPhotoUrl: nextUrl } : prev));
+                        setParticipants((prev) =>
+                          prev.map((x) => (x.id === editParticipant.id ? { ...x, honorPhotoUrl: nextUrl } : x))
+                        );
+                        toast.success('Đã tải ảnh tuyên dương thành công');
+                      } catch (err: any) {
+                        toast.error(err?.message || 'Không thể tải ảnh tuyên dương');
+                      } finally {
+                        setUploadingHonorPhoto(false);
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    disabled={uploadingHonorPhoto}
+                    onClick={() => honorPhotoInputRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold disabled:opacity-50"
+                  >
+                    <Upload className="h-3.5 w-3.5" />
+                    {uploadingHonorPhoto ? 'Đang tải...' : editParticipant.honorPhotoUrl ? 'Đổi ảnh tuyên dương' : 'Tải ảnh tuyên dương'}
+                  </button>
+                  {editParticipant.honorPhotoUrl && (
+                    <button
+                      type="button"
+                      disabled={uploadingHonorPhoto}
+                      onClick={async () => {
+                        if (!editParticipant) return;
+                        setUploadingHonorPhoto(true);
+                        try {
+                          await api.delete(`/conferences/${id}/participants/${editParticipant.id}/honor-photo`);
+                          setEditParticipant((prev: any) => (prev ? { ...prev, honorPhotoUrl: null } : prev));
+                          setParticipants((prev) =>
+                            prev.map((x) => (x.id === editParticipant.id ? { ...x, honorPhotoUrl: null } : x))
+                          );
+                          toast.success('Đã xóa ảnh tuyên dương');
+                        } catch (err: any) {
+                          toast.error(err?.message || 'Không thể xóa ảnh tuyên dương');
+                        } finally {
+                          setUploadingHonorPhoto(false);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-semibold disabled:opacity-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Xóa ảnh tuyên dương
                     </button>
                   )}
                 </div>
