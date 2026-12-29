@@ -1,304 +1,366 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 690" width="1200" height="690" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720" font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif">
   <defs>
-    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#64748b"/>
+    <linearGradient id="bg-grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="60%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#f1f5f9"/>
+    </linearGradient>
+    <pattern id="dot-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="0.85" fill="#cbd5e1" opacity="0.55"/>
+    </pattern>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#0284c7"/>
     </marker>
     <marker id="arrow-rt" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
       <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#7c3aed"/>
     </marker>
-    <filter id="card-shadow" x="-6%" y="-6%" width="112%" height="118%">
-      <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#0f172a" flood-opacity="0.06"/>
+    <marker id="arrow-sql" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#1d4ed8"/>
+    </marker>
+    <marker id="arrow-fs" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#d97706"/>
+    </marker>
+    <filter id="card-shadow" x="-8%" y="-8%" width="116%" height="122%">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="3.5" flood-color="#0f172a" flood-opacity="0.07"/>
+    </filter>
+    <filter id="glow-blue" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="2.8" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glow-purple" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="3.2" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
 
-  <!-- Outer White Canvas -->
-  <rect x="0.5" y="0.5" width="1199" height="689" rx="18" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2"/>
+  <!-- 4K Canvas with Subtle Architectural Dot Grid -->
+  <rect x="0.5" y="0.5" width="1279" height="719" rx="20" fill="url(#bg-grad)" stroke="#cbd5e1" stroke-width="1.2"/>
+  <rect x="1" y="1" width="1278" height="718" rx="20" fill="url(#dot-grid)"/>
 
-  <!-- Top-Left Brand Header & Legend -->
-  <g transform="translate(26, 20)">
-    <rect x="0" y="0" width="38" height="38" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
-    <image href="data:image/png;base64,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" x="3" y="3" width="32" height="32" preserveAspectRatio="xMidYMid meet"/>
-    <text x="48" y="17" font-size="14" font-weight="800" fill="#0f172a">HCMUE Management System</text>
-    <text x="48" y="33" font-size="10.5" font-weight="500" fill="#64748b">Kiến trúc tổng thể · v2.5.0</text>
+  <!-- Top-Left Official HCMUE Brand Header & Animated Legend -->
+  <g transform="translate(28, 20)">
+    <rect x="0" y="0" width="46" height="46" rx="11" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2" filter="url(#card-shadow)"/>
+    <image href="data:image/png;base64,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" x="4" y="4" width="38" height="38" preserveAspectRatio="xMidYMid meet"/>
+    <text x="58" y="20" font-size="16" font-weight="800" fill="#0f172a" letter-spacing="-0.2">HCMUE Management System</text>
+    <text x="58" y="38" font-size="11" font-weight="600" fill="#475569">Hệ thống Quản lý Hoạt động Nhà trường · v2.5.0</text>
 
-    <!-- Legend -->
-    <g transform="translate(0, 48)">
-      <line x1="2" y1="5" x2="26" y2="5" stroke="#64748b" stroke-width="1.4" marker-end="url(#arrow)"/>
-      <text x="34" y="8.5" font-size="10" fill="#475569">Chiều gửi yêu cầu (HTTPS / REST)</text>
+    <!-- Legend pills -->
+    <g transform="translate(0, 58)">
+      <line x1="2" y1="6" x2="30" y2="6" stroke="#0284c7" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow-blue)"/>
+      <text x="38" y="10" font-size="10.2" font-weight="600" fill="#334155">HTTPS / REST API</text>
 
-      <line x1="2" y1="22" x2="26" y2="22" stroke="#7c3aed" stroke-width="1.4" stroke-dasharray="4 2.5" marker-end="url(#arrow-rt)"/>
-      <text x="34" y="25.5" font-size="10" fill="#6d28d9">Đồng bộ tức thời (WebSocket / Socket.IO)</text>
+      <line x1="154" y1="6" x2="182" y2="6" stroke="#7c3aed" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow-rt)"/>
+      <text x="190" y="10" font-size="10.2" font-weight="600" fill="#6d28d9">WebSocket Realtime</text>
     </g>
   </g>
 
   <!-- ===================================================================== -->
   <!-- ZONE 1: CLIENTS (LEFT)                                                -->
   <!-- ===================================================================== -->
-  <rect x="26" y="114" width="236" height="332" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="5 4"/>
-  <text x="38" y="132" font-size="10" font-weight="700" letter-spacing="0.8" fill="#64748b">ỨNG DỤNG &amp; THIẾT BỊ</text>
+  <rect x="28" y="104" width="250" height="382" rx="14" fill="#f0f9ff" fill-opacity="0.65" stroke="#7dd3fc" stroke-width="1.3" stroke-dasharray="6 4"/>
+  <rect x="40" y="114" width="142" height="20" rx="6" fill="#0284c7"/>
+  <text x="111" y="128" text-anchor="middle" font-size="9.5" font-weight="800" letter-spacing="0.7" fill="#ffffff">ỨNG DỤNG &amp; THIẾT BỊ</text>
 
-  <!-- Card: Web Portal -->
-  <g transform="translate(40, 144)" filter="url(#card-shadow)">
-    <rect width="208" height="62" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.1"/>
-    <rect x="12" y="13" width="36" height="36" rx="8" fill="#e0f2fe"/>
-    <circle cx="30" cy="31" r="10" fill="none" stroke="#0284c7" stroke-width="1.8"/>
-    <ellipse cx="30" cy="31" rx="4.5" ry="10" fill="none" stroke="#0284c7" stroke-width="1.4"/>
-    <line x1="20" y1="31" x2="40" y2="31" stroke="#0284c7" stroke-width="1.4"/>
-    <text x="58" y="28" font-size="12.5" font-weight="700" fill="#0f172a">Web Portal</text>
-    <text x="58" y="44" font-size="10" fill="#64748b">React 19 · Vite · Tailwind v4</text>
+  <!-- Web Portal -->
+  <g transform="translate(42, 146)" filter="url(#card-shadow)">
+    <rect width="222" height="72" rx="11" fill="#ffffff" stroke="#bae6fd" stroke-width="1.2"/>
+    <rect x="12" y="16" width="40" height="40" rx="10" fill="#e0f2fe"/>
+    <circle cx="32" cy="36" r="11" fill="none" stroke="#0284c7" stroke-width="1.9"/>
+    <ellipse cx="32" cy="36" rx="5" ry="11" fill="none" stroke="#0284c7" stroke-width="1.5"/>
+    <line x1="21" y1="36" x2="43" y2="36" stroke="#0284c7" stroke-width="1.5"/>
+    <text x="62" y="32" font-size="13" font-weight="800" fill="#0f172a">Web Portal</text>
+    <text x="62" y="48" font-size="10.2" fill="#475569">React 19 · Vite · Tailwind v4</text>
+    <text x="62" y="61" font-size="9" font-weight="600" fill="#0284c7">Quản trị · Tra cứu · Cổng SV/CB</text>
   </g>
 
-  <!-- Card: Windows Desktop -->
-  <g transform="translate(40, 218)" filter="url(#card-shadow)">
-    <rect width="208" height="62" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.1"/>
-    <rect x="12" y="13" width="36" height="36" rx="8" fill="#dbeafe"/>
-    <rect x="21" y="22" width="7.5" height="7.5" rx="1.2" fill="#2563eb"/>
-    <rect x="31.5" y="22" width="7.5" height="7.5" rx="1.2" fill="#2563eb"/>
-    <rect x="21" y="32.5" width="7.5" height="7.5" rx="1.2" fill="#2563eb"/>
-    <rect x="31.5" y="32.5" width="7.5" height="7.5" rx="1.2" fill="#2563eb"/>
-    <text x="58" y="28" font-size="12.5" font-weight="700" fill="#0f172a">Windows Desktop</text>
-    <text x="58" y="44" font-size="10" fill="#64748b">PyQt6 · ACR1252U NFC · QR</text>
+  <!-- Windows Desktop -->
+  <g transform="translate(42, 230)" filter="url(#card-shadow)">
+    <rect width="222" height="72" rx="11" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.2"/>
+    <rect x="12" y="16" width="40" height="40" rx="10" fill="#dbeafe"/>
+    <rect x="22" y="26" width="8.5" height="8.5" rx="1.5" fill="#2563eb"/>
+    <rect x="33.5" y="26" width="8.5" height="8.5" rx="1.5" fill="#2563eb"/>
+    <rect x="22" y="37.5" width="8.5" height="8.5" rx="1.5" fill="#2563eb"/>
+    <rect x="33.5" y="37.5" width="8.5" height="8.5" rx="1.5" fill="#2563eb"/>
+    <text x="62" y="32" font-size="13" font-weight="800" fill="#0f172a">Windows Desktop</text>
+    <text x="62" y="48" font-size="10.2" fill="#475569">Python · PyQt6 · PyInstaller</text>
+    <text x="62" y="61" font-size="9" font-weight="600" fill="#2563eb">ACR1252U NFC · KAW 2D QR</text>
   </g>
 
-  <!-- Card: CLI Scanner -->
-  <g transform="translate(40, 292)" filter="url(#card-shadow)">
-    <rect width="208" height="62" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.1"/>
-    <rect x="12" y="13" width="36" height="36" rx="8" fill="#ffedd5"/>
-    <rect x="20" y="22" width="20" height="18" rx="3" fill="none" stroke="#ea580c" stroke-width="1.8"/>
-    <path d="M24 28 L28 31 L24 34" fill="none" stroke="#ea580c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="30" y1="34" x2="35" y2="34" stroke="#ea580c" stroke-width="1.8" stroke-linecap="round"/>
-    <text x="58" y="28" font-size="12.5" font-weight="700" fill="#0f172a">CLI Scanner</text>
-    <text x="58" y="44" font-size="10" fill="#64748b">Rust · Windows &amp; Linux</text>
+  <!-- CLI Scanner -->
+  <g transform="translate(42, 314)" filter="url(#card-shadow)">
+    <rect width="222" height="72" rx="11" fill="#ffffff" stroke="#fed7aa" stroke-width="1.2"/>
+    <rect x="12" y="16" width="40" height="40" rx="10" fill="#ffedd5"/>
+    <rect x="21" y="26" width="22" height="20" rx="3.5" fill="none" stroke="#ea580c" stroke-width="1.9"/>
+    <path d="M25.5 32.5 L29.5 36 L25.5 39.5" fill="none" stroke="#ea580c" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="32" y1="39.5" x2="38" y2="39.5" stroke="#ea580c" stroke-width="1.9" stroke-linecap="round"/>
+    <text x="62" y="32" font-size="13" font-weight="800" fill="#0f172a">CLI Scanner</text>
+    <text x="62" y="48" font-size="10.2" fill="#475569">Rust · ureq · rustls</text>
+    <text x="62" y="61" font-size="9" font-weight="600" fill="#ea580c">Windows &amp; Linux · PC/SC · Serial</text>
   </g>
 
-  <!-- Card: Android Native -->
-  <g transform="translate(40, 366)" filter="url(#card-shadow)">
-    <rect width="208" height="62" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.1"/>
-    <rect x="12" y="13" width="36" height="36" rx="8" fill="#dcfce7"/>
-    <rect x="23" y="20" width="14" height="22" rx="3" fill="none" stroke="#16a34a" stroke-width="1.8"/>
-    <circle cx="30" cy="38" r="1.3" fill="#16a34a"/>
-    <line x1="27" y1="23.5" x2="33" y2="23.5" stroke="#16a34a" stroke-width="1.4" stroke-linecap="round"/>
-    <text x="58" y="28" font-size="12.5" font-weight="700" fill="#0f172a">Android Native</text>
-    <text x="58" y="44" font-size="10" fill="#64748b">Kotlin · CameraX · NFC</text>
+  <!-- Android Native -->
+  <g transform="translate(42, 398)" filter="url(#card-shadow)">
+    <rect width="222" height="72" rx="11" fill="#ffffff" stroke="#bbf7d0" stroke-width="1.2"/>
+    <rect x="12" y="16" width="40" height="40" rx="10" fill="#dcfce7"/>
+    <rect x="24" y="24" width="16" height="24" rx="3.5" fill="none" stroke="#16a34a" stroke-width="1.9"/>
+    <circle cx="32" cy="43.5" r="1.5" fill="#16a34a"/>
+    <line x1="29" y1="27.5" x2="35" y2="27.5" stroke="#16a34a" stroke-width="1.5" stroke-linecap="round"/>
+    <text x="62" y="32" font-size="13" font-weight="800" fill="#0f172a">Android Native</text>
+    <text x="62" y="48" font-size="10.2" fill="#475569">Kotlin · CameraX · ML Kit</text>
+    <text x="62" y="61" font-size="9" font-weight="600" fill="#16a34a">NFC ReaderMode · Quét QR liên tục</text>
   </g>
 
   <!-- ===================================================================== -->
   <!-- ZONE 2: EDGE / REVERSE PROXY (TOP CENTER)                             -->
   <!-- ===================================================================== -->
-  <rect x="334" y="34" width="276" height="162" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="5 4"/>
-  <text x="346" y="52" font-size="10" font-weight="700" letter-spacing="0.8" fill="#64748b">REVERSE PROXY &amp; BẢO MẬT BIÊN</text>
+  <rect x="352" y="24" width="320" height="164" rx="14" fill="#f0fdfa" fill-opacity="0.7" stroke="#5eead4" stroke-width="1.3" stroke-dasharray="6 4"/>
+  <rect x="364" y="34" width="188" height="20" rx="6" fill="#0f766e"/>
+  <text x="458" y="48" text-anchor="middle" font-size="9.5" font-weight="800" letter-spacing="0.7" fill="#ffffff">REVERSE PROXY &amp; BẢO MẬT BIÊN</text>
 
-  <g transform="translate(352, 64)" filter="url(#card-shadow)">
-    <rect width="240" height="114" rx="10" fill="#ffffff" stroke="#0f766e" stroke-width="1.4"/>
-    <rect x="14" y="14" width="38" height="38" rx="9" fill="#ccfbf1"/>
-    <!-- Nginx hexagon icon -->
-    <polygon points="33,21 43,27 43,39 33,45 23,39 23,27" fill="none" stroke="#0f766e" stroke-width="2"/>
-    <path d="M29 38 V28 L37 38 V28" fill="none" stroke="#0f766e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="62" y="30" font-size="13.5" font-weight="800" fill="#0f172a">Nginx Reverse Proxy</text>
-    <text x="62" y="46" font-size="10.5" fill="#475569">HTTPS · HTTP/2 · WebSocket</text>
-    <!-- Inner security sub-box -->
-    <rect x="14" y="64" width="212" height="36" rx="7" fill="#f0fdfa" stroke="#99f6e4" stroke-width="1"/>
-    <text x="120" y="80" text-anchor="middle" font-size="10" font-weight="700" fill="#0f766e">TLS / CORS · Rate Limit · Static SPA</text>
-    <text x="120" y="93" text-anchor="middle" font-size="9.5" fill="#475569">Phân luồng /api/*, /socket.io, /downloads</text>
+  <g transform="translate(370, 64)" filter="url(#card-shadow)">
+    <rect width="284" height="108" rx="12" fill="#ffffff" stroke="#0f766e" stroke-width="1.6"/>
+    <!-- Pulse anchor for Nginx -->
+    <g id="pulse-nginx" transform="translate(34, 34)"></g>
+    <rect x="14" y="14" width="40" height="40" rx="10" fill="#ccfbf1"/>
+    <polygon points="34,21 44,27 44,39 34,45 24,39 24,27" fill="none" stroke="#0f766e" stroke-width="2.1"/>
+    <path d="M30 38 V28 L38 38 V28" fill="none" stroke="#0f766e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="64" y="31" font-size="14" font-weight="800" fill="#0f172a">Nginx Reverse Proxy</text>
+    <text x="64" y="47" font-size="10.5" font-weight="600" fill="#0f766e">HTTPS · HTTP/2 · WebSocket Upgrade</text>
+    <rect x="14" y="64" width="256" height="32" rx="7" fill="#f0fdfa" stroke="#99f6e4" stroke-width="1"/>
+    <text x="142" y="78" text-anchor="middle" font-size="9.8" font-weight="700" fill="#0f766e">TLS · CORS Allowlist · Rate Limit · No-Cache HTML</text>
+    <text x="142" y="90" text-anchor="middle" font-size="9" fill="#475569">Định tuyến /api/* · /socket.io · /downloads · SPA</text>
   </g>
 
   <!-- ===================================================================== -->
   <!-- ZONE 3: APPLICATION CORE (MIDDLE CENTER)                              -->
   <!-- ===================================================================== -->
-  <rect x="334" y="236" width="528" height="248" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="5 4"/>
-  <text x="346" y="254" font-size="10" font-weight="700" letter-spacing="0.8" fill="#64748b">MÁY CHỦ ỨNG DỤNG — NODE.JS · EXPRESS · TYPESCRIPT</text>
+  <rect x="352" y="230" width="560" height="256" rx="14" fill="#eef2ff" fill-opacity="0.55" stroke="#a5b4fc" stroke-width="1.3" stroke-dasharray="6 4"/>
+  <rect x="364" y="240" width="322" height="20" rx="6" fill="#4338ca"/>
+  <text x="525" y="254" text-anchor="middle" font-size="9.5" font-weight="800" letter-spacing="0.7" fill="#ffffff">MÁY CHỦ ỨNG DỤNG — NODE.JS · EXPRESS · TYPESCRIPT</text>
 
-  <!-- Card: Auth & RBAC -->
-  <g transform="translate(350, 268)" filter="url(#card-shadow)">
-    <rect width="156" height="84" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.1"/>
-    <rect x="10" y="12" width="32" height="32" rx="7" fill="#eef2ff"/>
-    <path d="M26 18 L34 21 V27 C34 32 30.5 36 26 38 C21.5 36 18 32 18 27 V21 Z" fill="none" stroke="#4f46e5" stroke-width="1.8" stroke-linejoin="round"/>
-    <text x="50" y="26" font-size="11.5" font-weight="700" fill="#0f172a">Auth &amp; RBAC</text>
-    <text x="50" y="40" font-size="9.5" fill="#64748b">Admin · CB · SV</text>
-    <text x="12" y="68" font-size="9.5" fill="#475569">JWT Cookie · bcrypt · Phân quyền</text>
+  <!-- Auth & RBAC -->
+  <g transform="translate(368, 272)" filter="url(#card-shadow)">
+    <rect width="166" height="90" rx="11" fill="#ffffff" stroke="#c7d2fe" stroke-width="1.2"/>
+    <rect x="12" y="13" width="34" height="34" rx="8" fill="#eef2ff"/>
+    <path d="M29 19 L37 22 V28 C37 33.5 33.5 37.5 29 39.5 C24.5 37.5 21 33.5 21 28 V22 Z" fill="none" stroke="#4f46e5" stroke-width="1.9" stroke-linejoin="round"/>
+    <text x="54" y="28" font-size="12" font-weight="800" fill="#0f172a">Auth &amp; RBAC</text>
+    <text x="54" y="42" font-size="9.5" font-weight="600" fill="#4f46e5">Admin · Cán bộ · SV</text>
+    <text x="12" y="65" font-size="9.5" fill="#475569">HttpOnly JWT · bcrypt</text>
+    <text x="12" y="79" font-size="9.2" fill="#64748b">Phân quyền chi tiết · AuditLog</text>
   </g>
 
-  <!-- Card: Hội nghị & Hội trường B -->
-  <g transform="translate(520, 268)" filter="url(#card-shadow)">
-    <rect width="156" height="84" rx="10" fill="#ffffff" stroke="#0ea5e9" stroke-width="1.3"/>
-    <rect x="10" y="12" width="32" height="32" rx="7" fill="#e0f2fe"/>
-    <rect x="17" y="20" width="18" height="13" rx="2" fill="none" stroke="#0284c7" stroke-width="1.8"/>
-    <line x1="26" y1="33" x2="26" y2="38" stroke="#0284c7" stroke-width="1.8"/>
-    <line x1="21" y1="38" x2="31" y2="38" stroke="#0284c7" stroke-width="1.8" stroke-linecap="round"/>
-    <text x="50" y="26" font-size="11.5" font-weight="700" fill="#0f172a">Hội nghị</text>
-    <text x="50" y="40" font-size="9.5" fill="#0284c7" font-weight="600">Sơ đồ chỗ ngồi</text>
-    <text x="12" y="68" font-size="9.5" fill="#475569">Phân ghế · Check-in · Trình chiếu</text>
+  <!-- Hội nghị -->
+  <g transform="translate(548, 272)" filter="url(#card-shadow)">
+    <rect width="166" height="90" rx="11" fill="#ffffff" stroke="#38bdf8" stroke-width="1.5"/>
+    <rect x="12" y="13" width="34" height="34" rx="8" fill="#e0f2fe"/>
+    <rect x="19" y="21" width="20" height="14" rx="2.5" fill="none" stroke="#0284c7" stroke-width="1.9"/>
+    <line x1="29" y1="35" x2="29" y2="40" stroke="#0284c7" stroke-width="1.9"/>
+    <line x1="23" y1="40" x2="35" y2="40" stroke="#0284c7" stroke-width="1.9" stroke-linecap="round"/>
+    <text x="54" y="28" font-size="12" font-weight="800" fill="#0f172a">Hội nghị</text>
+    <text x="54" y="42" font-size="9.5" font-weight="700" fill="#0284c7">Sơ đồ chỗ ngồi</text>
+    <text x="12" y="65" font-size="9.5" fill="#475569">Phân ghế · Check-in hợp nhất</text>
+    <text x="12" y="79" font-size="9.2" fill="#64748b">Tách ảnh thẻ &amp; ảnh tuyên dương</text>
   </g>
 
-  <!-- Card: Socket.IO Realtime -->
-  <g transform="translate(690, 268)" filter="url(#card-shadow)">
-    <rect width="156" height="84" rx="10" fill="#ffffff" stroke="#8b5cf6" stroke-width="1.3"/>
-    <rect x="10" y="12" width="32" height="32" rx="7" fill="#f3e8ff"/>
-    <polygon points="28,17 20,29 26,29 24,39 33,26 27,26" fill="#7c3aed"/>
-    <text x="50" y="26" font-size="11.5" font-weight="700" fill="#0f172a">Socket.IO</text>
-    <text x="50" y="40" font-size="9.5" fill="#7c3aed" font-weight="600">Realtime Engine</text>
-    <text x="12" y="68" font-size="9.5" fill="#475569">Live Board · Honor Tap · Sync</text>
+  <!-- Socket.IO Realtime -->
+  <g transform="translate(728, 272)" filter="url(#card-shadow)">
+    <rect width="166" height="90" rx="11" fill="#ffffff" stroke="#a78bfa" stroke-width="1.6"/>
+    <g id="pulse-socket" transform="translate(29, 30)"></g>
+    <rect x="12" y="13" width="34" height="34" rx="8" fill="#f3e8ff"/>
+    <polygon points="31,18 23,31 29,31 27,41 36,28 30,28" fill="#7c3aed"/>
+    <text x="54" y="28" font-size="12" font-weight="800" fill="#0f172a">Socket.IO</text>
+    <text x="54" y="42" font-size="9.5" font-weight="700" fill="#7c3aed">Realtime Engine</text>
+    <text x="12" y="65" font-size="9.5" fill="#475569">Live Board · Honor Tap</text>
+    <text x="12" y="79" font-size="9.2" fill="#64748b">Đồng bộ tức thời đa thiết bị</text>
   </g>
 
-  <!-- Card: Điểm danh NFC / QR -->
-  <g transform="translate(350, 368)" filter="url(#card-shadow)">
-    <rect width="156" height="84" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.1"/>
-    <rect x="10" y="12" width="32" height="32" rx="7" fill="#d1fae5"/>
-    <path d="M21 22 C25 25 25 31 21 34 M26 19 C32 24 32 32 26 37" fill="none" stroke="#059669" stroke-width="1.9" stroke-linecap="round"/>
-    <text x="50" y="26" font-size="11.5" font-weight="700" fill="#0f172a">Điểm danh</text>
-    <text x="50" y="40" font-size="9.5" fill="#64748b">NFC · QR · MSSV</text>
-    <text x="12" y="68" font-size="9.5" fill="#475569">1–2 lượt · Tự cập nhật RFID</text>
+  <!-- Điểm danh -->
+  <g transform="translate(368, 378)" filter="url(#card-shadow)">
+    <rect width="166" height="90" rx="11" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.2"/>
+    <rect x="12" y="13" width="34" height="34" rx="8" fill="#d1fae5"/>
+    <path d="M23 24 C27.5 27.5 27.5 33.5 23 37 M28.5 20.5 C35 26 35 35 28.5 40.5" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round"/>
+    <text x="54" y="28" font-size="12" font-weight="800" fill="#0f172a">Điểm danh</text>
+    <text x="54" y="42" font-size="9.5" font-weight="600" fill="#059669">NFC · QR · MSSV</text>
+    <text x="12" y="65" font-size="9.5" fill="#475569">Buổi 1–2 lượt (Vào / Ra)</text>
+    <text x="12" y="79" font-size="9.2" fill="#64748b">Tự liên kết &amp; lịch sử RFID</text>
   </g>
 
-  <!-- Card: Tình nguyện & Ca nhóm -->
-  <g transform="translate(520, 368)" filter="url(#card-shadow)">
-    <rect width="156" height="84" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.1"/>
-    <rect x="10" y="12" width="32" height="32" rx="7" fill="#ffe4e6"/>
-    <path d="M26 36 C26 36 18 31 18 25 C18 22 20.5 20 23 20 C24.6 20 25.5 21 26 22 C26.5 21 27.4 20 29 20 C31.5 20 34 22 34 25 C34 31 26 36 26 36 Z" fill="none" stroke="#e11d48" stroke-width="1.8" stroke-linejoin="round"/>
-    <text x="50" y="26" font-size="11.5" font-weight="700" fill="#0f172a">Tình nguyện</text>
-    <text x="50" y="40" font-size="9.5" fill="#64748b">Ca · Nhóm · Ngày TN</text>
-    <text x="12" y="68" font-size="9.5" fill="#475569">Giới hạn nhóm · Nhật ký ca</text>
+  <!-- Tình nguyện -->
+  <g transform="translate(548, 378)" filter="url(#card-shadow)">
+    <rect width="166" height="90" rx="11" fill="#ffffff" stroke="#fecdd3" stroke-width="1.2"/>
+    <rect x="12" y="13" width="34" height="34" rx="8" fill="#ffe4e6"/>
+    <path d="M29 38 C29 38 20.5 32.5 20.5 26.5 C20.5 23 23 21 25.8 21 C27.5 21 28.5 22 29 23.2 C29.5 22 30.5 21 32.2 21 C35 21 37.5 23 37.5 26.5 C37.5 32.5 29 38 29 38 Z" fill="none" stroke="#e11d48" stroke-width="1.9" stroke-linejoin="round"/>
+    <text x="54" y="28" font-size="12" font-weight="800" fill="#0f172a">Tình nguyện</text>
+    <text x="54" y="42" font-size="9.5" font-weight="600" fill="#e11d48">Ca · Nhóm · Ngày TN</text>
+    <text x="12" y="65" font-size="9.5" fill="#475569">Giới hạn nhóm · Ngày riêng</text>
+    <text x="12" y="79" font-size="9.2" fill="#64748b">Nhật ký đăng ký / chuyển nhóm</text>
   </g>
 
-  <!-- Card: Hồ sơ & Mượn phòng -->
-  <g transform="translate(690, 368)" filter="url(#card-shadow)">
-    <rect width="156" height="84" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.1"/>
-    <rect x="10" y="12" width="32" height="32" rx="7" fill="#fef3c7"/>
-    <rect x="18" y="20" width="16" height="16" rx="2.5" fill="none" stroke="#d97706" stroke-width="1.8"/>
-    <line x1="21" y1="25" x2="31" y2="25" stroke="#d97706" stroke-width="1.5"/>
-    <line x1="21" y1="29.5" x2="28" y2="29.5" stroke="#d97706" stroke-width="1.5"/>
-    <text x="50" y="26" font-size="11.5" font-weight="700" fill="#0f172a">Hồ sơ &amp; Phòng</text>
-    <text x="50" y="40" font-size="9.5" fill="#64748b">SV · CB · 9 Cơ sở</text>
-    <text x="12" y="68" font-size="9.5" fill="#475569">Excel Import/Export · Ảnh thẻ</text>
+  <!-- Hồ sơ & Phòng -->
+  <g transform="translate(728, 378)" filter="url(#card-shadow)">
+    <rect width="166" height="90" rx="11" fill="#ffffff" stroke="#fde68a" stroke-width="1.2"/>
+    <rect x="12" y="13" width="34" height="34" rx="8" fill="#fef3c7"/>
+    <rect x="20" y="21" width="18" height="18" rx="3" fill="none" stroke="#d97706" stroke-width="1.9"/>
+    <line x1="23.5" y1="27" x2="34.5" y2="27" stroke="#d97706" stroke-width="1.6"/>
+    <line x1="23.5" y1="32" x2="31" y2="32" stroke="#d97706" stroke-width="1.6"/>
+    <text x="54" y="28" font-size="12" font-weight="800" fill="#0f172a">Hồ sơ &amp; Phòng</text>
+    <text x="54" y="42" font-size="9.5" font-weight="600" fill="#b45309">SV · CB · Đa cơ sở</text>
+    <text x="12" y="65" font-size="9.5" fill="#475569">Import / Export Excel</text>
+    <text x="12" y="79" font-size="9.2" fill="#64748b">Ảnh thẻ · Duyệt mượn phòng</text>
   </g>
 
   <!-- ===================================================================== -->
   <!-- ZONE 4: LIVE DISPLAYS & PUBLIC PORTALS (RIGHT)                        -->
   <!-- ===================================================================== -->
-  <rect x="920" y="34" width="254" height="450" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="5 4"/>
-  <text x="932" y="52" font-size="10" font-weight="700" letter-spacing="0.8" fill="#64748b">TRÌNH CHIẾU &amp; CỔNG CÔNG KHAI</text>
+  <rect x="976" y="24" width="276" height="462" rx="14" fill="#faf5ff" fill-opacity="0.65" stroke="#d8b4fe" stroke-width="1.3" stroke-dasharray="6 4"/>
+  <rect x="988" y="34" width="194" height="20" rx="6" fill="#7c3aed"/>
+  <text x="1085" y="48" text-anchor="middle" font-size="9.5" font-weight="800" letter-spacing="0.7" fill="#ffffff">TRÌNH CHIẾU &amp; CỔNG CÔNG KHAI</text>
 
-  <!-- Card: Live Check-in Board -->
-  <g transform="translate(936, 68)" filter="url(#card-shadow)">
-    <rect width="222" height="84" rx="10" fill="#ffffff" stroke="#c7d2fe" stroke-width="1.2"/>
-    <rect x="12" y="14" width="36" height="36" rx="8" fill="#e0e7ff"/>
-    <rect x="20" y="23" width="20" height="14" rx="2" fill="none" stroke="#4338ca" stroke-width="1.8"/>
-    <circle cx="25" cy="30" r="2" fill="#10b981"/>
-    <line x1="29" y1="28" x2="36" y2="28" stroke="#4338ca" stroke-width="1.5"/>
-    <line x1="29" y1="32" x2="35" y2="32" stroke="#4338ca" stroke-width="1.5"/>
-    <text x="58" y="29" font-size="12" font-weight="700" fill="#0f172a">Màn hình Live LED</text>
-    <text x="58" y="44" font-size="9.5" fill="#4338ca" font-weight="600">/conference-live/:token</text>
-    <text x="12" y="69" font-size="9.5" fill="#475569">Sơ đồ chỗ ngồi · Popup chào mừng</text>
+  <!-- Live LED -->
+  <g transform="translate(992, 68)" filter="url(#card-shadow)">
+    <rect width="244" height="88" rx="11" fill="#ffffff" stroke="#c7d2fe" stroke-width="1.3"/>
+    <rect x="12" y="14" width="38" height="38" rx="9" fill="#e0e7ff"/>
+    <rect x="21" y="24" width="20" height="15" rx="2.5" fill="none" stroke="#4338ca" stroke-width="1.9"/>
+    <circle cx="26.5" cy="31.5" r="2.2" fill="#10b981"/>
+    <line x1="31" y1="29.5" x2="37.5" y2="29.5" stroke="#4338ca" stroke-width="1.6"/>
+    <line x1="31" y1="33.5" x2="36.5" y2="33.5" stroke="#4338ca" stroke-width="1.6"/>
+    <text x="60" y="30" font-size="12.5" font-weight="800" fill="#0f172a">Màn hình Live LED</text>
+    <text x="60" y="45" font-size="9.8" font-weight="700" fill="#4338ca">/conference-live/:token</text>
+    <text x="12" y="72" font-size="9.8" fill="#475569">Sơ đồ chỗ ngồi · Popup chào mừng</text>
   </g>
 
-  <!-- Card: Honor Poster Screen -->
-  <g transform="translate(936, 170)" filter="url(#card-shadow)">
-    <rect width="222" height="84" rx="10" fill="#ffffff" stroke="#fde68a" stroke-width="1.3"/>
-    <rect x="12" y="14" width="36" height="36" rx="8" fill="#fef3c7"/>
-    <polygon points="30,21 32.8,26.8 39,27.7 34.5,32 35.6,38.2 30,35.2 24.4,38.2 25.5,32 21,27.7 27.2,26.8" fill="#d97706"/>
-    <text x="58" y="29" font-size="12" font-weight="700" fill="#0f172a">Ảnh Tuyên dương</text>
-    <text x="58" y="44" font-size="9.5" fill="#b45309" font-weight="600">?mode=honor (Full ảnh)</text>
-    <text x="12" y="69" font-size="9.5" fill="#475569">Quét thẻ giữ 30s · Tự xoay vòng 30s</text>
+  <!-- Ảnh Tuyên dương -->
+  <g transform="translate(992, 174)" filter="url(#card-shadow)">
+    <rect width="244" height="88" rx="11" fill="#ffffff" stroke="#fcd34d" stroke-width="1.4"/>
+    <rect x="12" y="14" width="38" height="38" rx="9" fill="#fef3c7"/>
+    <polygon points="31,21 34,27.5 41,28.5 36,33 37.2,40 31,36.6 24.8,40 26,33 21,28.5 28,27.5" fill="#d97706"/>
+    <text x="60" y="30" font-size="12.5" font-weight="800" fill="#0f172a">Ảnh Tuyên dương</text>
+    <text x="60" y="45" font-size="9.8" font-weight="700" fill="#b45309">?mode=honor (Full ảnh)</text>
+    <text x="12" y="72" font-size="9.8" fill="#475569">Quét thẻ giữ 30s · Tự xoay vòng 30s</text>
   </g>
 
-  <!-- Card: Seat Lookup & Online Card -->
-  <g transform="translate(936, 272)" filter="url(#card-shadow)">
-    <rect width="222" height="84" rx="10" fill="#ffffff" stroke="#bae6fd" stroke-width="1.2"/>
-    <rect x="12" y="14" width="36" height="36" rx="8" fill="#e0f2fe"/>
-    <rect x="21" y="22" width="18" height="18" rx="2" fill="none" stroke="#0284c7" stroke-width="1.7"/>
-    <rect x="24" y="25" width="4.5" height="4.5" fill="#0284c7"/>
-    <rect x="31.5" y="25" width="4.5" height="4.5" fill="#0284c7"/>
-    <rect x="24" y="32.5" width="4.5" height="4.5" fill="#0284c7"/>
-    <rect x="32.5" y="33.5" width="3.5" height="3.5" fill="#0284c7"/>
-    <text x="58" y="29" font-size="12" font-weight="700" fill="#0f172a">Tra cứu &amp; Thẻ Online</text>
-    <text x="58" y="44" font-size="9.5" fill="#0284c7" font-weight="600">/conference-seat/:code</text>
-    <text x="12" y="69" font-size="9.5" fill="#475569">Chọn mẫu nền · Lưu thẻ PNG</text>
+  <!-- Tra cứu & Thẻ Online -->
+  <g transform="translate(992, 280)" filter="url(#card-shadow)">
+    <rect width="244" height="88" rx="11" fill="#ffffff" stroke="#7dd3fc" stroke-width="1.3"/>
+    <rect x="12" y="14" width="38" height="38" rx="9" fill="#e0f2fe"/>
+    <rect x="21" y="23" width="20" height="20" rx="2.5" fill="none" stroke="#0284c7" stroke-width="1.8"/>
+    <rect x="24.5" y="26.5" width="5" height="5" fill="#0284c7"/>
+    <rect x="32.5" y="26.5" width="5" height="5" fill="#0284c7"/>
+    <rect x="24.5" y="34.5" width="5" height="5" fill="#0284c7"/>
+    <rect x="33.5" y="35.5" width="4" height="4" fill="#0284c7"/>
+    <text x="60" y="30" font-size="12.5" font-weight="800" fill="#0f172a">Tra cứu &amp; Thẻ Online</text>
+    <text x="60" y="45" font-size="9.8" font-weight="700" fill="#0284c7">/conference-seat/:code</text>
+    <text x="12" y="72" font-size="9.8" fill="#475569">Chọn mẫu nền · Lưu PNG · In thẻ QR</text>
   </g>
 
-  <!-- Card: Staff Self Check-in Portal -->
-  <g transform="translate(936, 374)" filter="url(#card-shadow)">
-    <rect width="222" height="84" rx="10" fill="#ffffff" stroke="#bbf7d0" stroke-width="1.2"/>
-    <rect x="12" y="14" width="36" height="36" rx="8" fill="#dcfce7"/>
-    <circle cx="28" cy="27" r="4.5" fill="none" stroke="#15803d" stroke-width="1.8"/>
-    <path d="M21 38 C21 34 24 32 28 32 C31 32 33 33 34 35" fill="none" stroke="#15803d" stroke-width="1.8" stroke-linecap="round"/>
-    <path d="M33 35 L35.5 37.5 L40 32.5" fill="none" stroke="#15803d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="58" y="29" font-size="12" font-weight="700" fill="#0f172a">Cổng Cán bộ</text>
-    <text x="58" y="44" font-size="9.5" fill="#15803d" font-weight="600">/admin/my-conferences</text>
-    <text x="12" y="69" font-size="9.5" fill="#475569">Xem Hội nghị · Ghế ngồi · Tự điểm danh</text>
+  <!-- Cổng Cán bộ -->
+  <g transform="translate(992, 386)" filter="url(#card-shadow)">
+    <rect width="244" height="88" rx="11" fill="#ffffff" stroke="#86efac" stroke-width="1.3"/>
+    <rect x="12" y="14" width="38" height="38" rx="9" fill="#dcfce7"/>
+    <circle cx="29" cy="28" r="4.8" fill="none" stroke="#15803d" stroke-width="1.9"/>
+    <path d="M21 40 C21 35.5 24.5 33.5 29 33.5 C32 33.5 34 34.5 35.2 36.5" fill="none" stroke="#15803d" stroke-width="1.9" stroke-linecap="round"/>
+    <path d="M34 36.5 L36.8 39.2 L41.5 33.5" fill="none" stroke="#15803d" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="60" y="30" font-size="12.5" font-weight="800" fill="#0f172a">Cổng Cán bộ</text>
+    <text x="60" y="45" font-size="9.8" font-weight="700" fill="#15803d">/admin/my-conferences</text>
+    <text x="12" y="72" font-size="9.8" fill="#475569">Xem Hội nghị · Ghế ngồi · Tự điểm danh</text>
   </g>
 
   <!-- ===================================================================== -->
   <!-- ZONE 5: DATA & STORAGE (BOTTOM)                                       -->
   <!-- ===================================================================== -->
-  <rect x="26" y="534" width="1148" height="128" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="5 4"/>
-  <text x="38" y="552" font-size="10" font-weight="700" letter-spacing="0.8" fill="#64748b">TẦNG DỮ LIỆU &amp; LƯU TRỮ</text>
+  <rect x="28" y="544" width="1224" height="148" rx="14" fill="#eff6ff" fill-opacity="0.6" stroke="#93c5fd" stroke-width="1.3" stroke-dasharray="6 4"/>
+  <rect x="40" y="554" width="174" height="20" rx="6" fill="#1d4ed8"/>
+  <text x="127" y="568" text-anchor="middle" font-size="9.5" font-weight="800" letter-spacing="0.7" fill="#ffffff">TẦNG DỮ LIỆU &amp; LƯU TRỮ</text>
 
-  <!-- Card: Prisma ORM -->
-  <g transform="translate(46, 566)" filter="url(#card-shadow)">
-    <rect width="248" height="76" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.1"/>
-    <rect x="14" y="18" width="40" height="40" rx="9" fill="#e0f2fe"/>
-    <polygon points="34,24 44,44 34,50 24,44" fill="none" stroke="#1e3a5f" stroke-width="2" stroke-linejoin="round"/>
-    <line x1="34" y1="24" x2="34" y2="50" stroke="#1e3a5f" stroke-width="1.5"/>
-    <text x="64" y="34" font-size="13" font-weight="700" fill="#0f172a">Prisma ORM</text>
-    <text x="64" y="51" font-size="10" fill="#64748b">Schema Type-safe · Serializable Tx</text>
+  <!-- Prisma ORM -->
+  <g transform="translate(46, 586)" filter="url(#card-shadow)">
+    <rect width="276" height="86" rx="11" fill="#ffffff" stroke="#bfdbfe" stroke-width="1.3"/>
+    <rect x="14" y="21" width="44" height="44" rx="10" fill="#e0f2fe"/>
+    <polygon points="36,27 47,49 36,56 25,49" fill="none" stroke="#1e3a5f" stroke-width="2.1" stroke-linejoin="round"/>
+    <line x1="36" y1="27" x2="36" y2="56" stroke="#1e3a5f" stroke-width="1.6"/>
+    <text x="70" y="38" font-size="14" font-weight="800" fill="#0f172a">Prisma ORM</text>
+    <text x="70" y="56" font-size="10.2" fill="#475569">Type-safe Schema · Transactions</text>
   </g>
 
-  <!-- Card: PostgreSQL -->
-  <g transform="translate(342, 566)" filter="url(#card-shadow)">
-    <rect width="410" height="76" rx="10" fill="#ffffff" stroke="#93c5fd" stroke-width="1.3"/>
-    <rect x="14" y="18" width="40" height="40" rx="9" fill="#dbeafe"/>
-    <!-- Cylinder DB icon -->
-    <ellipse cx="34" cy="28" rx="10" ry="4" fill="none" stroke="#1d4ed8" stroke-width="1.8"/>
-    <path d="M24 28 V46 C24 48.2 28.5 50 34 50 C39.5 50 44 48.2 44 46 V28" fill="none" stroke="#1d4ed8" stroke-width="1.8"/>
-    <path d="M24 37 C24 39.2 28.5 41 34 41 C39.5 41 44 39.2 44 37" fill="none" stroke="#1d4ed8" stroke-width="1.5"/>
-    <text x="64" y="34" font-size="13.5" font-weight="800" fill="#0f172a">PostgreSQL</text>
-    <text x="64" y="51" font-size="10" fill="#475569">Sinh viên · Cán bộ · Hội nghị · Điểm danh · Tình nguyện · AuditLog</text>
+  <!-- PostgreSQL -->
+  <g transform="translate(384, 586)" filter="url(#card-shadow)">
+    <rect width="438" height="86" rx="11" fill="#ffffff" stroke="#60a5fa" stroke-width="1.5"/>
+    <rect x="14" y="21" width="44" height="44" rx="10" fill="#dbeafe"/>
+    <ellipse cx="36" cy="32" rx="11" ry="4.5" fill="none" stroke="#1d4ed8" stroke-width="2"/>
+    <path d="M25 32 V52 C25 54.5 30 56.5 36 56.5 C42 56.5 47 54.5 47 52 V32" fill="none" stroke="#1d4ed8" stroke-width="2"/>
+    <path d="M25 42 C25 44.5 30 46.5 36 46.5 C42 46.5 47 44.5 47 42" fill="none" stroke="#1d4ed8" stroke-width="1.6"/>
+    <text x="70" y="38" font-size="14.5" font-weight="800" fill="#0f172a">PostgreSQL</text>
+    <text x="70" y="56" font-size="10.2" fill="#475569">Sinh viên · Cán bộ · Hội nghị · Điểm danh · Tình nguyện · AuditLog</text>
   </g>
 
-  <!-- Card: File & Photo Storage -->
-  <g transform="translate(800, 566)" filter="url(#card-shadow)">
-    <rect width="354" height="76" rx="10" fill="#ffffff" stroke="#fcd34d" stroke-width="1.2"/>
-    <rect x="14" y="18" width="40" height="40" rx="9" fill="#fef3c7"/>
-    <path d="M22 29 H30 L33 32 H46 V48 H22 Z" fill="none" stroke="#b45309" stroke-width="1.8" stroke-linejoin="round"/>
-    <text x="64" y="34" font-size="13" font-weight="700" fill="#0f172a">Lưu trữ Tệp &amp; Ảnh</text>
-    <text x="64" y="51" font-size="10" fill="#475569">Ảnh thẻ · Ảnh Tuyên dương · Gói cài đặt</text>
+  <!-- File & Photo Storage -->
+  <g transform="translate(880, 586)" filter="url(#card-shadow)">
+    <rect width="356" height="86" rx="11" fill="#ffffff" stroke="#fcd34d" stroke-width="1.4"/>
+    <rect x="14" y="21" width="44" height="44" rx="10" fill="#fef3c7"/>
+    <path d="M23 34 H32 L35 37.5 H49 V54 H23 Z" fill="none" stroke="#b45309" stroke-width="2" stroke-linejoin="round"/>
+    <text x="70" y="38" font-size="14" font-weight="800" fill="#0f172a">Lưu trữ Tệp &amp; Ảnh</text>
+    <text x="70" y="56" font-size="10.2" fill="#475569">Ảnh thẻ · Ảnh Tuyên dương · Gói cài đặt</text>
   </g>
 
   <!-- ===================================================================== -->
-  <!-- CONNECTORS / ARROWS                                                   -->
+  <!-- ANIMATED FLOW CONNECTORS, GLOWING COMETS & PULSE RINGS                -->
   <!-- ===================================================================== -->
-  <!-- Clients -> Nginx -->
-  <path d="M 262 278 H 298 V 121 H 350" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <text x="303" y="114" font-size="9.5" font-weight="600" fill="#475569">HTTPS</text>
+  <!-- Base subtle tracks -->
+  <g fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path id="p-client-ngx"  d="M 278 295 H 314 V 118 H 368" stroke="#bae6fd" marker-end="url(#arrow-blue)"/>
+    <path id="p-ngx-auth"    d="M 512 172 V 208 H 451 V 270" stroke="#bae6fd" marker-end="url(#arrow-blue)"/>
+    <path id="p-ngx-conf"    d="M 512 172 V 208 H 631 V 270" stroke="#bae6fd" marker-end="url(#arrow-blue)"/>
+    <path id="p-ngx-ws"      d="M 512 172 V 208 H 811 V 270" stroke="#ddd6fe" marker-end="url(#arrow-rt)"/>
+    <path id="p-ws-live"     d="M 894 306 H 938 V 112 H 990" stroke="#ddd6fe" marker-end="url(#arrow-rt)"/>
+    <path id="p-ws-honor"    d="M 894 306 H 938 V 218 H 990" stroke="#ddd6fe" marker-end="url(#arrow-rt)"/>
+    <path id="p-core-lookup" d="M 894 330 H 948 V 324 H 990" stroke="#bae6fd" marker-end="url(#arrow-blue)"/>
+    <path id="p-core-staff"  d="M 894 330 H 948 V 430 H 990" stroke="#bae6fd" marker-end="url(#arrow-blue)"/>
+    <path id="p-core-prisma" d="M 451 468 V 516 H 184 V 584" stroke="#bae6fd" marker-end="url(#arrow-blue)"/>
+    <path id="p-core2-prisma" d="M 631 468 V 516 H 184 V 584" stroke="#bae6fd"/>
+    <path id="p-prisma-pg"   d="M 322 629 H 382" stroke="#93c5fd" stroke-width="2" marker-end="url(#arrow-sql)"/>
+    <path id="p-core-fs"     d="M 811 468 V 516 H 1058 V 584" stroke="#fde68a" marker-end="url(#arrow-fs)"/>
+  </g>
 
-  <!-- Nginx -> Application Core (/api) -->
-  <path d="M 472 178 V 214 H 428 V 266" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <text x="436" y="210" font-size="9.5" font-weight="600" fill="#475569">/api/*</text>
+  <!-- Animated marching dashes -->
+  <g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path class="flow-rest" d="M 278 295 H 314 V 118 H 368" stroke="#0284c7" stroke-dasharray="7 9"/>
+    <path class="flow-rest" d="M 512 172 V 208 H 451 V 270" stroke="#0284c7" stroke-dasharray="7 9"/>
+    <path class="flow-rest" d="M 512 172 V 208 H 631 V 270" stroke="#0284c7" stroke-dasharray="7 9"/>
+    <path class="flow-rt"   d="M 512 172 V 208 H 811 V 270" stroke="#7c3aed" stroke-dasharray="7 9"/>
+    <path class="flow-rt"   d="M 894 306 H 938 V 112 H 990" stroke="#7c3aed" stroke-dasharray="7 9"/>
+    <path class="flow-rt"   d="M 894 306 H 938 V 218 H 990" stroke="#7c3aed" stroke-dasharray="7 9"/>
+    <path class="flow-rest" d="M 894 330 H 948 V 324 H 990" stroke="#0284c7" stroke-dasharray="7 9"/>
+    <path class="flow-rest" d="M 894 330 H 948 V 430 H 990" stroke="#0284c7" stroke-dasharray="7 9"/>
+    <path class="flow-rest" d="M 451 468 V 516 H 184 V 584" stroke="#0284c7" stroke-dasharray="7 9"/>
+    <path class="flow-rest" d="M 631 468 V 516 H 184 V 584" stroke="#0284c7" stroke-dasharray="7 9"/>
+    <path class="flow-sql"  d="M 322 629 H 382" stroke="#1d4ed8" stroke-dasharray="6 8"/>
+    <path class="flow-fs"   d="M 811 468 V 516 H 1058 V 584" stroke="#d97706" stroke-dasharray="7 9"/>
+  </g>
 
-  <path d="M 472 214 H 598 V 266" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <!-- Glowing comets layer -->
+  <g id="dots-layer"></g>
 
-  <!-- Nginx -> Socket.IO (/socket.io) -->
-  <path d="M 472 214 H 768 V 266" fill="none" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="4 2.5" marker-end="url(#arrow-rt)"/>
-  <text x="706" y="210" font-size="9.5" font-weight="600" fill="#6d28d9">/socket.io</text>
+  <!-- Pill Labels on Connectors -->
+  <g font-size="9.5" font-weight="800">
+    <rect x="292" y="96" width="46" height="17" rx="8.5" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="0.9"/>
+    <text x="315" y="108" text-anchor="middle" fill="#0369a1">HTTPS</text>
 
-  <!-- Socket.IO -> Live Board & Honor Screen -->
-  <path d="M 846 300 H 888 V 110 H 934" fill="none" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="4 2.5" marker-end="url(#arrow-rt)"/>
-  <path d="M 888 212 H 934" fill="none" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="4 2.5" marker-end="url(#arrow-rt)"/>
-  <text x="855" y="206" font-size="9" font-weight="600" fill="#6d28d9">events</text>
+    <rect x="458" y="198" width="42" height="17" rx="8.5" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="0.9"/>
+    <text x="479" y="210" text-anchor="middle" fill="#0369a1">/api/*</text>
 
-  <!-- Application Core -> Seat Lookup & Staff Portal -->
-  <path d="M 846 322 H 896 V 314 H 934" fill="none" stroke="#64748b" stroke-width="1.4" marker-end="url(#arrow)"/>
-  <path d="M 896 314 V 416 H 934" fill="none" stroke="#64748b" stroke-width="1.4" marker-end="url(#arrow)"/>
+    <rect x="734" y="198" width="60" height="17" rx="8.5" fill="#f3e8ff" stroke="#d8b4fe" stroke-width="0.9"/>
+    <text x="764" y="210" text-anchor="middle" fill="#6d28d9">/socket.io</text>
 
-  <!-- Core -> Prisma -> PostgreSQL -->
-  <path d="M 428 452 V 508 H 170 V 564" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <path d="M 598 452 V 508 H 428" fill="none" stroke="#64748b" stroke-width="1.5"/>
-  <text x="278" y="502" font-size="9.5" font-weight="600" fill="#475569">Truy vấn ORM</text>
+    <rect x="914" y="156" width="48" height="17" rx="8.5" fill="#f3e8ff" stroke="#d8b4fe" stroke-width="0.9"/>
+    <text x="938" y="168" text-anchor="middle" fill="#6d28d9">events</text>
 
-  <path d="M 294 604 H 340" fill="none" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#arrow)"/>
-  <text x="307" y="597" font-size="9.5" font-weight="700" fill="#1d4ed8">SQL</text>
+    <rect x="272" y="507" width="84" height="17" rx="8.5" fill="#e0f2fe" stroke="#7dd3fc" stroke-width="0.9"/>
+    <text x="314" y="519" text-anchor="middle" fill="#0369a1">Truy vấn ORM</text>
 
-  <!-- Core -> File & Photo Storage -->
-  <path d="M 768 452 V 508 H 976 V 564" fill="none" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <text x="844" y="502" font-size="9.5" font-weight="600" fill="#475569">Lưu / Đọc ảnh &amp; gói tải</text>
+    <rect x="334" y="612" width="36" height="17" rx="8.5" fill="#dbeafe" stroke="#93c5fd" stroke-width="0.9"/>
+    <text x="352" y="624" text-anchor="middle" fill="#1d4ed8">SQL</text>
+
+    <rect x="876" y="507" width="124" height="17" rx="8.5" fill="#fef3c7" stroke="#fcd34d" stroke-width="0.9"/>
+    <text x="938" y="519" text-anchor="middle" fill="#b45309">Lưu / Đọc ảnh &amp; tệp</text>
+  </g>
 </svg>
