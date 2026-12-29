@@ -78,6 +78,7 @@ import ConferenceScanPage from './pages/ConferenceScanPage';
 import ConferenceSeatsPage from './pages/ConferenceSeatsPage';
 import ConferenceLiveBoardPage from './pages/ConferenceLiveBoardPage';
 import ConferenceSeatLookupPage from './pages/ConferenceSeatLookupPage';
+import StaffConferencesPage from './pages/StaffConferencesPage';
 
 import { api } from './services/api';
 import { useVolunteerLookupEnabled } from './hooks/useVolunteerLookupEnabled';
@@ -154,6 +155,7 @@ export default function App() {
             <Route path="staff/:staffCode" element={<StaffDetailPage />} />
             <Route path="tools" element={<ToolsPage />} />
             <Route path="conferences" element={<ConferencesPage />} />
+            <Route path="my-conferences" element={<StaffConferencesPage />} />
             <Route path="conferences/:id" element={<ConferenceDetailPage />} />
             <Route path="conferences/:id/scan" element={<ConferenceScanPage />} />
             <Route path="conferences/:id/seats" element={<ConferenceSeatsPage />} />

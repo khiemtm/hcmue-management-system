@@ -76,6 +76,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: 'Buổi điểm danh', path: '#sessions', icon: CalendarCheck, action: 'OPEN_SESSION_MODAL', requiredPerms: ['canManageAttendance'] },
       { label: 'Hội nghị', path: '/admin/conferences', icon: Presentation, requiredPerms: ['canManageAttendance'] },
+      { label: 'Hội nghị', path: '/admin/my-conferences', icon: Presentation },
     ],
   },
   {
@@ -119,6 +120,7 @@ const PERM_GUARDS: Array<{ prefix: string; perms: string[] }> = [
 
 const MOBILE_BOTTOM_CANDIDATES: NavItem[] = [
   { label: 'Tổng quan', path: '/admin', icon: LayoutDashboard, superAdminOnly: true },
+  { label: 'Hội nghị', path: '/admin/my-conferences', icon: Presentation },
   { label: 'Tình nguyện', path: '/admin/portal', icon: CheckSquare },
   { label: 'Hoạt động', path: '/admin/activities', icon: HeartHandshake, requiredPerms: ['canCreateActivity', 'canManageVolunteer'] },
   { label: 'Sinh viên', path: '/admin/students', icon: Users, requiredPerms: ['canManageAttendance', 'canManageVolunteer'] },
@@ -189,16 +191,17 @@ export default function AdminLayout() {
   const isStudentDirectory = location.pathname === '/admin/students' || location.pathname.startsWith('/admin/students/');
   const hasAnyPerm = Object.values(adminPerms).some(Boolean);
   const isRegularStudent = Boolean(isStudentAccount && !hasAnyPerm);
+  const isRegularStaff = Boolean(isNonSuperStaff && !hasAnyPerm);
   const homePath = useMemo(() => {
     if (!admin) return '/admin/portal';
     if (isSuperAdmin) return '/admin';
     if (isStudentAccount) return '/admin/portal';
+    if (isRegularStaff) return '/admin/my-conferences';
+    if (adminPerms.canManageAttendance) return '/admin/conferences';
     if (adminPerms.canCreateActivity || adminPerms.canManageVolunteer) return '/admin/activities';
-    if (adminPerms.canManageAttendance || adminPerms.canManageVolunteer) return '/admin/students';
     if (adminPerms.canBookRoom || adminPerms.canManageRooms) return '/admin/rooms';
-    if (adminPerms.canManageVolunteer) return '/admin/volunteer';
-    return '/admin/tools';
-  }, [admin, isSuperAdmin, isStudentAccount, adminPerms]);
+    return '/admin/my-conferences';
+  }, [admin, isSuperAdmin, isStudentAccount, isRegularStaff, adminPerms]);
   const showFirstLoginModal = Boolean(admin?.mustChangePassword);
 
   const routeDenial = useMemo<'student-dir' | 'home-redirect' | 'forbidden' | null>(() => {
@@ -206,6 +209,9 @@ export default function AdminLayout() {
     if (isStudentDirectory && !canViewStudentDirectory) return 'student-dir';
     if (isSuperAdmin) return null;
     const p = location.pathname;
+    if (isRegularStaff) {
+      return p === '/admin/my-conferences' ? null : 'home-redirect';
+    }
     if (p === '/admin' || p === '/admin/') return 'home-redirect';
     if (SUPER_ONLY_PATHS.some((sp) => p === sp || p.startsWith(sp + '/'))) return 'forbidden';
     if ((p === '/admin/rfid-history' || p.startsWith('/admin/rfid-history/')) && !canViewRfidHistory) {
@@ -249,6 +255,13 @@ export default function AdminLayout() {
 
   const canSeeItem = (item: NavItem) => {
     if (!admin) return false;
+    // Regular staff (Cán bộ thường): ONLY sees Hội nghị (/admin/my-conferences)
+    if (isRegularStaff) {
+      return item.path === '/admin/my-conferences';
+    }
+    if (item.path === '/admin/my-conferences') {
+      return Boolean(isNonSuperStaff && !adminPerms.canManageAttendance);
+    }
     if (item.path === '/admin/students') return canViewStudentDirectory;
     if (item.path === '/admin/rfid-history') return canViewRfidHistory;
     if (item.path === '/admin/portal') return isStudentAccount;

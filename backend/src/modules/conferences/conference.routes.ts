@@ -8,6 +8,7 @@ import { ConferenceService } from './conference.service';
 import { prisma } from '../../utils/prisma';
 import { normalizeStudentNo, normalizeVietnamese } from '../../utils/normalize';
 import {
+  requireAccount,
   requireAdmin,
   requirePermission,
   requireScopedAccountOrDevice,
@@ -120,6 +121,144 @@ router.get('/public/lookup/:code/search', async (req: Request, res: Response) =>
     if (err?.httpStatus) return handleKnownError(res, err);
     throw err;
   }
+});
+
+// =========================================================================
+// SELF-SERVICE CONFERENCE PORTAL FOR STAFF / DELEGATES (View & Self Check-in)
+// =========================================================================
+
+async function resolveCurrentStudentForAccount(admin: { id: string; staffCode?: string | null; username?: string }) {
+  let person = await prisma.student.findUnique({ where: { id: admin.id } });
+  if (!person && admin.staffCode) {
+    person = await prisma.student.findUnique({
+      where: { studentNoNormalized: normalizeStudentNo(admin.staffCode) },
+    });
+  }
+  return person;
+}
+
+router.get('/my', requireAccount, async (req: Request, res: Response) => {
+  const person = await resolveCurrentStudentForAccount(req.admin!);
+  const conferences = await prisma.conference.findMany({
+    where: { status: { in: ['OPEN', 'DRAFT', 'CLOSED'] } },
+    orderBy: [{ status: 'asc' }, { eventDate: 'desc' }, { createdAt: 'desc' }],
+    select: {
+      id: true,
+      code: true,
+      name: true,
+      description: true,
+      eventDate: true,
+      startTime: true,
+      endTime: true,
+      location: true,
+      status: true,
+      settings: true,
+      _count: { select: { participants: true } },
+    },
+  });
+
+  const myPartMap = new Map<string, any>();
+  if (person) {
+    const myParts = await prisma.conferenceParticipant.findMany({
+      where: { studentId: person.id, conferenceId: { in: conferences.map((c) => c.id) } },
+      select: {
+        id: true,
+        conferenceId: true,
+        seatCode: true,
+        delegateRole: true,
+        status: true,
+        checkedInAt: true,
+        positionSnapshot: true,
+        departmentSnapshot: true,
+      },
+    });
+    for (const mp of myParts) myPartMap.set(mp.conferenceId, mp);
+  }
+
+  // Show conferences that are OPEN, or where this person is explicitly listed as a participant
+  const visible = conferences
+    .filter((c) => c.status === 'OPEN' || myPartMap.has(c.id))
+    .map((c) => ({
+      id: c.id,
+      code: c.code,
+      name: c.name,
+      description: c.description,
+      eventDate: c.eventDate,
+      startTime: c.startTime,
+      endTime: c.endTime,
+      location: c.location,
+      status: c.status,
+      totalParticipants: c._count.participants,
+      myParticipant: myPartMap.get(c.id) || null,
+    }));
+
+  res.json({
+    success: true,
+    person: person
+      ? {
+          id: person.id,
+          code: person.studentNo,
+          fullName: person.fullName,
+          department: person.department,
+          position: person.position,
+          personType: person.personType,
+        }
+      : null,
+    data: visible,
+  });
+});
+
+router.post('/:id/self-check-in', requireAccount, async (req: Request, res: Response) => {
+  const confId = String(req.params.id || '');
+  const person = await resolveCurrentStudentForAccount(req.admin!);
+  if (!person) {
+    res.status(400).json({ success: false, message: 'Tài khoản của bạn chưa liên kết với hồ sơ cán bộ/sinh viên' });
+    return;
+  }
+
+  const conference = await prisma.conference.findUnique({ where: { id: confId } });
+  if (!conference) {
+    res.status(404).json({ success: false, message: 'Không tìm thấy Hội nghị' });
+    return;
+  }
+  if (conference.status !== 'OPEN') {
+    res.status(400).json({ success: false, message: 'Hội nghị chưa mở hoặc đã kết thúc điểm danh' });
+    return;
+  }
+
+  let participant = await prisma.conferenceParticipant.findUnique({
+    where: { conferenceId_studentId: { conferenceId: confId, studentId: person.id } },
+  });
+
+  if (!participant) {
+    participant = await prisma.conferenceParticipant.create({
+      data: {
+        conferenceId: confId,
+        studentId: person.id,
+        employeeCodeSnapshot: person.studentNo,
+        fullNameSnapshot: person.fullName,
+        departmentSnapshot: person.department,
+        positionSnapshot: person.personType === 'CAN_BO' || person.personType === 'GIANG_VIEN_CBNV' ? person.position : null,
+        delegateRole: 'DELEGATE',
+        status: 'REGISTERED',
+      },
+    });
+  }
+
+  const result = await ConferenceService.checkIn(confId, participant.id, 'MANUAL', null, null);
+  if (!result.success && result.status !== 'DUPLICATE') {
+    res.status(400).json(result);
+    return;
+  }
+  res.json({
+    ...result,
+    participant: {
+      id: participant.id,
+      seatCode: participant.seatCode,
+      delegateRole: participant.delegateRole,
+      checkedInAt: (result as any).checkedInAt || participant.checkedInAt,
+    },
+  });
 });
 
 // =========================================================================

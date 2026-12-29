@@ -190,9 +190,9 @@ router.post('/login', async (req, res) => {
           ? '/admin/conferences'
           : safeStPerms.canManageVolunteer || safeStPerms.canCreateActivity
           ? '/admin/activities'
-          : safeStPerms.canBookRoom
+          : safeStPerms.canBookRoom || safeStPerms.canManageRooms
           ? '/admin/rooms'
-          : '/admin/tools';
+          : '/admin/my-conferences';
       res.json({
         success: true,
         accountType: 'STAFF',
