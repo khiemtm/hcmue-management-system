@@ -405,7 +405,7 @@ export default function AdminLayout() {
             {!collapsed && (
               <div className="leading-tight min-w-0">
                 <div className="font-bold text-slate-900 dark:text-white text-sm truncate">HCMUE</div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">Quản lý Hoạt động Sinh viên</div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">Quản lý Hoạt động Nhà trường</div>
               </div>
             )}
           </Link>
@@ -447,7 +447,7 @@ export default function AdminLayout() {
                 onClick={() => setMobileOpen(false)}
                 className="font-bold text-[#1e3a5f] dark:text-white text-sm truncate"
               >
-                HCMUE • Quản lý Hoạt động Sinh viên
+                HCMUE • Quản lý Hoạt động Nhà trường
               </Link>
               <button
                 type="button"

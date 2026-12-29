@@ -41,7 +41,7 @@ export default function LoginPage() {
         <div className="flex flex-col items-center text-center mb-7">
           <img src="/logo_hcmue.png" alt="Trường ĐH Sư phạm TP.HCM" className="w-12 h-12 object-contain mb-3" />
           <h1 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
-            Hệ thống Quản lý Hoạt động Sinh viên
+            Hệ thống Quản lý Hoạt động Nhà trường
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             Trường Đại học Sư phạm TP.HCM
@@ -63,7 +63,7 @@ export default function LoginPage() {
                 name="username"
                 type="text"
                 autoComplete="username"
-                placeholder="Nhập MSSV hoặc tên đăng nhập..."
+                placeholder="Nhập MSSV, Mã cán bộ hoặc tên đăng nhập..."
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required
@@ -113,18 +113,35 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div className="mt-5 rounded-lg border border-sky-200/80 dark:border-sky-900/60 bg-sky-50/70 dark:bg-sky-950/30 px-3.5 py-3 text-xs text-slate-700 dark:text-slate-300">
-          <div className="flex items-center gap-1.5 font-semibold text-[#1e3a5f] dark:text-sky-300 mb-1.5">
-            <Info className="w-3.5 h-3.5 shrink-0" />
-            <span>Đối với sinh viên đăng nhập lần đầu</span>
+        <div className="mt-5 space-y-2.5">
+          <div className="rounded-lg border border-sky-200/80 dark:border-sky-900/60 bg-sky-50/70 dark:bg-sky-950/30 px-3.5 py-3 text-xs text-slate-700 dark:text-slate-300">
+            <div className="flex items-center gap-1.5 font-semibold text-[#1e3a5f] dark:text-sky-300 mb-1.5">
+              <Info className="w-3.5 h-3.5 shrink-0" />
+              <span>Đối với sinh viên đăng nhập lần đầu</span>
+            </div>
+            <div className="space-y-0.5 pl-5 text-slate-600 dark:text-slate-300">
+              <p>
+                <span className="font-medium text-slate-800 dark:text-slate-100">Tên đăng nhập:</span> Mã số sinh viên
+              </p>
+              <p>
+                <span className="font-medium text-slate-800 dark:text-slate-100">Mật khẩu:</span> Mã số sinh viên
+              </p>
+            </div>
           </div>
-          <div className="space-y-0.5 pl-5 text-slate-600 dark:text-slate-300">
-            <p>
-              <span className="font-medium text-slate-800 dark:text-slate-100">Tên đăng nhập:</span> Mã số sinh viên
-            </p>
-            <p>
-              <span className="font-medium text-slate-800 dark:text-slate-100">Mật khẩu:</span> Mã số sinh viên
-            </p>
+
+          <div className="rounded-lg border border-indigo-200/80 dark:border-indigo-900/60 bg-indigo-50/70 dark:bg-indigo-950/30 px-3.5 py-3 text-xs text-slate-700 dark:text-slate-300">
+            <div className="flex items-center gap-1.5 font-semibold text-indigo-900 dark:text-indigo-300 mb-1.5">
+              <Info className="w-3.5 h-3.5 shrink-0" />
+              <span>Đối với cán bộ, giảng viên đăng nhập lần đầu</span>
+            </div>
+            <div className="space-y-0.5 pl-5 text-slate-600 dark:text-slate-300">
+              <p>
+                <span className="font-medium text-slate-800 dark:text-slate-100">Tên đăng nhập:</span> Mã cán bộ
+              </p>
+              <p>
+                <span className="font-medium text-slate-800 dark:text-slate-100">Mật khẩu:</span> Mã cán bộ
+              </p>
+            </div>
           </div>
         </div>
       </div>
