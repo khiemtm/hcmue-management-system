@@ -2064,10 +2064,10 @@ export default function ConferenceLiveBoardPage() {
         const displayPosition = rawPos && !/^sinh\s+viên\s+k\d+$/i.test(rawPos) ? rawPos : null;
         const progressKey = `${d.id}-${d.checkedInAt || ''}`;
         return (
-          <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center p-4 sm:p-6 bg-slate-950/80">
+          <div className="pointer-events-none fixed inset-0 z-40 flex items-center justify-center p-3 sm:p-6 bg-slate-950/80">
             <div
               ref={welcomeCardRef}
-              className={`relative w-full max-w-4xl xl:max-w-5xl rounded-2xl border-2 px-7 py-7 sm:px-10 sm:py-9 text-white shadow-2xl overflow-hidden ${
+              className={`relative w-full max-w-4xl xl:max-w-5xl max-h-[92vh] overflow-y-auto rounded-2xl border-2 px-5 py-5 sm:px-10 sm:py-9 text-white shadow-2xl ${
                 isVip
                   ? 'border-amber-400 bg-[#17253d]'
                   : 'border-sky-400/70 bg-[#0f2442]'

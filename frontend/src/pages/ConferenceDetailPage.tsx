@@ -52,6 +52,7 @@ import {
 } from '../utils/conferenceHall';
 import { api } from '../services/api';
 import { getSocket } from '../services/socket';
+import { CONFERENCE_THEME_LIST, ConferenceThemeId, resolveConferenceTheme } from '../utils/conferenceTheme';
 import { formatDateTimeVN, formatDateVN, vnLabel } from '../utils/format';
 import { toast } from 'sonner';
 
@@ -153,6 +154,7 @@ export default function ConferenceDetailPage() {
     status: 'DRAFT',
     welcomeTitle: '',
     stageLabel: 'SÂN KHẤU / ĐOÀN CHỦ TỌA',
+    themeLayout: 'DOAN_2026' as ConferenceThemeId,
     enablePublicSeatLookup: true,
     trackMaterials: false,
     showLookupQrOnLive: false,
@@ -426,6 +428,7 @@ export default function ConferenceDetailPage() {
       status: conference.status || 'DRAFT',
       welcomeTitle: s.welcomeTitle || '',
       stageLabel: s.stageLabel || 'SÂN KHẤU / ĐOÀN CHỦ TỌA',
+      themeLayout: resolveConferenceTheme(s.themeLayout).id,
       enablePublicSeatLookup: s.enablePublicSeatLookup !== false,
       trackMaterials: Boolean(s.trackMaterials),
       showLookupQrOnLive: Boolean(s.showLookupQrOnLive),
@@ -448,8 +451,10 @@ export default function ConferenceDetailPage() {
         description: editForm.description,
         status: editForm.status,
         settings: {
+          ...confSettings,
           welcomeTitle: editForm.welcomeTitle,
           stageLabel: editForm.stageLabel,
+          themeLayout: editForm.themeLayout,
           enablePublicSeatLookup: editForm.enablePublicSeatLookup,
           trackMaterials: editForm.trackMaterials,
           showLookupQrOnLive: editForm.showLookupQrOnLive,
@@ -1071,7 +1076,7 @@ export default function ConferenceDetailPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-6 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex gap-5 overflow-x-auto border-b border-slate-200 dark:border-slate-800 whitespace-nowrap -mx-1 px-1">
         {(
           [
             ['PARTICIPANTS', `Danh sách đại biểu (${participants.length.toLocaleString('vi-VN')})`, Users],
@@ -3011,6 +3016,22 @@ export default function ConferenceDetailPage() {
                       onChange={(e) => setEditForm({ ...editForm, stageLabel: e.target.value })}
                       className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5"
                     />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] font-semibold mb-1">
+                      Giao diện / Layout nền (Trang tra cứu &amp; Thẻ Đại biểu Online / In thẻ)
+                    </label>
+                    <select
+                      value={editForm.themeLayout}
+                      onChange={(e) => setEditForm({ ...editForm, themeLayout: e.target.value as ConferenceThemeId })}
+                      className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5"
+                    >
+                      {CONFERENCE_THEME_LIST.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-x-5 gap-y-2">
