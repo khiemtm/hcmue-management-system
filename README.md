@@ -23,60 +23,9 @@ Nền tảng quản lý toàn diện dành cho **Trường Đại học Sư ph�
 
 ## 🏗️ Kiến trúc hệ thống
 
-```mermaid
-flowchart LR
-  subgraph Clients["📡 Ứng dụng & Thiết bị điểm danh"]
-    direction TB
-    WEB["🌐 Web Portal<br/>React 19 · Vite · Tailwind v4"]:::clientWeb
-    WIN["💻 Windows Desktop GUI<br/>Python · PyQt6 · NFC / QR"]:::clientWin
-    CLI["⌨️ CLI Scanner (Win / Linux)<br/>Rust · PC/SC · Serial QR"]:::clientCli
-    AND["📱 Android Native App<br/>Kotlin · CameraX · NFC"]:::clientAnd
-  end
-
-  subgraph Edge["🛡️ Cổng biên (Reverse Proxy)"]
-    NGX["🔀 Nginx<br/>HTTPS · HTTP/2 · WebSocket"]:::edge
-  end
-
-  subgraph Core["⚙️ Máy chủ ứng dụng"]
-    direction TB
-    API["🚀 Backend API<br/>Node.js · Express · TypeScript"]:::coreApi
-    WS["⚡ Socket.IO Realtime<br/>Live Board · Màn hình Ảnh Tuyên dương"]:::coreWs
-    PRISMA["🔷 Prisma ORM<br/>Truy vấn & Bảo toàn giao dịch"]:::coreOrm
-  end
-
-  subgraph Data["💾 Tầng lưu trữ"]
-    direction TB
-    PG[("🐘 PostgreSQL<br/>Hồ sơ SV/CB · Hội nghị · Điểm danh")]:::dataDb
-    FS[("🖼️ Lưu trữ Tệp & Ảnh<br/>Ảnh thẻ · Ảnh Tuyên dương · Uploads")]:::dataFs
-  end
-
-  WEB -- "HTTPS / WS" --> NGX
-  WIN -- "NFC / QR" --> NGX
-  CLI -- "NFC / Serial" --> NGX
-  AND -- "NFC / Camera" --> NGX
-
-  NGX -- "REST API" --> API
-  NGX -- "Realtime" --> WS
-  API <--> WS
-  API --> PRISMA --> PG
-  API --> FS
-
-  classDef clientWeb fill:#0ea5e9,stroke:#38bdf8,stroke-width:2px,color:#ffffff,font-weight:bold
-  classDef clientWin fill:#2563eb,stroke:#60a5fa,stroke-width:2px,color:#ffffff,font-weight:bold
-  classDef clientCli fill:#ea580c,stroke:#fb923c,stroke-width:2px,color:#ffffff,font-weight:bold
-  classDef clientAnd fill:#16a34a,stroke:#4ade80,stroke-width:2px,color:#ffffff,font-weight:bold
-  classDef edge fill:#0f766e,stroke:#2dd4bf,stroke-width:2px,color:#ffffff,font-weight:bold
-  classDef coreApi fill:#4f46e5,stroke:#818cf8,stroke-width:2px,color:#ffffff,font-weight:bold
-  classDef coreWs fill:#7c3aed,stroke:#a78bfa,stroke-width:2px,color:#ffffff,font-weight:bold
-  classDef coreOrm fill:#1e3a5f,stroke:#60a5fa,stroke-width:2px,color:#ffffff,font-weight:bold
-  classDef dataDb fill:#1d4ed8,stroke:#93c5fd,stroke-width:2px,color:#ffffff,font-weight:bold
-  classDef dataFs fill:#b45309,stroke:#fbbf24,stroke-width:2px,color:#ffffff,font-weight:bold
-
-  style Clients fill:#0f172a,stroke:#38bdf8,stroke-width:1.5px,color:#e2e8f0
-  style Edge fill:#042f2e,stroke:#2dd4bf,stroke-width:1.5px,color:#ccfbf1
-  style Core fill:#1e1b4b,stroke:#818cf8,stroke-width:1.5px,color:#e0e7ff
-  style Data fill:#172554,stroke:#60a5fa,stroke-width:1.5px,color:#dbeafe
-```
+<p align="center">
+  <img src="docs/assets/architecture.svg" alt="Sơ đồ kiến trúc hệ thống HCMUE Management System" width="100%" />
+</p>
 
 ### 📂 Cấu trúc thư mục
 
