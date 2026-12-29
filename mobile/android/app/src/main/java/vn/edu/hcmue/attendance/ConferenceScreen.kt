@@ -297,7 +297,7 @@ class ConferenceScreen(private val host: AppHost) : FeatureScreen {
                         val name = p.optStr("fullNameSnapshot").ifBlank { st?.optStr("fullName").orEmpty() }
                         val dept = p.optStr("departmentSnapshot").ifBlank { st?.optStr("department").orEmpty() }
                         val pos = p.optStr("positionSnapshot").ifBlank {
-                            if (staff) st?.optStr("position").orEmpty() else st?.optStr("cohort").orEmpty()
+                            if (staff) st?.optStr("position").orEmpty() else ""
                         }
                         val seat = p.optStr("seatCode")
                         add(
@@ -881,7 +881,10 @@ class ConferenceScreen(private val host: AppHost) : FeatureScreen {
                         }
                         status == "DUPLICATE" -> {
                             host.vibrate(false)
-                            bannerState = ConfBannerState("⚠ $pName$roleTag", meta, pSeat, "AMBER")
+                            val dupMeta = listOf(pCode, pDept, "Đã điểm danh (đã gửi tín hiệu Ảnh Tuyên dương)")
+                                .filter { it.isNotBlank() }
+                                .joinToString(" • ")
+                            bannerState = ConfBannerState("⚠ $pName$roleTag", dupMeta, pSeat, "AMBER")
                             applyBannerState()
                         }
                         status == "PERSON_NOT_REGISTERED_FOR_CONFERENCE" -> {

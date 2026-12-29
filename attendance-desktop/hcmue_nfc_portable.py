@@ -15,7 +15,7 @@ import traceback
 
 _CRASH_LOCK = threading.Lock()
 _CRASH_MAX_BYTES = 2 * 1024 * 1024
-_APP_VER_FALLBACK = "2.3.0"
+_APP_VER_FALLBACK = "2.5.0"
 _IPC_SERVER_NAME = "HCMUE.Attendance.Desktop.IPC"
 _WIN_MUTEX_NAME = "Local\\HCMUE.Attendance.Desktop.SingleInstance"
 _fault_log_file = None

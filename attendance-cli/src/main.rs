@@ -597,7 +597,7 @@ fn process_scan(
             } else if top_st == "DUPLICATE" {
                 beep("warning", sound_enabled);
                 println!(
-                    "\r{YELLOW}{BOLD}⚠ [#{n}] {full_name}{role_tag}{RESET} ({code} • {dept}) — Đã điểm danh trước đó{seat_banner}",
+                    "\r{YELLOW}{BOLD}⚠ [#{n}] {full_name}{role_tag}{RESET} ({code} • {dept}) — Đã điểm danh trước đó (đã gửi tín hiệu Ảnh Tuyên dương){seat_banner}",
                     n = mem.scan_count
                 );
             } else if top_st == "PERSON_NOT_REGISTERED_FOR_CONFERENCE" {

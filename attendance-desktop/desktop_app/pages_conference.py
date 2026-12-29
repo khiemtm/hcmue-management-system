@@ -968,7 +968,13 @@ class ConferencePage(QWidget):
             if status == "DUPLICATE":
                 if self.sound_enabled:
                     play_beep("warning")
-                self._set_hero_banner("warning", f"⚠ {res.message or 'Đã điểm danh trước đó'}", person_line, meta_line, p_seat)
+                self._set_hero_banner(
+                    "warning",
+                    f"⚠ {res.message or 'Đã điểm danh trước đó'} (đã gửi tín hiệu Ảnh Tuyên dương)",
+                    person_line,
+                    meta_line,
+                    p_seat,
+                )
                 return
 
             if status == "PERSON_NOT_REGISTERED_FOR_CONFERENCE":
