@@ -27,7 +27,8 @@ import {
   normalizeSeatCode,
   SeatMapConfig,
 } from '../utils/conferenceHall';
-import { resolveConferenceTheme } from '../utils/conferenceTheme';
+import { resolveBadgeDesign, resolveConferenceTheme } from '../utils/conferenceTheme';
+import { exportBadgeCardPng } from '../utils/badgeExport';
 import { formatDateVN } from '../utils/format';
 
 interface LookupResult {
@@ -36,6 +37,7 @@ interface LookupResult {
   fullName: string;
   department: string | null;
   position: string | null;
+  photoUrl?: string | null;
   personType: string;
   delegateRole: string;
   seatCode: string | null;
@@ -152,183 +154,30 @@ export default function ConferenceSeatLookupPage() {
     return () => window.clearTimeout(t);
   }, [activeSeatCode, selected?.id]);
 
-  // Download online delegate card as crisp PNG (matches chosen layout!)
+  // Download online delegate card as crisp 300-DPI PNG (matches exact saved BadgeDesignConfig of this conference!)
   const downloadOnlineCardPng = async () => {
     if (!selected || !conference || downloadingCard) return;
     setDownloadingCard(true);
     try {
-      const W = 900;
-      const H = 1280;
-      const canvas = document.createElement('canvas');
-      canvas.width = W;
-      canvas.height = H;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
-      const loadImg = (src: string) =>
-        new Promise<HTMLImageElement | null>((resolve) => {
-          const img = new Image();
-          img.crossOrigin = 'anonymous';
-          img.onload = () => resolve(img);
-          img.onerror = () => resolve(null);
-          img.src = src;
-        });
-
-      // 1. Background according to layout
-      if (theme.id === 'DOAN_2026') {
-        const grad = ctx.createLinearGradient(0, 0, W, H);
-        grad.addColorStop(0, '#a8e1fc');
-        grad.addColorStop(0.42, '#eef9ff');
-        grad.addColorStop(0.65, '#ffffff');
-        grad.addColorStop(1, '#f7bf8b');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, W, H);
-        const bgImg = await loadImg('/themes/doan_2026_bg.jpg');
-        if (bgImg) {
-          // Cover fill
-          const scale = Math.max(W / bgImg.width, H / bgImg.height);
-          const dw = bgImg.width * scale;
-          const dh = bgImg.height * scale;
-          ctx.drawImage(bgImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
-        }
-        // Soft white veil in center for crystal-clear typography
-        ctx.fillStyle = 'rgba(255,255,255,0.72)';
-        ctx.beginPath();
-        ctx.roundRect(52, 210, W - 104, 860, 32);
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(11, 103, 179, 0.25)';
-        ctx.lineWidth = 3;
-        ctx.stroke();
-      } else if (theme.id === 'CEREMONIAL_GOLD') {
-        const grad = ctx.createLinearGradient(0, 0, W, H);
-        grad.addColorStop(0, '#7f1d1d');
-        grad.addColorStop(0.5, '#991b1b');
-        grad.addColorStop(1, '#b45309');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, W, H);
-        ctx.fillStyle = 'rgba(255,255,255,0.95)';
-        ctx.beginPath();
-        ctx.roundRect(52, 220, W - 104, 860, 32);
-        ctx.fill();
-      } else {
-        const grad = ctx.createLinearGradient(0, 0, 0, H);
-        grad.addColorStop(0, '#0b1f3f');
-        grad.addColorStop(0.45, '#1e3a5f');
-        grad.addColorStop(1, '#0f2442');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, W, H);
-        ctx.fillStyle = 'rgba(255,255,255,0.96)';
-        ctx.beginPath();
-        ctx.roundRect(52, 220, W - 104, 860, 32);
-        ctx.fill();
-      }
-
-      // Header: Official HCMUE Logo + School Name + Conference Name
-      const logoImg = await loadImg('/logo_hcmue.png');
-      if (logoImg) {
-        const lw = 86;
-        const lh = 86;
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.roundRect(W / 2 - lw / 2 - 8, 28, lw + 16, lh + 16, 18);
-        ctx.fill();
-        ctx.strokeStyle = theme.isLight ? 'rgba(11,103,179,0.22)' : 'rgba(255,255,255,0.35)';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        const ratio = Math.min(lw / logoImg.width, lh / logoImg.height);
-        const dw = logoImg.width * ratio;
-        const dh = logoImg.height * ratio;
-        ctx.drawImage(logoImg, W / 2 - dw / 2, 36 + (lh - dh) / 2, dw, dh);
-      }
-
-      ctx.textAlign = 'center';
-      ctx.fillStyle = theme.isLight ? '#0b67b3' : '#fde68a';
-      ctx.font = '700 20px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('TRƯỜNG ĐẠI HỌC SƯ PHẠM THÀNH PHỐ HỒ CHÍ MINH', W / 2, 152);
-
-      ctx.fillStyle = theme.isLight ? '#d92638' : '#ffffff';
-      ctx.font = '900 30px "Segoe UI", Arial, sans-serif';
-      const confLines = wrapText(ctx, String(conference.name || '').toUpperCase(), W - 120);
-      confLines.slice(0, 2).forEach((ln, idx) => {
-        ctx.fillText(ln, W / 2, 190 + idx * 36);
-      });
-
-      // Role Pill
-      const role = normalizeDelegateRole(selected.delegateRole);
-      const roleLabel = DELEGATE_ROLE_META[role].label.toUpperCase();
-      ctx.fillStyle = role === 'VIP' ? '#d97706' : theme.accentHex;
-      ctx.beginPath();
-      ctx.roundRect(W / 2 - 150, 260, 300, 48, 24);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '800 20px "Segoe UI", Arial, sans-serif';
-      ctx.fillText(roleLabel, W / 2, 291);
-
-      // Delegate Name
-      ctx.fillStyle = theme.id === 'DOAN_2026' ? '#d92638' : '#0f172a';
-      ctx.font = '900 50px "Segoe UI", Arial, sans-serif';
-      const nameLines = wrapText(ctx, selected.fullName.toUpperCase(), W - 160);
-      nameLines.slice(0, 2).forEach((ln, idx) => {
-        ctx.fillText(ln, W / 2, 385 + idx * 58);
-      });
-
-      const afterNameY = 385 + Math.min(2, nameLines.length) * 58 + 16;
-      ctx.fillStyle = '#1e3a5f';
-      ctx.font = '700 26px "Segoe UI", Arial, sans-serif';
-      ctx.fillText(selected.department || 'Trường ĐH Sư phạm TP.HCM', W / 2, afterNameY);
-
-      if (selected.position) {
-        ctx.fillStyle = '#475569';
-        ctx.font = '600 22px "Segoe UI", Arial, sans-serif';
-        ctx.fillText(selected.position, W / 2, afterNameY + 38);
-      }
-
-      // Seat Box
-      const boxY = 560;
-      ctx.fillStyle = theme.id === 'DOAN_2026' ? '#0b67b3' : '#1e3a5f';
-      ctx.beginPath();
-      ctx.roundRect(140, boxY, W - 280, 170, 24);
-      ctx.fill();
-      ctx.fillStyle = '#bae6fd';
-      ctx.font = '700 20px "Segoe UI", Arial, sans-serif';
-      ctx.fillText('VỊ TRÍ CHỖ NGỒI', W / 2, boxY + 46);
-      ctx.fillStyle = '#fde047';
-      ctx.font = '900 76px Consolas, monospace';
-      ctx.fillText(selected.seatCode || 'TỰ DO', W / 2, boxY + 132);
-
-      // QR Code
-      if (delegateQr) {
-        const qrImg = await loadImg(delegateQr);
-        if (qrImg) {
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.roundRect(W / 2 - 110, 765, 220, 220, 16);
-          ctx.fill();
-          ctx.drawImage(qrImg, W / 2 - 98, 777, 196, 196);
-        }
-      }
-
-      ctx.fillStyle = '#334155';
-      ctx.font = '700 22px Consolas, monospace';
-      ctx.fillText(`MÃ ĐẠI BIỂU: ${selected.personCode}`, W / 2, 1025);
-
-      const metaLine = [
-        conference.eventDate ? formatDateVN(conference.eventDate) : '',
-        conference.startTime ? `${conference.startTime}${conference.endTime ? ` – ${conference.endTime}` : ''}` : '',
-        conference.location || '',
-      ]
-        .filter(Boolean)
-        .join('  •  ');
-      if (metaLine) {
-        ctx.fillStyle = theme.isLight ? '#0f2442' : '#e2e8f0';
-        ctx.font = '600 20px "Segoe UI", Arial, sans-serif';
-        ctx.fillText(metaLine, W / 2, 1135);
-      }
-
-      const link = document.createElement('a');
-      link.download = `the-dai-bieu-${selected.personCode}.png`;
-      link.href = canvas.toDataURL('image/png');
-      link.click();
+      const savedDesign = resolveBadgeDesign(conference.settings);
+      const effectiveDesign = layoutOverride
+        ? { ...savedDesign, themeId: resolveConferenceTheme(layoutOverride).id }
+        : savedDesign;
+      await exportBadgeCardPng(
+        conference,
+        {
+          personCode: selected.personCode,
+          fullName: selected.fullName,
+          department: selected.department,
+          position: selected.position,
+          photoUrl: selected.photoUrl || null,
+          personType: selected.personType,
+          delegateRole: selected.delegateRole,
+          seatCode: selected.seatCode,
+        },
+        effectiveDesign,
+        'front'
+      );
     } finally {
       setDownloadingCard(false);
     }
@@ -762,21 +611,4 @@ export default function ConferenceSeatLookupPage() {
       </div>
     </div>
   );
-}
-
-function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
-  const words = text.trim().split(/\s+/);
-  const lines: string[] = [];
-  let line = '';
-  for (const w of words) {
-    const test = line ? `${line} ${w}` : w;
-    if (ctx.measureText(test).width > maxWidth && line) {
-      lines.push(line);
-      line = w;
-    } else {
-      line = test;
-    }
-  }
-  if (line) lines.push(line);
-  return lines;
 }

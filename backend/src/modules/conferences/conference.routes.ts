@@ -728,6 +728,48 @@ router.delete('/:id/badge-background', requireConferenceManager, async (req: Req
 });
 
 router.post(
+  '/:id/badge-logo',
+  requireConferenceManager,
+  uploadPhoto.single('photo'),
+  async (req: Request, res: Response) => {
+    if (!req.file?.buffer) {
+      res.status(400).json({ success: false, message: 'Vui lòng chọn tệp logo (PNG, JPG, WEBP, tối đa 50MB)' });
+      return;
+    }
+    const detected = detectImageExt(req.file.buffer);
+    if (!detected) {
+      res.status(400).json({ success: false, message: 'Định dạng logo không hợp lệ (chỉ hỗ trợ PNG, JPG, WEBP)' });
+      return;
+    }
+    const confId = String(req.params.id);
+    const conf = await prisma.conference.findUnique({ where: { id: confId }, select: { id: true } });
+    if (!conf) {
+      res.status(404).json({ success: false, message: 'Không tìm thấy Hội nghị' });
+      return;
+    }
+    const dir = path.join(CONF_PHOTOS_DIR, confId);
+    fs.mkdirSync(dir, { recursive: true });
+    const fileName = `badge-logo-${Date.now()}.${detected.ext}`;
+    fs.writeFileSync(path.join(dir, fileName), req.file.buffer);
+    const logoUrl = `/api/conferences/photos/${confId}/${fileName}`;
+    res.json({ success: true, message: 'Đã tải lên logo phụ cho thẻ đại biểu', data: { logoUrl, fileName } });
+  }
+);
+
+router.delete('/:id/badge-logo', requireConferenceManager, async (req: Request, res: Response) => {
+  const confId = String(req.params.id);
+  const rawUrl = String(req.query.url || req.body?.url || '');
+  const baseName = path.posix.basename(rawUrl.split('?')[0]);
+  if (!/^badge-logo-\d+\.(jpg|jpeg|png|webp)$/.test(baseName)) {
+    res.status(400).json({ success: false, message: 'Tên tệp logo không hợp lệ' });
+    return;
+  }
+  const target = path.join(CONF_PHOTOS_DIR, confId, baseName);
+  if (fs.existsSync(target)) fs.unlinkSync(target);
+  res.json({ success: true, message: 'Đã xóa logo phụ' });
+});
+
+router.post(
   '/:id/participants/photos/bulk',
   requireConferenceManager,
   uploadBulkPhotos.array('photos', 100),
