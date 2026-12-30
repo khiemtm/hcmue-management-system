@@ -253,21 +253,56 @@ export function expandRowSlots(rowCfg: HallSeatRowConfig): SeatSlot[][] {
 }
 
 /** Flatten all non-disabled physical seat codes in natural hall order (great for auto-assign!) */
-export function listPhysicalSeatCodes(config: SeatMapConfig | null | undefined): Array<{
+export function listPhysicalSeatCodes(
+  config: SeatMapConfig | null | undefined,
+  options?: { centerFirst?: boolean }
+): Array<{
   seatCode: string;
+  sectionId: string;
   sectionName: string;
+  wingLabel: string;
+  blockIndex: number;
   row: string;
   zone?: string;
 }> {
   if (!config || !Array.isArray(config.sections)) return [];
-  const out: Array<{ seatCode: string; sectionName: string; row: string; zone?: string }> = [];
+  const out: Array<{
+    seatCode: string;
+    sectionId: string;
+    sectionName: string;
+    wingLabel: string;
+    blockIndex: number;
+    row: string;
+    zone?: string;
+  }> = [];
   for (const sec of config.sections) {
     for (const r of sec.rows || []) {
       const blocks = expandRowSlots(r);
-      for (const blk of blocks) {
-        for (const slot of blk) {
+      const blockOrder =
+        options?.centerFirst && blocks.length === 3
+          ? [1, 0, 2]
+          : blocks.map((_, i) => i);
+      for (const bi of blockOrder) {
+        const blk = blocks[bi] || [];
+        const wingLabel = sec.wingLabels?.[bi] || `Khu ${bi + 1}`;
+        // For center-first on 3-block halls, order left wing inner->outer (reverse), center right->left as numbered (B1..B7)
+        const slots =
+          options?.centerFirst && blocks.length === 3 && bi === 0
+            ? [...blk].reverse()
+            : options?.centerFirst && blocks.length === 3 && bi === 1
+            ? [...blk].reverse()
+            : blk;
+        for (const slot of slots) {
           if (!slot.disabled) {
-            out.push({ seatCode: slot.seatCode, sectionName: sec.name, row: slot.row, zone: slot.zone });
+            out.push({
+              seatCode: slot.seatCode,
+              sectionId: sec.id,
+              sectionName: sec.name,
+              wingLabel,
+              blockIndex: bi,
+              row: slot.row,
+              zone: slot.zone,
+            });
           }
         }
       }

@@ -24,7 +24,7 @@ export default function LoginPage() {
       const returnTo = (location.state as { returnTo?: string } | null)?.returnTo;
       const internal =
         typeof returnTo === 'string' &&
-        /^\/(?:admin(?:\/[^?#]*)?|scan|mobile-scan|student|portal|(?:shift-)?register\/[\w-]+|volunteer-lookup|rooms)(?:\?[^#]*)?$/.test(
+        /^\/(?:admin(?:\/[^?#]*)?|scan|mobile-scan|student|portal|(?:shift-)?register\/[\w-]+|volunteer-lookup)(?:\?[^#]*)?$/.test(
           returnTo
         );
       navigate(internal ? returnTo : res.redirectTo || '/admin', { replace: true });

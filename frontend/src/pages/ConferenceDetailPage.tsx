@@ -3,7 +3,9 @@ import { Link, useNavigate, useOutletContext, useParams } from 'react-router-dom
 import QRCode from 'qrcode';
 import {
   ArrowLeft,
+  Award,
   Download,
+  Image as ImageIcon,
   Upload,
   Search,
   Check,
@@ -87,6 +89,8 @@ export default function ConferenceDetailPage() {
   const [roleFilter, setRoleFilter] = useState<'ALL' | DelegateRole>('ALL');
   const [deptFilter, setDeptFilter] = useState('');
   const [materialsFilter, setMaterialsFilter] = useState<'ALL' | 'RECEIVED' | 'NOT_RECEIVED'>('ALL');
+  const [assetFilter, setAssetFilter] = useState<'ALL' | 'NO_SEAT' | 'HAS_SEAT' | 'HAS_HONOR' | 'NO_HONOR'>('ALL');
+  const [lightboxImage, setLightboxImage] = useState<{ title: string; subtitle?: string; url: string } | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
 
@@ -281,7 +285,7 @@ export default function ConferenceDetailPage() {
 
   useEffect(() => {
     setPage(1);
-  }, [search, statusFilter, typeFilter, roleFilter, deptFilter, materialsFilter, pageSize]);
+  }, [search, statusFilter, typeFilter, roleFilter, deptFilter, materialsFilter, assetFilter, pageSize]);
 
   useEffect(() => {
     if (!addOpen || addMode !== 'PICK') return;
@@ -343,6 +347,10 @@ export default function ConferenceDetailPage() {
       if (roleFilter !== 'ALL' && normalizeDelegateRole(p.delegateRole) !== roleFilter) return false;
       if (materialsFilter === 'RECEIVED' && !p.materialsReceived) return false;
       if (materialsFilter === 'NOT_RECEIVED' && p.materialsReceived) return false;
+      if (assetFilter === 'NO_SEAT' && p.seatCode && p.seatCode.trim()) return false;
+      if (assetFilter === 'HAS_SEAT' && !(p.seatCode && p.seatCode.trim())) return false;
+      if (assetFilter === 'HAS_HONOR' && !p.honorPhotoUrl) return false;
+      if (assetFilter === 'NO_HONOR' && p.honorPhotoUrl) return false;
       const dept = p.departmentSnapshot || p.student?.department || '';
       if (deptFilter && dept !== deptFilter) return false;
       if (!q) return true;
@@ -353,7 +361,7 @@ export default function ConferenceDetailPage() {
       const note = (p.notes || '').toLowerCase();
       return code.includes(q) || name.includes(q) || dept.toLowerCase().includes(q) || pos.includes(q) || seat.includes(q) || note.includes(q);
     });
-  }, [participants, search, statusFilter, typeFilter, roleFilter, deptFilter, materialsFilter]);
+  }, [participants, search, statusFilter, typeFilter, roleFilter, deptFilter, materialsFilter, assetFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filteredParticipants.length / pageSize));
   const safePage = Math.min(page, totalPages);
@@ -373,12 +381,14 @@ export default function ConferenceDetailPage() {
     let vipTotal = 0;
     let vipChecked = 0;
     let materials = 0;
+    let honorPhotos = 0;
     for (const p of participants) {
       const c = Boolean(p.checkedInAt);
       if (c) checked++;
       else if (p.status === 'EXCUSED') excused++;
       if (p.seatCode && p.seatCode.trim()) seats++;
       if (p.materialsReceived) materials++;
+      if (p.honorPhotoUrl) honorPhotos++;
       if (normalizeDelegateRole(p.delegateRole) === 'VIP') {
         vipTotal++;
         if (c) vipChecked++;
@@ -403,6 +413,7 @@ export default function ConferenceDetailPage() {
       vipTotal,
       vipChecked,
       materials,
+      honorPhotos,
       pct: participants.length ? Math.round((checked / participants.length) * 100) : 0,
     };
   }, [participants]);
@@ -1116,6 +1127,63 @@ export default function ConferenceDetailPage() {
         </div>
       </div>
 
+      {/* Conference Operational Readiness Checklist (DRAFT / OPEN) */}
+      {isManager && (conference.status === 'DRAFT' || conference.status === 'OPEN') && (
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 flex flex-wrap items-center gap-2 text-[11px]">
+          <span className="font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mr-1">
+            Sẵn sàng tổ chức:
+          </span>
+          {[
+            {
+              done: stats.total > 0,
+              label: `Đại biểu (${stats.total})`,
+              onClick: () => setAddOpen(true),
+            },
+            {
+              done: stats.total > 0 && stats.seats >= stats.total,
+              label: `Xếp ghế (${stats.seats}/${stats.total})`,
+              onClick: () => navigate(`/admin/conferences/${id}/seats`),
+            },
+            {
+              done: Boolean(confSettings.portalDesign),
+              label: confSettings.portalDesign ? 'Đã thiết kế Cổng' : 'Thiết kế Cổng',
+              onClick: () => setPortalDesignOpen(true),
+            },
+            {
+              done: Boolean(confSettings.badgeDesign),
+              label: confSettings.badgeDesign ? 'Đã lưu mẫu Thẻ' : 'Thiết kế Thẻ in',
+              onClick: () => setPrintOpen(true),
+            },
+            {
+              done: Boolean(conference.liveDisplayToken),
+              label: conference.liveDisplayToken ? 'Link Live sẵn sàng' : 'Tạo link Màn hình Live',
+              onClick: () => setActiveTab('EVENTS'),
+            },
+            {
+              done: conference.status === 'OPEN',
+              label: conference.status === 'OPEN' ? 'Đang mở điểm danh' : 'Mở điểm danh',
+              onClick: () => {
+                if (conference.status !== 'OPEN') void setStatus('OPEN');
+              },
+            },
+          ].map((step) => (
+            <button
+              key={step.label}
+              type="button"
+              onClick={step.onClick}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-semibold transition ${
+                step.done
+                  ? 'border-emerald-200 dark:border-emerald-900 bg-emerald-50/80 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
+                  : 'border-amber-200 dark:border-amber-900 bg-amber-50/70 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300 hover:bg-amber-100'
+              }`}
+            >
+              <span className={`w-1.5 h-1.5 rounded-full ${step.done ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+              {step.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Tabs */}
       <div className="flex gap-5 overflow-x-auto border-b border-slate-200 dark:border-slate-800 whitespace-nowrap -mx-1 px-1">
         {(
@@ -1201,6 +1269,17 @@ export default function ConferenceDetailPage() {
                   </option>
                 ))}
               </select>
+              <select
+                value={assetFilter}
+                onChange={(e) => setAssetFilter(e.target.value as any)}
+                className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-200"
+              >
+                <option value="ALL">Ghế &amp; Ảnh: Tất cả</option>
+                <option value="NO_SEAT">Chưa gán ghế ({Math.max(0, stats.total - stats.seats)})</option>
+                <option value="HAS_SEAT">Đã gán ghế ({stats.seats})</option>
+                <option value="HAS_HONOR">Có ảnh Tuyên dương ({stats.honorPhotos})</option>
+                <option value="NO_HONOR">Chưa có ảnh Tuyên dương ({Math.max(0, stats.total - stats.honorPhotos)})</option>
+              </select>
               {confSettings.trackMaterials && (
                 <select
                   value={materialsFilter}
@@ -1269,6 +1348,22 @@ export default function ConferenceDetailPage() {
                       className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 px-2.5 py-1.5 font-semibold text-white disabled:opacity-50"
                     >
                       <Check className="h-3.5 w-3.5" /> Điểm danh
+                    </button>
+                    <button
+                      type="button"
+                      disabled={bulkBusy}
+                      onClick={async () => {
+                        const ok = await appConfirm({
+                          title: 'Hủy điểm danh hàng loạt',
+                          message: `Xác nhận hủy điểm danh (đặt lại trạng thái chưa điểm danh) cho ${selectedRowIds.length} đại biểu đã chọn?`,
+                          tone: 'warning',
+                          confirmText: 'Hủy điểm danh',
+                        });
+                        if (ok) void handleBulkUpdate({ cancelCheckIn: true }, 'hủy điểm danh hàng loạt');
+                      }}
+                      className="inline-flex items-center gap-1 rounded-lg border border-rose-300 bg-white dark:bg-slate-900 px-2.5 py-1.5 font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+                    >
+                      <X className="h-3.5 w-3.5" /> Hủy điểm danh
                     </button>
                     <select
                       defaultValue=""
@@ -1426,6 +1521,38 @@ export default function ConferenceDetailPage() {
                             >
                               {isStaff ? 'Cán bộ / GV' : 'Sinh viên'}
                             </span>
+                            {p.photoUrl && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setLightboxImage({
+                                    title: p.fullNameSnapshot || p.student?.fullName || code,
+                                    subtitle: `Ảnh đại biểu điểm danh · ${code}`,
+                                    url: p.photoUrl,
+                                  })
+                                }
+                                title="Xem ảnh đại biểu riêng"
+                                className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[10px] font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100"
+                              >
+                                <ImageIcon className="h-2.5 w-2.5" /> Ảnh
+                              </button>
+                            )}
+                            {p.honorPhotoUrl && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setLightboxImage({
+                                    title: p.fullNameSnapshot || p.student?.fullName || code,
+                                    subtitle: `Ảnh Tuyên dương · ${code}`,
+                                    url: p.honorPhotoUrl,
+                                  })
+                                }
+                                title="Xem ảnh Tuyên dương"
+                                className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[10px] font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 hover:bg-amber-100"
+                              >
+                                <Award className="h-2.5 w-2.5" /> Tuyên dương
+                              </button>
+                            )}
                             {p.notes && (
                               <span className="text-[10px] text-amber-700 dark:text-amber-300 italic truncate max-w-[200px]" title={p.notes}>
                                 • {p.notes}
@@ -1471,7 +1598,18 @@ export default function ConferenceDetailPage() {
                             </button>
                           )}
                         </td>
-                        {confSettings.trackMaterials && (
+                        <select
+                value={assetFilter}
+                onChange={(e) => setAssetFilter(e.target.value as any)}
+                className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-200"
+              >
+                <option value="ALL">Ghế &amp; Ảnh: Tất cả</option>
+                <option value="NO_SEAT">Chưa gán ghế ({Math.max(0, stats.total - stats.seats)})</option>
+                <option value="HAS_SEAT">Đã gán ghế ({stats.seats})</option>
+                <option value="HAS_HONOR">Có ảnh Tuyên dương ({stats.honorPhotos})</option>
+                <option value="NO_HONOR">Chưa có ảnh Tuyên dương ({Math.max(0, stats.total - stats.honorPhotos)})</option>
+              </select>
+              {confSettings.trackMaterials && (
                           <td className="py-2.5 px-2 text-center">
                             <button
                               type="button"
@@ -1507,6 +1645,15 @@ export default function ConferenceDetailPage() {
                         </td>
                         <td className="py-2.5 px-3 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1">
+                            <a
+                              href={`/conference-seat/${encodeURIComponent(conference.code)}?q=${encodeURIComponent(code)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title="Xem Thẻ Đại biểu Online & vị trí ghế của đại biểu này"
+                              className="p-1.5 rounded-lg text-sky-600 hover:bg-sky-50 dark:hover:bg-sky-950/40"
+                            >
+                              <ExternalLink className="h-3.5 w-3.5" />
+                            </a>
                             <button
                               type="button"
                               onClick={() => replaySpotlight(p)}
@@ -3158,6 +3305,40 @@ export default function ConferenceDetailPage() {
           onClose={() => setPortalDesignOpen(false)}
           onSaved={() => void loadAll(true)}
         />
+      )}
+
+      {/* Quick Image / Honor Poster Lightbox */}
+      {lightboxImage && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setLightboxImage(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="max-w-4xl w-full rounded-2xl border border-slate-700 bg-slate-900 text-white shadow-2xl overflow-hidden"
+          >
+            <div className="px-4 py-3 border-b border-slate-800 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-sm font-bold truncate">{lightboxImage.title}</div>
+                {lightboxImage.subtitle && <div className="text-xs text-slate-400 truncate">{lightboxImage.subtitle}</div>}
+              </div>
+              <button
+                type="button"
+                onClick={() => setLightboxImage(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="bg-black flex items-center justify-center p-3 max-h-[80vh]">
+              <img
+                src={lightboxImage.url}
+                alt={lightboxImage.title}
+                className="max-h-[74vh] max-w-full object-contain rounded-lg"
+              />
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

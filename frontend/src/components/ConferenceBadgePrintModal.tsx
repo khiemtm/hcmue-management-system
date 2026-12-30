@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import QRCode from 'qrcode';
 import {
   ChevronLeft,
@@ -8,11 +9,13 @@ import {
   FileDown,
   FileUp,
   FlipHorizontal2,
+  FolderArchive,
   ImagePlus,
   LayoutTemplate,
   Palette,
   Plus,
   Printer,
+  RefreshCw,
   RotateCcw,
   Save,
   Sliders,
@@ -22,7 +25,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { api } from '../services/api';
-import { exportBadgeCardPng } from '../utils/badgeExport';
+import { exportBadgeCardPng, exportBadgeCardsZip } from '../utils/badgeExport';
 import { DELEGATE_ROLE_META, getInitials, isStaffType, normalizeDelegateRole } from '../utils/conferenceHall';
 import {
   BADGE_DESIGN_TEMPLATES,
@@ -42,6 +45,7 @@ import {
   resolveBadgeDesign,
   resolveBadgeDimensions,
   resolveConferenceTheme,
+  resolvePortalDesign,
   resolveRoleColors,
 } from '../utils/conferenceTheme';
 import { formatDateVN } from '../utils/format';
@@ -119,6 +123,8 @@ export default function ConferenceBadgePrintModal({
   const [lookupQr, setLookupQr] = useState('');
   const [printing, setPrinting] = useState(false);
   const [exportingPng, setExportingPng] = useState(false);
+  const [exportingZip, setExportingZip] = useState(false);
+  const [zipProgress, setZipProgress] = useState('');
   const [saving, setSaving] = useState(false);
   const [uploadingBg, setUploadingBg] = useState(false);
   const [uploadingLogo, setUploadingLogo] = useState(false);
@@ -211,6 +217,30 @@ export default function ConferenceBadgePrintModal({
       overlayOpacity: def.overlayOpacity,
       useCustomColors: false,
     }));
+  };
+
+  const handleSyncFromPortal = () => {
+    const portal = resolvePortalDesign(conference.settings);
+    const mappedTheme: ConferenceThemeId =
+      portal.presetId === 'DOAN_2026'
+        ? 'DOAN_2026'
+        : portal.presetId === 'CEREMONIAL_GOLD'
+        ? 'CEREMONIAL_GOLD'
+        : 'HCMUE_NAVY';
+    setDesign((prev) => ({
+      ...prev,
+      themeId: mappedTheme,
+      customBgUrl: portal.customBgUrl || null,
+      showLogo: portal.showSchoolLogo,
+      extraLogos: [...(portal.extraLogos || [])].slice(0, 3),
+      orgName: portal.orgName || prev.orgName,
+      subtitle: portal.subtitle || prev.subtitle,
+      fontFamily: portal.fontFamily,
+      useCustomColors: portal.useCustomColors,
+      primaryColor: portal.useCustomColors ? portal.primaryColor : prev.primaryColor,
+      accentColor: portal.useCustomColors ? portal.accentColor : prev.accentColor,
+    }));
+    toast.success('Đã đồng bộ nền, logo & đơn vị từ Cổng Tra cứu');
   };
 
   const handleUploadBg = async (file: File) => {
@@ -348,6 +378,39 @@ export default function ConferenceBadgePrintModal({
       toast.success(`Đã xuất ảnh PNG 300 DPI (${previewSide === 'front' ? 'Mặt trước' : 'Mặt sau'})`);
     } finally {
       setExportingPng(false);
+    }
+  };
+
+  const handleExportBatchZip = async () => {
+    if (!targetList.length || exportingZip) return;
+    if (targetList.length > 300) {
+      toast.info('Khuyến nghị lọc tối đa 300 đại biểu mỗi lần xuất ZIP để trình duyệt xử lý mượt nhất');
+    }
+    setExportingZip(true);
+    setZipProgress(`0/${targetList.length}`);
+    try {
+      const delegates = targetList.map((p) => {
+        const staff = isStaffType(p.student?.personType);
+        return {
+          personCode: p.employeeCodeSnapshot || p.student?.studentNo || 'HCMUE',
+          fullName: p.fullNameSnapshot || p.student?.fullName || 'Đại biểu',
+          department: p.departmentSnapshot || p.student?.department || null,
+          position: p.positionSnapshot || (staff ? p.student?.position : null) || null,
+          photoUrl: p.photoUrl || null,
+          personType: p.student?.personType || null,
+          delegateRole: p.delegateRole || 'DELEGATE',
+          seatCode: p.seatCode || null,
+        };
+      });
+      const count = await exportBadgeCardsZip(conference, delegates, design, (done, total) => {
+        setZipProgress(`${done}/${total}`);
+      });
+      toast.success(`Đã xuất thành công ${count} ảnh thẻ 300 DPI vào tệp .ZIP`);
+    } catch (e: any) {
+      toast.error(e?.message || 'Không thể xuất bộ ảnh ZIP');
+    } finally {
+      setExportingZip(false);
+      setZipProgress('');
     }
   };
 
@@ -740,9 +803,18 @@ export default function ConferenceBadgePrintModal({
       ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
       : 'bg-sky-100 text-sky-700';
 
-  return (
+  const usableHPreview = Math.max(80, 297 - design.printMarginMm * 2);
+  const rowsPerPagePreview = Math.max(
+    1,
+    Math.floor((usableHPreview + design.printGapMm) / (dims.heightMm + design.printGapMm))
+  );
+  const cardsPerA4Preview = Math.max(1, dims.cols * rowsPerPagePreview);
+  const frontPagesPreview = Math.max(1, Math.ceil(Math.max(1, targetList.length) / cardsPerA4Preview));
+  const totalPagesPreview = design.enableBackSide ? frontPagesPreview * 2 : frontPagesPreview;
+
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 bg-slate-900/65 flex items-center justify-center p-2 sm:p-4"
+      className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-4"
       onClick={() => !printing && !saving && onClose()}
     >
       <div
@@ -912,7 +984,12 @@ export default function ConferenceBadgePrintModal({
 
                 {/* Print Production Controls */}
                 <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-3 space-y-2.5">
-                  <div className="font-bold text-slate-800 dark:text-slate-200">Cài đặt xuất bản in A4 (chuẩn nhà in)</div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="font-bold text-slate-800 dark:text-slate-200">Cài đặt xuất bản in A4 (chuẩn nhà in)</div>
+                    <span className="px-2 py-0.5 rounded-full bg-sky-50 dark:bg-sky-950/50 text-[#0b67b3] dark:text-sky-300 font-semibold text-[10.5px]">
+                      {dims.cols} cột × {rowsPerPagePreview} hàng = {cardsPerA4Preview} thẻ/A4 · {totalPagesPreview} trang{design.enableBackSide ? ' (2 mặt)' : ''}
+                    </span>
+                  </div>
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
                       <label className="block text-[11px] font-semibold text-slate-500 mb-1">Khoảng cách thẻ (mm): {design.printGapMm}</label>
@@ -1053,7 +1130,16 @@ export default function ConferenceBadgePrintModal({
 
                 {/* Preset Theme & Custom Background */}
                 <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-3 space-y-2.5">
-                  <div className="font-bold text-slate-800 dark:text-slate-200">Nền thẻ &amp; Kiểu đầu thẻ</div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="font-bold text-slate-800 dark:text-slate-200">Nền thẻ &amp; Kiểu đầu thẻ</div>
+                    <button
+                      type="button"
+                      onClick={handleSyncFromPortal}
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-sky-200 dark:border-sky-800 bg-sky-50/70 dark:bg-sky-950/40 text-[#0b67b3] dark:text-sky-300 font-semibold text-[11px]"
+                    >
+                      <RefreshCw className="h-3 w-3" /> Đồng bộ từ Cổng Tra cứu
+                    </button>
+                  </div>
                   <div className="grid grid-cols-3 gap-2">
                     {CONFERENCE_THEME_LIST.map((t) => (
                       <button
@@ -1785,31 +1871,40 @@ export default function ConferenceBadgePrintModal({
               )}
             </div>
 
-            {/* Preview Bottom Bar: Cycle Delegate + Export 300 DPI PNG */}
+            {/* Preview Bottom Bar: Cycle / Pick Delegate + Export 300 DPI PNG */}
             <div className="w-full flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-700 text-[11px]">
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 min-w-0 flex-1">
                 {targetList.length > 1 && (
                   <>
                     <button
                       type="button"
                       onClick={() => setPreviewIdx((i) => (i - 1 + targetList.length) % targetList.length)}
-                      className="p-1 rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"
+                      className="p-1 rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shrink-0"
                     >
                       <ChevronLeft className="h-3.5 w-3.5" />
                     </button>
-                    <span className="font-mono text-[11px]">
-                      {(previewIdx % targetList.length) + 1}/{targetList.length}
-                    </span>
+                    <select
+                      aria-label="Chọn đại biểu xem trước"
+                      value={previewIdx % targetList.length}
+                      onChange={(e) => setPreviewIdx(Number(e.target.value))}
+                      className="max-w-[165px] rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 px-1.5 py-0.5 text-[11px] font-semibold truncate"
+                    >
+                      {targetList.slice(0, 120).map((p, i) => (
+                        <option key={p.id} value={i}>
+                          {i + 1}. {p.fullNameSnapshot || p.student?.fullName} {p.seatCode ? `(${p.seatCode})` : ''}
+                        </option>
+                      ))}
+                    </select>
                     <button
                       type="button"
                       onClick={() => setPreviewIdx((i) => (i + 1) % targetList.length)}
-                      className="p-1 rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"
+                      className="p-1 rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shrink-0"
                     >
                       <ChevronRight className="h-3.5 w-3.5" />
                     </button>
                   </>
                 )}
-                <span className="text-slate-500 font-mono">
+                <span className="text-slate-500 font-mono shrink-0">
                   {dims.widthMm}×{dims.heightMm}mm
                 </span>
               </div>
@@ -1854,6 +1949,15 @@ export default function ConferenceBadgePrintModal({
             </button>
             <button
               type="button"
+              disabled={exportingZip || targetList.length === 0}
+              onClick={() => void handleExportBatchZip()}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-indigo-300 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-semibold hover:bg-indigo-100 disabled:opacity-50"
+            >
+              <FolderArchive className="h-3.5 w-3.5" />{' '}
+              {exportingZip ? `Đang đóng gói (${zipProgress})...` : `Xuất ${targetList.length} PNG (.ZIP)`}
+            </button>
+            <button
+              type="button"
               disabled={printing || targetList.length === 0}
               onClick={handlePrint}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1e3a5f] hover:bg-[#162d4a] text-white font-semibold disabled:opacity-50"
@@ -1863,6 +1967,7 @@ export default function ConferenceBadgePrintModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

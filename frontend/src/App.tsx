@@ -71,7 +71,6 @@ import ActivityRegisterPage from './pages/ActivityRegisterPage';
 import ShiftRegisterPage from './pages/ShiftRegisterPage';
 import VolunteerPortalPage from './pages/VolunteerPortalPage';
 import StudentPortalAuthPage from './pages/StudentPortalAuthPage';
-import RoomBookingPage from './pages/RoomBookingPage';
 import ToolsPage from './pages/ToolsPage';
 import ConferencesPage from './pages/ConferencesPage';
 import ConferenceDetailPage from './pages/ConferenceDetailPage';
@@ -138,7 +137,6 @@ export default function App() {
         <Route path="/conference-seat/:code" element={<ConferenceSeatLookupPage />} />
         <Route element={<SessionGate />}>
           <Route path="/volunteer-lookup" element={<Navigate to="/admin/volunteer-lookup" replace />} />
-          <Route path="/rooms" element={<Navigate to="/admin/rooms" replace />} />
         </Route>
         <Route element={<SessionGate studentOnly />}>
           <Route path="/portal" element={<Navigate to="/admin/portal" replace />} />
@@ -168,7 +166,6 @@ export default function App() {
             <Route path="volunteer" element={<VolunteerPage />} />
             <Route path="portal" element={<VolunteerPortalPage />} />
             <Route path="volunteer-lookup" element={<VolunteerLookupGate />} />
-            <Route path="rooms" element={<RoomBookingPage />} />
             <Route path="devices" element={<DevicesPage />} />
             <Route path="import" element={<ImportPage />} />
             <Route path="logs" element={<LogsPage />} />

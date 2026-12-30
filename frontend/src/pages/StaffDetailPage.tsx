@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useParams, Link, useNavigate, useOutletContext } from 'react-router-dom';
 import { ArrowLeft, CalendarCheck, Save, Briefcase, Presentation, CreditCard, Trash2, Upload, X } from 'lucide-react';
 import type { AdminOutletContext } from '../layouts/AdminLayout';
@@ -593,9 +594,9 @@ export default function StaffDetailPage() {
         )}
       </div>
 
-      {rfidModal && (
+      {rfidModal && createPortal(
         <div
-          className="fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4"
           onClick={() => !savingRfid && setRfidModal(null)}
         >
           <div
@@ -641,12 +642,13 @@ export default function StaffDetailPage() {
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {photoPreviewOpen && photoOk && (
+      {photoPreviewOpen && photoOk && createPortal(
         <div
-          className="fixed inset-0 z-50 bg-slate-950/75 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4"
           onClick={() => setPhotoPreviewOpen(false)}
         >
           <div
@@ -674,7 +676,8 @@ export default function StaffDetailPage() {
               />
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

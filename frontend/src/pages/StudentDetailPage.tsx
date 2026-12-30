@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useParams, Link, useOutletContext } from 'react-router-dom';
 import { ArrowLeft, CalendarCheck, Award, Save } from 'lucide-react';
 import type { AdminOutletContext } from '../layouts/AdminLayout';
@@ -427,7 +428,7 @@ export default function StudentDetailPage() {
           </div>
         )}
       </div>
-      {showPhotoModal && photoOk && (
+      {showPhotoModal && photoOk && createPortal(
         <div
           className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4"
           onClick={() => setShowPhotoModal(false)}
@@ -453,7 +454,8 @@ export default function StudentDetailPage() {
               Đóng
             </button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

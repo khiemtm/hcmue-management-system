@@ -91,7 +91,6 @@ const NAV_GROUPS: NavGroup[] = [
   {
     label: 'TIỆN ÍCH',
     items: [
-      { label: 'Đăng ký mượn phòng', path: '/admin/rooms', icon: CalendarCheck, requiredPerms: ['canBookRoom', 'canManageRooms'] },
       { label: 'Tải công cụ', path: '/admin/tools', icon: Download },
     ],
   },
@@ -115,7 +114,6 @@ const PERM_GUARDS: Array<{ prefix: string; perms: string[] }> = [
   { prefix: '/admin/conferences', perms: ['canManageAttendance'] },
   { prefix: '/admin/activities', perms: ['canCreateActivity', 'canManageVolunteer'] },
   { prefix: '/admin/volunteer', perms: ['canManageVolunteer'] },
-  { prefix: '/admin/rooms', perms: ['canBookRoom', 'canManageRooms'] },
 ];
 
 const MOBILE_BOTTOM_CANDIDATES: NavItem[] = [
@@ -125,7 +123,6 @@ const MOBILE_BOTTOM_CANDIDATES: NavItem[] = [
   { label: 'Hoạt động', path: '/admin/activities', icon: HeartHandshake, requiredPerms: ['canCreateActivity', 'canManageVolunteer'] },
   { label: 'Sinh viên', path: '/admin/students', icon: Users, requiredPerms: ['canManageAttendance', 'canManageVolunteer'] },
   { label: 'Tra cứu', path: '/admin/volunteer-lookup', icon: Search },
-  { label: 'Mượn phòng', path: '/admin/rooms', icon: CalendarCheck, requiredPerms: ['canBookRoom', 'canManageRooms'] },
   { label: 'Công cụ', path: '/admin/tools', icon: Download },
 ];
 
@@ -205,7 +202,6 @@ export default function AdminLayout() {
     if (isRegularStaff) return '/admin/my-conferences';
     if (adminPerms.canManageAttendance) return '/admin/conferences';
     if (adminPerms.canCreateActivity || adminPerms.canManageVolunteer) return '/admin/activities';
-    if (adminPerms.canBookRoom || adminPerms.canManageRooms) return '/admin/rooms';
     return '/admin/my-conferences';
   }, [admin, isSuperAdmin, isStudentAccount, isRegularStaff, adminPerms]);
   const showFirstLoginModal = Boolean(admin?.mustChangePassword);

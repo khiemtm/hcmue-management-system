@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Armchair,
   CalendarDays,
@@ -266,9 +267,9 @@ export default function ConferencePortalDesignModal({
     patchPortal({ documents: next });
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 bg-slate-900/65 flex items-center justify-center p-2 sm:p-4"
+      className="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-4"
       onClick={() => !saving && onClose()}
     >
       <div
@@ -1315,6 +1316,7 @@ export default function ConferencePortalDesignModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

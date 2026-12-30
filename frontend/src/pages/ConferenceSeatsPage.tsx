@@ -17,6 +17,7 @@ import {
   Radio,
   Save,
   Search,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   UserPlus,
@@ -24,6 +25,7 @@ import {
 } from 'lucide-react';
 import type { AdminOutletContext } from '../layouts/AdminLayout';
 import { appConfirm } from '../components/AppDialog';
+import ConferenceHallBuilderModal from '../components/ConferenceHallBuilderModal';
 import {
   buildHallBPreset,
   compareSeatRows,
@@ -69,8 +71,9 @@ export default function ConferenceSeatsPage() {
   const [savingId, setSavingId] = useState<string | null>(null);
   const [savingAll, setSavingAll] = useState(false);
 
-  // Changing hall location
+  // Changing hall location & custom hall builder (for non-Hall-B venues)
   const [changingHall, setChangingHall] = useState(false);
+  const [builderOpen, setBuilderOpen] = useState(false);
 
   // Quick Swap / Move Mode (1-click Seat A -> Seat B)
   const [quickSwapMode, setQuickSwapMode] = useState(false);
@@ -95,6 +98,7 @@ export default function ConferenceSeatsPage() {
   const [seatsPerRow, setSeatsPerRow] = useState(12);
   const [startNum, setStartNum] = useState(1);
   const [autoTargetType, setAutoTargetType] = useState<'ALL' | 'CAN_BO' | 'SINH_VIEN'>('ALL');
+  const [autoHallArea, setAutoHallArea] = useState<'ALL' | 'CENTER_FIRST' | 'KHU_B' | 'KHU_A' | 'KHU_C' | 'GROUND' | 'KHU_D'>('CENTER_FIRST');
   const [onlyUnassigned, setOnlyUnassigned] = useState(true);
   const [sortOrder, setSortOrder] = useState<'VIP_STAFF_FIRST' | 'DEPT_NAME' | 'NAME' | 'CODE'>('VIP_STAFF_FIRST');
   const [autoAssigning, setAutoAssigning] = useState(false);
@@ -202,7 +206,7 @@ export default function ConferenceSeatsPage() {
   const duplicateSeats = useMemo(() => {
     const counts = new Map<string, number>();
     for (const p of participants) {
-      const code = (drafts[p.id] ?? p.seatCode ?? '').trim().toUpperCase();
+      const code = normalizeSeatCode(drafts[p.id] ?? p.seatCode ?? '');
       if (!code) continue;
       counts.set(code, (counts.get(code) || 0) + 1);
     }
@@ -461,18 +465,29 @@ export default function ConferenceSeatsPage() {
     const usedSeats = new Set<string>(
       participants
         .filter((p) => !targetIds.has(p.id) && Boolean(p.seatCode))
-        .map((p) => String(p.seatCode).trim().toUpperCase())
+        .map((p) => normalizeSeatCode(p.seatCode))
+        .filter(Boolean)
     );
 
     const out: Array<{ participantId: string; seatCode: string; fullName: string; isStaff: boolean }> = [];
 
     if (autoMode === 'HALL_MAP' && hallConfig) {
-      const physical = listPhysicalSeatCodes(hallConfig).filter((s) => !usedSeats.has(s.seatCode));
+      const centerFirst = autoHallArea === 'CENTER_FIRST';
+      const physical = listPhysicalSeatCodes(hallConfig, { centerFirst }).filter((s) => {
+        const norm = normalizeSeatCode(s.seatCode);
+        if (!norm || usedSeats.has(norm)) return false;
+        if (autoHallArea === 'KHU_B') return s.sectionId !== 'hall-b-balcony' && (s.seatCode.startsWith('B') || s.blockIndex === 1);
+        if (autoHallArea === 'KHU_A') return s.sectionId !== 'hall-b-balcony' && (s.seatCode.startsWith('A') || s.blockIndex === 0);
+        if (autoHallArea === 'KHU_C') return s.sectionId !== 'hall-b-balcony' && (s.seatCode.startsWith('C') || s.blockIndex === 2);
+        if (autoHallArea === 'GROUND') return s.sectionId !== 'hall-b-balcony';
+        if (autoHallArea === 'KHU_D') return s.sectionId === 'hall-b-balcony' || s.seatCode.startsWith('D');
+        return true;
+      });
       let idx = 0;
       for (const p of targets) {
         if (idx >= physical.length) break;
         const code = physical[idx++].seatCode;
-        usedSeats.add(code);
+        usedSeats.add(normalizeSeatCode(code));
         out.push({
           participantId: p.id,
           seatCode: code,
@@ -505,8 +520,8 @@ export default function ConferenceSeatsPage() {
 
     for (const p of targets) {
       let code = nextCandidate();
-      while (usedSeats.has(code)) code = nextCandidate();
-      usedSeats.add(code);
+      while (usedSeats.has(normalizeSeatCode(code))) code = nextCandidate();
+      usedSeats.add(normalizeSeatCode(code));
       out.push({
         participantId: p.id,
         seatCode: code,
@@ -626,7 +641,7 @@ export default function ConferenceSeatsPage() {
   const physicalSeatCount = hallConfig ? listPhysicalSeatCodes(hallConfig).length : 0;
 
   const renderOccupiedCard = (p: any, seatLabel: string, dimmed = false) => {
-    const isDup = duplicateSeats.has(seatLabel);
+    const isDup = duplicateSeats.has(normalizeSeatCode(seatLabel));
     const staff = isStaffRecord(p);
     const role = normalizeDelegateRole(p.delegateRole);
     const isVip = role === 'VIP';
@@ -733,6 +748,15 @@ export default function ConferenceSeatsPage() {
                   ))}
                 </select>
               </div>
+              {!isHallBLocation(conference?.location) && (
+                <button
+                  type="button"
+                  onClick={() => setBuilderOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 dark:border-sky-800 bg-sky-50/70 dark:bg-sky-950/40 px-3 py-2 text-xs font-semibold text-[#0b67b3] dark:text-sky-300 hover:bg-sky-100"
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" /> Tùy chỉnh sơ đồ
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -893,7 +917,7 @@ export default function ConferenceSeatsPage() {
           Hội nghị chưa có đại biểu nào. Hãy quay lại trang Chi tiết để thêm hoặc import danh sách.
         </div>
       ) : viewMode === 'MAP' ? (
-        <div className="space-y-5">
+        <div key="seats-map" className="space-y-5 hcmue-tab-enter">
           {/* Stage Indicator */}
           <div className="rounded-xl bg-gradient-to-r from-[#1e3a5f] via-slate-800 to-[#1e3a5f] py-2.5 text-center text-xs font-bold uppercase tracking-[0.2em] text-white shadow-sm">
             {hallConfig?.stageLabel || conference?.settings?.stageLabel || 'Sân khấu / Đoàn chủ tọa'}
@@ -1123,13 +1147,13 @@ export default function ConferenceSeatsPage() {
         </div>
       ) : (
         /* Fast Edit Grid (Paginated 60/page for 2,000+ speed!) */
-        <div className="space-y-4">
+        <div key="seats-list" className="space-y-4 hcmue-tab-enter">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {pagedList.map((p) => {
               const orig = (p.seatCode || '').trim().toUpperCase();
               const val = drafts[p.id] ?? orig;
               const isDirty = val.trim().toUpperCase() !== orig;
-              const isDup = Boolean(val.trim()) && duplicateSeats.has(val.trim().toUpperCase());
+              const isDup = Boolean(val.trim()) && duplicateSeats.has(normalizeSeatCode(val));
               const staff = isStaffRecord(p);
               return (
                 <div
@@ -1472,6 +1496,25 @@ export default function ConferenceSeatsPage() {
                 </button>
               </div>
 
+              {autoMode === 'HALL_MAP' && hallConfig && (
+                <div>
+                  <label className="block font-semibold mb-1">Khu vực &amp; thứ tự lấp ghế trên sơ đồ</label>
+                  <select
+                    value={autoHallArea}
+                    onChange={(e) => setAutoHallArea(e.target.value as any)}
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2"
+                  >
+                    <option value="CENTER_FIRST">Từ trung tâm tỏa ra hai cánh (Khu B → A/C → Lầu)</option>
+                    <option value="ALL">Theo thứ tự trái sang phải toàn hội trường</option>
+                    <option value="KHU_B">Chỉ Khu B (Trung tâm)</option>
+                    <option value="KHU_A">Chỉ Khu A (Cánh trái)</option>
+                    <option value="KHU_C">Chỉ Khu C (Cánh phải)</option>
+                    <option value="GROUND">Chỉ Tầng trệt (Khu A + B + C)</option>
+                    <option value="KHU_D">Chỉ Khu D (Lầu / Ban công)</option>
+                  </select>
+                </div>
+              )}
+
               {autoMode === 'ROWS' && (
                 <div className="grid grid-cols-2 gap-2">
                   <div>
@@ -1572,6 +1615,19 @@ export default function ConferenceSeatsPage() {
             </div>
           </div>
         </div>
+      )}
+      {/* Custom Hall Layout Builder (only for non-Hall-B venues like Hall A / Library) */}
+      {builderOpen && (
+        <ConferenceHallBuilderModal
+          initialConfig={hallConfig}
+          onClose={() => setBuilderOpen(false)}
+          onSave={async (nextCfg) => {
+            await api.put(`/conferences/${id}/seat-map`, { seatMapConfig: nextCfg });
+            toast.success(nextCfg ? 'Đã lưu sơ đồ hội trường tùy chỉnh' : 'Đã xóa sơ đồ tùy chỉnh');
+            setBuilderOpen(false);
+            await load(true);
+          }}
+        />
       )}
     </div>
   );

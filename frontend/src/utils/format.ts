@@ -164,8 +164,6 @@ const VN_LABELS: Record<string, string> = {
   ADMIN_RFID_UPDATE: 'Quản trị cập nhật thẻ RFID',
   RFID_UPDATE: 'Cập nhật RFID',
   RFID_REMOVE: 'Gỡ thẻ RFID',
-  ROOM: 'Phòng học / Hội trường',
-  ROOM_BOOKING: 'Đăng ký mượn phòng',
   REGISTER: 'Đăng ký tham gia',
   CANCEL: 'Hủy đăng ký',
   CHANGE_GROUP: 'Đổi ca / nhóm',

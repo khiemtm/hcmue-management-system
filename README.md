@@ -1,6 +1,6 @@
 # Hệ thống Quản lý Hoạt động Nhà trường (HCMUE)
 
-Hệ thống quản lý tập trung cho **Trường Đại học Sư phạm Thành phố Hồ Chí Minh (HCMUE)**: quản lý hồ sơ sinh viên và cán bộ, điểm danh đa nền tảng (Web, Windows, CLI, Android) qua NFC/QR/mã định danh, quản lý hội nghị và sơ đồ chỗ ngồi, hoạt động tình nguyện theo ca/nhóm và đăng ký mượn phòng.
+Hệ thống quản lý tập trung cho **Trường Đại học Sư phạm Thành phố Hồ Chí Minh (HCMUE)**: quản lý hồ sơ sinh viên và cán bộ, điểm danh đa nền tảng (Web, Windows, CLI, Android) qua NFC/QR/mã định danh, quản lý hội nghị, sơ đồ chỗ ngồi, thẻ đại biểu và hoạt động tình nguyện theo ca/nhóm.
 
 - **Kho mã nguồn:** https://github.com/khiemtm/hcmue-management-system
 - **Địa chỉ vận hành:** https://tinhnguyen.tmkhiem.id.vn
@@ -30,7 +30,7 @@ Hệ thống quản lý tập trung cho **Trường Đại học Sư phạm Thà
 
 ### Xác thực và phân quyền
 - Đăng nhập tập trung tại `/login`, tự động điều hướng theo vai trò: Quản trị viên, Cán bộ/Giảng viên, Sinh viên.
-- Ủy quyền chi tiết theo tính năng (`canManageAttendance`, `canManageVolunteer`, `canCreateActivity`, `canBookRoom`, `canManageRooms`).
+- Ủy quyền chi tiết theo tính năng (`canManageAttendance`, `canManageVolunteer`, `canCreateActivity`).
 - Tài khoản cán bộ thường truy cập riêng cổng hội nghị (`/admin/my-conferences`) để xem lịch hội nghị, vị trí chỗ ngồi và tự điểm danh khi hội nghị đang mở.
 - Bảo mật phiên bằng `HttpOnly` cookie, mã hóa mật khẩu `bcrypt`, giới hạn tần suất truy cập và ghi nhận nhật ký kiểm toán (`AuditLog`).
 
@@ -46,8 +46,7 @@ Hệ thống quản lý tập trung cho **Trường Đại học Sư phạm Thà
 - Hỗ trợ buổi điểm danh 1 lượt hoặc 2 lượt (đầu ca/cuối ca), trạng thái có mặt/vắng, tự động liên kết và lưu lịch sử đổi thẻ RFID.
 
 ### Hồ sơ và tiện ích
-- Quản lý danh sách sinh viên, cán bộ kèm ảnh thẻ.
-- Quản lý danh mục phòng theo cơ sở, lọc theo sức chứa và duyệt lịch mượn phòng.
+- Quản lý danh sách sinh viên, cán bộ kèm ảnh thẻ và công cụ điểm danh đa nền tảng.
 
 ---
 

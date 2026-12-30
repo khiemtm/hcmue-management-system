@@ -340,27 +340,27 @@
 /* ========================================================================= */
 
 .hcmue-page-enter {
-  animation: hcmue-page-enter 260ms var(--ease-spring) both;
+  animation: hcmue-page-enter 260ms var(--ease-spring) backwards;
 }
 
 .hcmue-tab-enter {
-  animation: hcmue-tab-enter 220ms var(--ease-spring) both;
+  animation: hcmue-tab-enter 220ms var(--ease-spring) backwards;
 }
 
 .hcmue-card-flip {
-  animation: hcmue-card-flip-in 320ms var(--ease-spring) both;
+  animation: hcmue-card-flip-in 320ms var(--ease-spring) backwards;
 }
 
 .hcmue-drawer-backdrop {
-  animation: hcmue-backdrop-in 200ms ease-out both;
+  animation: hcmue-backdrop-in 200ms ease-out backwards;
 }
 
 .hcmue-drawer-left {
-  animation: hcmue-drawer-left-in 280ms var(--ease-spring) both;
+  animation: hcmue-drawer-left-in 280ms var(--ease-spring) backwards;
 }
 
 .hcmue-theme-spin {
-  animation: hcmue-theme-spin 340ms var(--ease-spring) both;
+  animation: hcmue-theme-spin 340ms var(--ease-spring) backwards;
 }
 
 .hcmue-route-progress {
@@ -396,7 +396,7 @@
 
 /* Staggered list/grid entrance */
 .hcmue-stagger > * {
-  animation: hcmue-stagger-in 280ms var(--ease-spring) both;
+  animation: hcmue-stagger-in 280ms var(--ease-spring) backwards;
 }
 .hcmue-stagger > *:nth-child(1) { animation-delay: 0ms; }
 .hcmue-stagger > *:nth-child(2) { animation-delay: 30ms; }
@@ -411,11 +411,11 @@
 
 /* Auto-choreograph ALL modal backdrops & dialog panels across the entire app */
 .fixed.inset-0.items-center.justify-center:not(.pointer-events-none):not([data-no-modal-anim]) {
-  animation: hcmue-backdrop-in 180ms ease-out both;
+  animation: hcmue-backdrop-in 180ms ease-out backwards;
 }
 
 .fixed.inset-0.items-center.justify-center:not(.pointer-events-none):not([data-no-modal-anim]) > * {
-  animation: hcmue-modal-pop 260ms var(--ease-spring) both;
+  animation: hcmue-modal-pop 260ms var(--ease-spring) backwards;
 }
 
 /* Existing Live Board welcome choreography */

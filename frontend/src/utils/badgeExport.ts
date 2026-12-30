@@ -1,5 +1,5 @@
 import QRCode from 'qrcode';
-import { DELEGATE_ROLE_META, normalizeDelegateRole } from './conferenceHall';
+import { DELEGATE_ROLE_META, getInitials, normalizeDelegateRole } from './conferenceHall';
 import {
   BADGE_FONT_OPTIONS,
   BadgeDesignConfig,
@@ -68,16 +68,15 @@ function drawCoverImage(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x:
 }
 
 /**
- * Exports a crisp ~300-DPI PNG of a single delegate badge matching the exact saved BadgeDesignConfig.
+ * Renders a crisp ~300-DPI PNG Blob of a single delegate badge matching the exact saved BadgeDesignConfig.
  */
-export async function exportBadgeCardPng(
+export async function renderBadgeCardBlob(
   conference: BadgeExportConference,
   delegate: BadgeExportDelegate,
   design: BadgeDesignConfig,
   side: 'front' | 'back' = 'front'
-): Promise<void> {
+): Promise<Blob | null> {
   const dims = resolveBadgeDimensions(design);
-  // 10px per mm (~254-300 DPI print clarity)
   const scalePxPerMm = 11;
   const W = Math.round(dims.widthMm * scalePxPerMm);
   const H = Math.round(dims.heightMm * scalePxPerMm);
@@ -86,7 +85,7 @@ export async function exportBadgeCardPng(
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d');
-  if (!ctx) return;
+  if (!ctx) return null;
 
   const theme = resolveConferenceTheme(design.themeId);
   const role = normalizeDelegateRole(delegate.delegateRole);
@@ -210,11 +209,7 @@ export async function exportBadgeCardPng(
       }
     }
 
-    const link = document.createElement('a');
-    link.download = `the-dai-bieu-mat-sau-${conference.code}.png`;
-    link.href = canvas.toDataURL('image/png');
-    link.click();
-    return;
+    return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'));
   }
 
   // =========================================================================
@@ -367,7 +362,7 @@ export async function exportBadgeCardPng(
       cy += Math.round(H * 0.036);
     }
 
-    if (photoImg) {
+    if (design.showPhoto) {
       const pMult = design.photoSize === 'lg' ? 0.22 : design.photoSize === 'sm' ? 0.15 : 0.185;
       const isCircle = design.photoShape === 'circle';
       const ph = Math.round(H * (isCircle ? pMult * 0.9 : pMult));
@@ -384,7 +379,19 @@ export async function exportBadgeCardPng(
         ctx.roundRect(px, cy, pw, ph, 18);
       }
       ctx.clip();
-      drawCoverImage(ctx, photoImg, px, cy, pw, ph);
+      if (photoImg) {
+        drawCoverImage(ctx, photoImg, px, cy, pw, ph);
+      } else {
+        ctx.fillStyle = roleColors.primary;
+        ctx.fillRect(px, cy, pw, ph);
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `800 ${Math.round(pw * 0.36)}px ${fontStack}`;
+        ctx.fillText(getInitials(delegate.fullName), px + pw / 2, cy + ph / 2);
+        ctx.textBaseline = 'alphabetic';
+        ctx.textAlign = design.textAlign === 'left' ? 'left' : 'center';
+      }
       ctx.restore();
       ctx.strokeStyle = roleColors.accent;
       ctx.lineWidth = 5;
@@ -487,7 +494,7 @@ export async function exportBadgeCardPng(
     let leftX = padX + 32;
     const rightReserve = design.showSeat || qrImg ? Math.round(W * 0.26) : 32;
 
-    if (photoImg) {
+    if (design.showPhoto) {
       const isCircle = design.photoShape === 'circle';
       const ph = Math.round(bodyH * (isCircle ? 0.72 : 0.78));
       const pw = isCircle ? ph : Math.round(ph * 0.8);
@@ -501,7 +508,18 @@ export async function exportBadgeCardPng(
         ctx.roundRect(leftX, py, pw, ph, design.photoShape === 'square' ? 0 : 14);
       }
       ctx.clip();
-      drawCoverImage(ctx, photoImg, leftX, py, pw, ph);
+      if (photoImg) {
+        drawCoverImage(ctx, photoImg, leftX, py, pw, ph);
+      } else {
+        ctx.fillStyle = roleColors.primary;
+        ctx.fillRect(leftX, py, pw, ph);
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `800 ${Math.round(pw * 0.36)}px ${fontStack}`;
+        ctx.fillText(getInitials(delegate.fullName), leftX + pw / 2, py + ph / 2);
+        ctx.textBaseline = 'alphabetic';
+      }
       ctx.restore();
       ctx.strokeStyle = roleColors.accent;
       ctx.lineWidth = 4;
@@ -539,10 +557,14 @@ export async function exportBadgeCardPng(
       ctx.fillText(delegate.department, leftX, cy + 4);
       cy += Math.round(H * 0.055);
     }
-    if (design.showCode) {
+    if (design.showCode || (design.showMeta && metaLine)) {
       ctx.fillStyle = '#64748b';
-      ctx.font = `700 ${Math.round(H * 0.03)}px Consolas, monospace`;
-      ctx.fillText(`Mã: ${delegate.personCode}`, leftX, cy + 6);
+      ctx.font = `700 ${Math.round(H * 0.028)}px Consolas, monospace`;
+      const parts = [
+        design.showCode ? `Mã: ${delegate.personCode}` : '',
+        design.showMeta && metaLine ? metaLine : '',
+      ].filter(Boolean);
+      ctx.fillText(parts.join(' • '), leftX, cy + 6);
     }
 
     if (design.showSeat || qrImg) {
@@ -573,8 +595,157 @@ export async function exportBadgeCardPng(
     }
   }
 
+  return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'));
+}
+
+/**
+ * Exports a crisp ~300-DPI PNG of a single delegate badge matching the exact saved BadgeDesignConfig.
+ */
+export async function exportBadgeCardPng(
+  conference: BadgeExportConference,
+  delegate: BadgeExportDelegate,
+  design: BadgeDesignConfig,
+  side: 'front' | 'back' = 'front'
+): Promise<void> {
+  const blob = await renderBadgeCardBlob(conference, delegate, design, side);
+  if (!blob) return;
+  const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
-  link.download = `the-dai-bieu-${delegate.personCode || 'sample'}.png`;
-  link.href = canvas.toDataURL('image/png');
+  link.download =
+    side === 'back'
+      ? `the-dai-bieu-mat-sau-${conference.code}.png`
+      : `the-dai-bieu-${delegate.personCode || 'sample'}.png`;
+  link.href = url;
   link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+
+// Lightweight zero-dependency Store-mode ZIP builder (PNGs are already DEFLATE-compressed!)
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) !== 0 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    table[i] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(data: Uint8Array): number {
+  let c = 0xffffffff;
+  for (let i = 0; i < data.length; i++) c = CRC_TABLE[(c ^ data[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function buildStoreZip(entries: Array<{ name: string; data: Uint8Array }>): Blob {
+  const encoder = new TextEncoder();
+  const localParts: Uint8Array[] = [];
+  const centralParts: Uint8Array[] = [];
+  let offset = 0;
+
+  for (const entry of entries) {
+    const nameBytes = encoder.encode(entry.name);
+    const crc = crc32(entry.data);
+    const size = entry.data.length;
+
+    const local = new Uint8Array(30 + nameBytes.length);
+    const lv = new DataView(local.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x0800, true); // UTF-8 filename flag
+    lv.setUint16(8, 0, true); // Store (uncompressed)
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, size, true);
+    lv.setUint32(22, size, true);
+    lv.setUint16(26, nameBytes.length, true);
+    local.set(nameBytes, 30);
+
+    localParts.push(local, entry.data);
+
+    const central = new Uint8Array(46 + nameBytes.length);
+    const cv = new DataView(central.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, size, true);
+    cv.setUint32(24, size, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint32(42, offset, true);
+    central.set(nameBytes, 46);
+    centralParts.push(central);
+
+    offset += local.length + size;
+  }
+
+  const centralSize = centralParts.reduce((s, p) => s + p.length, 0);
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(8, entries.length, true);
+  ev.setUint16(10, entries.length, true);
+  ev.setUint32(12, centralSize, true);
+  ev.setUint32(16, offset, true);
+
+  return new Blob([...localParts, ...centralParts, eocd] as BlobPart[], { type: 'application/zip' });
+}
+
+function safeFileSegment(raw?: string | null): string {
+  return String(raw || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .replace(/[^a-zA-Z0-9._-]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .slice(0, 48);
+}
+
+/**
+ * Batch exports 300-DPI PNG delegate cards for a list of delegates into a single downloadable .ZIP archive.
+ */
+export async function exportBadgeCardsZip(
+  conference: BadgeExportConference,
+  delegates: BadgeExportDelegate[],
+  design: BadgeDesignConfig,
+  onProgress?: (done: number, total: number) => void
+): Promise<number> {
+  const entries: Array<{ name: string; data: Uint8Array }> = [];
+  const total = delegates.length + (design.enableBackSide ? 1 : 0);
+  let done = 0;
+
+  for (let i = 0; i < delegates.length; i++) {
+    const d = delegates[i];
+    const blob = await renderBadgeCardBlob(conference, d, design, 'front');
+    if (blob) {
+      const buf = new Uint8Array(await blob.arrayBuffer());
+      const seatPart = d.seatCode ? `${safeFileSegment(d.seatCode)}_` : '';
+      const codePart = safeFileSegment(d.personCode) || `DB${i + 1}`;
+      const namePart = safeFileSegment(d.fullName);
+      entries.push({ name: `${seatPart}${codePart}${namePart ? `_${namePart}` : ''}.png`, data: buf });
+    }
+    done++;
+    onProgress?.(done, total);
+  }
+
+  if (design.enableBackSide && delegates[0]) {
+    const backBlob = await renderBadgeCardBlob(conference, delegates[0], design, 'back');
+    if (backBlob) {
+      entries.push({ name: `00_MAT_SAU_${safeFileSegment(conference.code)}.png`, data: new Uint8Array(await backBlob.arrayBuffer()) });
+    }
+    done++;
+    onProgress?.(done, total);
+  }
+
+  if (!entries.length) return 0;
+  const zipBlob = buildStoreZip(entries);
+  const url = URL.createObjectURL(zipBlob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `bo-the-dai-bieu-${safeFileSegment(conference.code) || 'hcmue'}.zip`;
+  a.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 2500);
+  return entries.length;
 }

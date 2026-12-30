@@ -105,6 +105,14 @@ const emptySummary = (): ConferenceImportSummary => ({
   warnings: [],
 });
 
+export function normalizeSeatCodeKey(raw?: string | null): string {
+  const clean = String(raw || '').trim().toUpperCase();
+  if (!clean) return '';
+  const m = clean.match(/^([A-Z]+)[.\-\s]?0*(\d+)$/);
+  if (m) return `${m[1]}${Number(m[2])}`;
+  return clean;
+}
+
 export function normalizeDelegateRole(raw?: string | null): DelegateRole {
   const clean = normalizeVietnamese(String(raw || '')).trim();
   if (!clean) return 'DELEGATE';
@@ -915,8 +923,9 @@ export class ConferenceService {
     const participantByStudentId = new Map(existingParticipants.map((p) => [p.studentId, p]));
     const existingSeatOwner = new Map<string, { studentId: string; code: string; name: string }>();
     for (const ep of existingParticipants) {
-      if (ep.seatCode && ep.seatCode.trim()) {
-        existingSeatOwner.set(ep.seatCode.trim().toUpperCase(), {
+      const seatKey = normalizeSeatCodeKey(ep.seatCode);
+      if (seatKey) {
+        existingSeatOwner.set(seatKey, {
           studentId: ep.studentId,
           code: ep.employeeCodeSnapshot || '',
           name: ep.fullNameSnapshot || '',
@@ -1892,10 +1901,12 @@ export class ConferenceService {
     const cleanSeat = seatCode?.trim().toUpperCase() || null;
 
     if (cleanSeat) {
-      const conflict = await prisma.conferenceParticipant.findFirst({
-        where: { conferenceId: id, seatCode: cleanSeat, id: { not: participantId } },
+      const targetKey = normalizeSeatCodeKey(cleanSeat);
+      const allSeated = await prisma.conferenceParticipant.findMany({
+        where: { conferenceId: id, seatCode: { not: null }, id: { not: participantId } },
         select: { id: true, fullNameSnapshot: true, employeeCodeSnapshot: true, seatCode: true },
       });
+      const conflict = allSeated.find((x) => normalizeSeatCodeKey(x.seatCode) === targetKey) || null;
       if (conflict) {
         if (options?.forceSwap) {
           await this.swapSeats(id, participantId, conflict.id, actorId);
@@ -2960,7 +2971,11 @@ export class ConferenceService {
   }
 
   static async exportCsv(id: string) {
-    const rows = await this.participants(id);
+    const [conference, rows] = await Promise.all([
+      prisma.conference.findUnique({ where: { id }, select: { code: true } }),
+      this.participants(id),
+    ]);
+    const baseUrl = (process.env.APP_URL || 'https://tinhnguyen.tmkhiem.id.vn').replace(/\/+$/, '');
     const headers = [
       'STT',
       'Đối tượng',
@@ -2968,12 +2983,13 @@ export class ConferenceService {
       'Mã định danh',
       'Họ tên',
       'Đơn vị / Khoa / Phòng ban',
-      'Chức danh / Khóa',
+      'Chức vụ',
       'Vị trí ngồi',
       'Trạng thái điểm danh',
       'Thời gian điểm danh',
       'Nhận tài liệu',
       'Ghi chú',
+      'Link Thẻ Online',
       'RFID',
       'Số điện thoại (SV)',
       'Email (SV)',
@@ -2982,20 +2998,25 @@ export class ConferenceService {
       headers,
       ...rows.map((p, idx) => {
         const staff = isStaffPersonType(p.student.personType);
+        const personCode = p.employeeCodeSnapshot || p.student.studentNo;
         const statusLabel = p.checkedInAt ? 'Đã điểm danh' : p.status === 'EXCUSED' ? 'Vắng có phép' : 'Chưa điểm danh';
+        const cardLink = conference?.code
+          ? `${baseUrl}/conference-seat/${encodeURIComponent(conference.code)}?q=${encodeURIComponent(personCode)}`
+          : '';
         return [
           idx + 1,
           staff ? 'Cán bộ / GV' : 'Sinh viên',
           ROLE_LABELS_VN[normalizeDelegateRole(p.delegateRole)] || 'Đại biểu chính thức',
-          p.employeeCodeSnapshot || p.student.studentNo,
+          personCode,
           p.fullNameSnapshot || p.student.fullName,
           p.departmentSnapshot || p.student.department,
-          p.positionSnapshot || (staff ? p.student.position : p.student.cohort),
+          p.positionSnapshot || (staff ? p.student.position : ''),
           p.seatCode,
           statusLabel,
           p.checkedInAt ? formatDateTimeVN(p.checkedInAt) : '',
           p.materialsReceived ? 'Đã nhận' : 'Chưa nhận',
           p.notes || '',
+          cardLink,
           p.student.rfid,
           staff ? '' : p.student.phone,
           staff ? '' : p.student.email,
@@ -3044,12 +3065,13 @@ export class ConferenceService {
       { width: 16 },
       { width: 28 },
       { width: 30 },
-      { width: 20 },
+      { width: 22 },
       { width: 12 },
       { width: 17 },
       { width: 21 },
       { width: 14 },
       { width: 24 },
+      { width: 46 },
       { width: 16 },
       { width: 15 },
       { width: 26 },
@@ -3061,12 +3083,13 @@ export class ConferenceService {
       'Mã CBNV / MSSV',
       'Họ và tên',
       'Đơn vị / Khoa / Phòng ban',
-      'Chức danh / Khóa',
+      'Chức vụ',
       'Vị trí ngồi',
       'Trạng thái',
       'Thời gian điểm danh',
       'Nhận tài liệu',
       'Ghi chú',
+      'Link Thẻ Online',
       'Mã RFID',
       'SĐT (SV)',
       'Email (SV)',
@@ -3077,8 +3100,9 @@ export class ConferenceService {
     hdr.alignment = { vertical: 'middle', horizontal: 'center' };
     hdr.height = 24;
     ws.views = [{ state: 'frozen', ySplit: 4 }];
-    ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4, column: 15 } };
+    ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4, column: 16 } };
 
+    const baseUrl = (process.env.APP_URL || 'https://tinhnguyen.tmkhiem.id.vn').replace(/\/+$/, '');
     const deptMap = new Map<string, { total: number; checked: number; excused: number; staff: number; student: number }>();
 
     rows.forEach((p, idx) => {
@@ -3092,25 +3116,30 @@ export class ConferenceService {
       else entry.student++;
       deptMap.set(dept, entry);
 
+      const personCode = p.employeeCodeSnapshot || p.student.studentNo;
       const statusLabel = p.checkedInAt ? 'Đã điểm danh' : p.status === 'EXCUSED' ? 'Vắng có phép' : 'Chưa điểm danh';
+      const cardLink = conference?.code
+        ? `${baseUrl}/conference-seat/${encodeURIComponent(conference.code)}?q=${encodeURIComponent(personCode)}`
+        : '';
       const row = ws.addRow([
         idx + 1,
         staff ? 'Cán bộ / GV' : 'Sinh viên',
         ROLE_LABELS_VN[normalizeDelegateRole(p.delegateRole)] || 'Đại biểu chính thức',
-        sanitizeSpreadsheetCell(p.employeeCodeSnapshot || p.student.studentNo),
+        sanitizeSpreadsheetCell(personCode),
         sanitizeSpreadsheetCell(p.fullNameSnapshot || p.student.fullName),
         sanitizeSpreadsheetCell(p.departmentSnapshot || p.student.department),
-        sanitizeSpreadsheetCell(p.positionSnapshot || (staff ? p.student.position : p.student.cohort)),
+        sanitizeSpreadsheetCell(p.positionSnapshot || (staff ? p.student.position : '')),
         sanitizeSpreadsheetCell(p.seatCode),
         statusLabel,
         p.checkedInAt ? formatDateTimeVN(p.checkedInAt) : '',
         p.materialsReceived ? 'Đã nhận' : '',
         sanitizeSpreadsheetCell(p.notes),
+        cardLink,
         sanitizeSpreadsheetCell(p.student.rfid),
         sanitizeSpreadsheetCell(staff ? '' : p.student.phone),
         sanitizeSpreadsheetCell(staff ? '' : p.student.email),
       ]);
-      for (const c of [4, 8, 13, 14]) row.getCell(c).numFmt = '@';
+      for (const c of [4, 8, 14, 15]) row.getCell(c).numFmt = '@';
     });
 
     // Sheet 2: Summary by Department

@@ -125,8 +125,6 @@ export default function AccountsPage() {
   const [department, setDepartment] = useState(HCMUE_ROLES[3].units[6]);
   const [email, setEmail] = useState('');
   const [permissions, setPermissions] = useState<Record<string, boolean>>({
-    canBookRoom: true,
-    canManageRooms: false,
     canManageVolunteer: true,
     canCreateActivity: true,
     canManageAttendance: true,
@@ -296,7 +294,6 @@ export default function AccountsPage() {
     try {
       await api.patch(`/auth/student-accounts/${editingStudent.id}/permissions`, {
         permissions: {
-          canBookRoom: studentPerms.canBookRoom === true,
           canManageAttendance: studentPerms.canManageAttendance === true,
           canCreateActivity: studentPerms.canCreateActivity === true,
           canManageVolunteer: studentPerms.canManageVolunteer === true,
@@ -363,8 +360,6 @@ export default function AccountsPage() {
             <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Phân quyền chức năng</label>
             <div className="flex flex-wrap gap-3 text-slate-700 dark:text-slate-200">
               {[
-                { key: 'canBookRoom', label: 'Đăng ký mượn phòng' },
-                ...(role !== 'SINH_VIEN' ? [{ key: 'canManageRooms', label: 'Quản lý phòng & cơ sở' }] : []),
                 { key: 'canManageVolunteer', label: 'Nhập/sửa ngày tình nguyện' },
                 { key: 'canCreateActivity', label: 'Tạo hoạt động tình nguyện' },
                 { key: 'canManageAttendance', label: 'Quản lý điểm danh' },
@@ -772,7 +767,6 @@ export default function AccountsPage() {
                 { key: 'canManageAttendance', label: 'Điểm danh' },
                 { key: 'canCreateActivity', label: 'Tạo hoạt động tình nguyện' },
                 { key: 'canManageVolunteer', label: 'Quản lý hoạt động tình nguyện' },
-                { key: 'canBookRoom', label: 'Đăng ký mượn phòng' },
               ].map((p) => (
                 <label key={p.key} className="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200">
                   <input

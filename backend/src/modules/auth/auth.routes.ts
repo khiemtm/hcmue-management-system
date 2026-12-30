@@ -190,8 +190,6 @@ router.post('/login', async (req, res) => {
           ? '/admin/conferences'
           : safeStPerms.canManageVolunteer || safeStPerms.canCreateActivity
           ? '/admin/activities'
-          : safeStPerms.canBookRoom || safeStPerms.canManageRooms
-          ? '/admin/rooms'
           : '/admin/my-conferences';
       res.json({
         success: true,
@@ -509,10 +507,7 @@ router.post('/admins', requireAdmin, requireSuperAdmin, async (req, res) => {
   }
 
   const passwordHash = await bcrypt.hash(d.password, 12);
-  const safeAdminPerms =
-    d.role === 'SINH_VIEN' && d.permissions
-      ? Object.fromEntries(Object.entries(d.permissions).filter(([k]) => k !== 'canManageRooms'))
-      : d.permissions;
+  const safeAdminPerms = d.permissions;
   const created = await prisma.admin.create({
     data: {
       username: d.username.trim(),
