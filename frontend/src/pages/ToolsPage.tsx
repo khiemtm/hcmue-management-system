@@ -7,9 +7,9 @@ import {
   CheckCircle2,
   Lock,
   Terminal,
-  Sparkles,
 } from 'lucide-react';
 import { api } from '../services/api';
+import { formatDateVN } from '../utils/format';
 
 interface CurrentUser {
   id: string;
@@ -111,8 +111,8 @@ export default function ToolsPage() {
     return (
       <div className="max-w-6xl space-y-6">
         <div className="h-7 w-44 rounded-lg bg-slate-200 dark:bg-slate-800 animate-pulse" />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {Array.from({ length: 2 }).map((_, i) => (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {Array.from({ length: 3 }).map((_, i) => (
             <div
               key={i}
               className="h-64 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 animate-pulse"
@@ -123,26 +123,28 @@ export default function ToolsPage() {
     );
   }
 
-  const version = versionInfo?.latestVersion || '2.4.0';
-  const releaseDate = versionInfo?.releaseDate || '';
-  const releaseNotes = versionInfo?.releaseNotes || '';
+  const version = versionInfo?.latestVersion || '2.5.0';
+  const releaseDateVN = versionInfo?.releaseDate ? formatDateVN(versionInfo.releaseDate) : '';
+  const cleanReleaseNotes = (versionInfo?.releaseNotes || '')
+    .replace(/^Phiên bản\s+[\d.]+\s*[—–:-]\s*/i, '')
+    .trim();
 
   const tools: ToolItem[] = [
     {
       id: 'nfc-portable',
-      name: 'Ứng dụng Điểm danh & Hội nghị HCMUE — Máy tính (GUI)',
-      platform: `Windows • macOS • Ubuntu (Native • v${version})`,
+      name: 'Ứng dụng Máy tính',
+      platform: 'Windows • macOS • Linux',
       icon: Monitor,
       description:
-        'Ứng dụng máy tính native (PyQt6) hỗ trợ thống nhất quét thẻ Sinh viên & Cán bộ cho cả Buổi điểm danh (1 lượt / 2 lượt) và Hội nghị (hiển thị vị trí ghế ngồi, bổ sung đại biểu nhanh, xuất Excel).',
+        'Dùng trên máy tính để điểm danh buổi hoạt động và hội nghị cho cả sinh viên lẫn cán bộ.',
       highlights: [
-        'Hỗ trợ song song 2 chế độ: Buổi điểm danh & Hội nghị, nhận diện chung thẻ Sinh viên và Cán bộ',
-        '1 luồng quét duy nhất: đầu đọc NFC ACR1252U, máy quét QR 2D KAW (cổng COM & USB HID) hoặc nhập MSSV / Mã CB',
-        'Hiển thị rõ vị trí ghế ngồi Hội nghị, gắn thẻ NFC nhanh, khóa/mở lượt, xuất Excel và tự động cập nhật',
+        'Quét thẻ NFC (ACR1252U), máy quét QR cầm tay hoặc nhập MSSV / Mã CB',
+        'Hiển thị số ghế hội nghị, thêm đại biểu phát sinh và gán thẻ trực tiếp',
+        'Xuất danh sách Excel và tự kiểm tra bản cập nhật mới',
       ],
       downloads: [
         {
-          label: `Windows GUI v${version} (.exe)`,
+          label: `Windows v${version} (.exe)`,
           osTag: 'WIN',
           fileName: 'HCMUE-NFC-Portable.exe',
           url: toSameOriginDownloadUrl(versionInfo?.downloads?.windows?.nfc, '/downloads/HCMUE-NFC-Portable.exe', version),
@@ -154,7 +156,7 @@ export default function ToolsPage() {
           url: toSameOriginDownloadUrl(versionInfo?.downloads?.macos?.nfc, '/downloads/HCMUE-NFC-Portable-macOS.zip', version),
         },
         {
-          label: `Ubuntu GUI v${version} (.tar.gz)`,
+          label: `Ubuntu v${version} (.tar.gz)`,
           osTag: 'LINUX',
           fileName: 'HCMUE-NFC-Portable-Ubuntu.tar.gz',
           url: toSameOriginDownloadUrl(versionInfo?.downloads?.linux?.nfc, '/downloads/HCMUE-NFC-Portable-Ubuntu.tar.gz', version),
@@ -163,15 +165,15 @@ export default function ToolsPage() {
     },
     {
       id: 'android-apk',
-      name: 'Ứng dụng Điểm danh & Hội nghị HCMUE — Android',
-      platform: `Android Native (.apk • v${version})`,
+      name: 'Ứng dụng Android',
+      platform: 'Android (.apk)',
       icon: Smartphone,
       description:
-        'Ứng dụng Android native (Kotlin + Material 3) cho cả Buổi điểm danh và Hội nghị: chạm thẻ NFC (Sinh viên & Cán bộ), quét mã QR liên tục bằng CameraX + MLKit (hiện vị trí ghế ngồi ngay trên camera), nhập mã và xuất Excel.',
+        'Dùng trên điện thoại Android để chạm thẻ NFC và quét mã QR trực tiếp tại bàn tiếp đón.',
       highlights: [
-        'Chuyển nhanh giữa Buổi điểm danh & Hội nghị, hỗ trợ thống nhất thẻ Sinh viên và Cán bộ',
-        'Đọc thẻ NFC trực tiếp (NfcV/NfcA) và quét QR liên tục bằng CameraX siêu tốc kèm hiển thị số ghế',
-        'Giữ màn hình/kết nối ổn định, thêm đại biểu phát sinh 1 chạm, gắn thẻ nhanh và tự cập nhật OTA',
+        'Chuyển nhanh giữa Buổi điểm danh và Hội nghị cho cả sinh viên lẫn cán bộ',
+        'Đọc thẻ NFC bằng điện thoại và quét QR qua camera, hiện ngay vị trí ghế',
+        'Gán thẻ nhanh, thêm đại biểu phát sinh và xuất Excel',
       ],
       downloads: [
         {
@@ -184,15 +186,15 @@ export default function ToolsPage() {
     },
     {
       id: 'cli-scanner',
-      name: 'Công cụ Điểm danh & Hội nghị HCMUE — Dòng lệnh (CLI)',
-      platform: `Windows CLI • Linux CLI (Native Rust • v${version})`,
+      name: 'Công cụ dòng lệnh (CLI)',
+      platform: 'Windows • Linux',
       icon: Terminal,
       description:
-        'Bản chạy trên cửa sổ dòng lệnh (Terminal/CMD/PowerShell/Bash) siêu nhẹ, khởi động tức thì, không cần giao diện đồ họa. Tích hợp sẵn quét thẻ NFC ACR1252U, máy quét QR cổng COM/Serial, USB HID và bàn phím cho cả Buổi điểm danh & Hội nghị.',
+        'Phiên bản gọn nhẹ chạy trong Terminal/CMD, không cần giao diện đồ họa.',
       highlights: [
-        'File thực thi độc lập siêu nhẹ (~3 MB), không cần cài đặt runtime; bản Linux liên kết tĩnh chạy trên mọi distro (Ubuntu/Debian/Arch/Fedora)',
-        'Chế độ tương tác đầy đủ hoặc chạy trực tiếp qua tham số (--mode, --id, --serial, --no-nfc)',
-        'Hỗ trợ đồng thời thẻ NFC ACR1252U, máy quét QR KAW (COM / /dev/ttyUSB* / USB HID) và nhập MSSV / Mã CB cho cả Sinh viên & Cán bộ',
+        'Tệp chạy độc lập (~3 MB), không cần cài thêm môi trường phụ trợ',
+        'Hỗ trợ đầu đọc NFC ACR1252U, máy quét QR cổng COM/USB và nhập mã',
+        'Chọn phiên làm việc trực tiếp hoặc truyền tham số (--mode, --id, --serial)',
       ],
       downloads: [
         {
@@ -271,20 +273,19 @@ export default function ToolsPage() {
   };
 
   return (
-    <div className="max-w-6xl space-y-6">
+    <div className="max-w-6xl space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">
             Tải công cụ
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Ứng dụng Điểm danh chuyên dụng cho máy tính và điện thoại Android (dành cho tài khoản được cấp quyền Điểm danh)
+            Phần mềm điểm danh dành cho máy tính và điện thoại Android.
           </p>
         </div>
-        <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800 text-xs font-semibold text-[#1e3a5f] dark:text-sky-300">
-          <Sparkles className="w-3.5 h-3.5 shrink-0" />
-          <span>Phiên bản v{version}</span>
-          {releaseDate && <span className="font-normal text-slate-500 dark:text-slate-400">• {releaseDate}</span>}
+        <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-200">
+          <span>v{version}</span>
+          {releaseDateVN && <span className="font-normal text-slate-500 dark:text-slate-400">· {releaseDateVN}</span>}
         </div>
       </div>
 
@@ -297,23 +298,23 @@ export default function ToolsPage() {
             Vui lòng đăng nhập để tải công cụ
           </h2>
           <p className="text-xs text-slate-600 dark:text-slate-400">
-            Phiên đăng nhập đã hết hạn hoặc không hợp lệ. Hãy đăng nhập lại để tải bộ cài đặt chính thức.
+            Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại để tải bộ cài đặt.
           </p>
         </div>
       ) : (
-        <div className="space-y-6">
-          {releaseNotes && (
+        <div className="space-y-5">
+          {cleanReleaseNotes && (
             <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-4 py-3 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              <span className="font-semibold text-slate-900 dark:text-white">Ghi chú phát hành v{version}: </span>
-              {releaseNotes}
+              <span className="font-semibold text-slate-900 dark:text-white">Cập nhật v{version}: </span>
+              {cleanReleaseNotes}
             </div>
           )}
 
           <section className="space-y-3">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Bộ cài đặt chính thức (Desktop GUI, Android &amp; CLI Windows/Linux)
+              Bộ cài đặt
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 hcmue-stagger">
               {tools.map(renderToolCard)}
             </div>
           </section>
@@ -326,16 +327,13 @@ export default function ToolsPage() {
               </div>
             </div>
             <div className="pl-6">
-              <strong className="text-slate-800 dark:text-slate-200">macOS:</strong> Giải nén <code>.zip</code>, kéo <code>.app</code> vào Applications; lần đầu mở bấm chuột phải → <b>Open</b>.
+              <strong className="text-slate-800 dark:text-slate-200">macOS:</strong> Giải nén <code>.zip</code>, kéo vào Applications; lần đầu mở bấm chuột phải → <b>Open</b>.
             </div>
             <div className="pl-6">
-              <strong className="text-slate-800 dark:text-slate-200">Ubuntu / Linux:</strong> Giải nén <code>.tar.gz</code>, chạy <code>./install-ubuntu-deps.sh</code> một lần để cài <code>pcscd</code>, sau đó mở tệp chạy.
+              <strong className="text-slate-800 dark:text-slate-200">Linux:</strong> Giải nén <code>.tar.gz</code>, chạy <code>./install-ubuntu-deps.sh</code> (bản giao diện) hoặc cài <code>pcscd</code> nếu dùng đầu đọc NFC ACR1252U trên CLI.
             </div>
             <div className="pl-6">
-              <strong className="text-slate-800 dark:text-slate-200">CLI (Windows &amp; Linux):</strong> Mở Terminal/PowerShell và chạy <code>HCMUE-DiemDanh-CLI.exe</code> (Windows) hoặc giải nén <code>HCMUE-DiemDanh-CLI-Linux.tar.gz</code> rồi chạy <code>./hcmue-diemdanh-cli</code> (Linux; nếu dùng đầu đọc thẻ NFC ACR1252U trên Linux, cài một lần: <code>sudo apt install pcscd libpcsclite1 &amp;&amp; sudo systemctl enable --now pcscd</code>).
-            </div>
-            <div className="pl-6">
-              <strong className="text-slate-800 dark:text-slate-200">Android:</strong> Tải tệp <code>.apk</code> và cấp quyền cài đặt từ trình duyệt khi thiết bị yêu cầu.
+              <strong className="text-slate-800 dark:text-slate-200">Android:</strong> Tải tệp <code>.apk</code> và cấp quyền cài đặt khi thiết bị yêu cầu.
             </div>
           </div>
         </div>
