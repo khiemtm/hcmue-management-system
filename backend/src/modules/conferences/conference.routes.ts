@@ -685,6 +685,49 @@ router.delete('/:id/honor-background', requireConferenceManager, async (req: Req
 });
 
 router.post(
+  '/:id/badge-background',
+  requireConferenceManager,
+  uploadPhoto.single('photo'),
+  async (req: Request, res: Response) => {
+    if (!req.file?.buffer) {
+      res.status(400).json({ success: false, message: 'Vui lòng chọn tệp ảnh nền thẻ (JPG, PNG, WEBP, tối đa 50MB)' });
+      return;
+    }
+    const detected = detectImageExt(req.file.buffer);
+    if (!detected) {
+      res.status(400).json({ success: false, message: 'Định dạng ảnh không hợp lệ (chỉ hỗ trợ JPG, PNG, WEBP)' });
+      return;
+    }
+    const confId = String(req.params.id);
+    const conf = await prisma.conference.findUnique({ where: { id: confId }, select: { id: true, settings: true } });
+    if (!conf) {
+      res.status(404).json({ success: false, message: 'Không tìm thấy Hội nghị' });
+      return;
+    }
+    const dir = path.join(CONF_PHOTOS_DIR, confId);
+    fs.mkdirSync(dir, { recursive: true });
+    for (const oldExt of ['jpg', 'jpeg', 'png', 'webp']) {
+      const oldPath = path.join(dir, `badge-bg.${oldExt}`);
+      if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+    }
+    const fileName = `badge-bg.${detected.ext}`;
+    fs.writeFileSync(path.join(dir, fileName), req.file.buffer);
+    const badgeBackgroundUrl = `/api/conferences/photos/${confId}/${fileName}?v=${Date.now()}`;
+    res.json({ success: true, message: 'Đã tải lên ảnh nền Thẻ đại biểu', data: { badgeBackgroundUrl } });
+  }
+);
+
+router.delete('/:id/badge-background', requireConferenceManager, async (req: Request, res: Response) => {
+  const confId = String(req.params.id);
+  const dir = path.join(CONF_PHOTOS_DIR, confId);
+  for (const oldExt of ['jpg', 'jpeg', 'png', 'webp']) {
+    const oldPath = path.join(dir, `badge-bg.${oldExt}`);
+    if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+  }
+  res.json({ success: true, message: 'Đã xóa ảnh nền thẻ riêng' });
+});
+
+router.post(
   '/:id/participants/photos/bulk',
   requireConferenceManager,
   uploadBulkPhotos.array('photos', 100),

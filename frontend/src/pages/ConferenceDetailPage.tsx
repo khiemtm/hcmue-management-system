@@ -3096,6 +3096,7 @@ export default function ConferenceDetailPage() {
           participants={filteredParticipants}
           preselectedIds={selectedRowIds}
           onClose={() => setPrintOpen(false)}
+          onSaved={() => void loadAll(true)}
         />
       )}
     </div>

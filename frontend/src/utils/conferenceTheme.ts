@@ -65,3 +65,114 @@ export function resolveConferenceTheme(raw?: string | null): ConferenceThemeMeta
   if (key && key in CONFERENCE_THEMES) return CONFERENCE_THEMES[key];
   return CONFERENCE_THEMES.DOAN_2026;
 }
+
+export type BadgePresetSize = 'BADGE_92x126' | 'BADGE_85x115' | 'BADGE_LANDSCAPE_105x74' | 'SEAT_CARD_190x72';
+
+export interface BadgeDesignConfig {
+  themeId: ConferenceThemeId;
+  customBgUrl: string | null;
+  useCustomColors: boolean;
+  headerBg: string;
+  primaryColor: string;
+  accentColor: string;
+  textColor: string;
+  overlayOpacity: number; // 0..95 (%)
+  orgName: string;
+  subtitle: string;
+  badgeTitle: string;
+  footerNote: string;
+  sizePreset: BadgePresetSize;
+  nameFontSize: number; // px (16..28)
+  seatFontSize: number; // px (18..36)
+  showLogo: boolean;
+  showPhoto: boolean;
+  showRole: boolean;
+  showPosition: boolean;
+  showDepartment: boolean;
+  showSeat: boolean;
+  showQr: boolean;
+  showMeta: boolean;
+}
+
+export const BADGE_SIZE_PRESETS: Record<
+  BadgePresetSize,
+  { label: string; desc: string; widthMm: number; heightMm: number; cols: number; landscape: boolean }
+> = {
+  BADGE_92x126: {
+    label: 'Thẻ đeo dọc chuẩn',
+    desc: '92 × 126 mm (4 thẻ / A4)',
+    widthMm: 92,
+    heightMm: 126,
+    cols: 2,
+    landscape: false,
+  },
+  BADGE_85x115: {
+    label: 'Thẻ đeo dọc gọn',
+    desc: '85 × 115 mm (4 thẻ / A4)',
+    widthMm: 85,
+    heightMm: 115,
+    cols: 2,
+    landscape: false,
+  },
+  BADGE_LANDSCAPE_105x74: {
+    label: 'Thẻ đeo ngang',
+    desc: '105 × 74 mm (6 thẻ / A4)',
+    widthMm: 105,
+    heightMm: 74,
+    cols: 2,
+    landscape: true,
+  },
+  SEAT_CARD_190x72: {
+    label: 'Phiếu đặt ghế / bàn',
+    desc: '190 × 72 mm (3 phiếu / A4)',
+    widthMm: 190,
+    heightMm: 72,
+    cols: 1,
+    landscape: true,
+  },
+};
+
+export function getDefaultBadgeDesign(themeRaw?: string | null): BadgeDesignConfig {
+  const theme = resolveConferenceTheme(themeRaw);
+  return {
+    themeId: theme.id,
+    customBgUrl: null,
+    useCustomColors: false,
+    headerBg: theme.id === 'DOAN_2026' ? '#0b67b3' : theme.primaryHex,
+    primaryColor: theme.id === 'HCMUE_NAVY' ? '#0f172a' : theme.primaryHex,
+    accentColor: theme.accentHex,
+    textColor: '#1e293b',
+    overlayOpacity: theme.id === 'DOAN_2026' ? 78 : 92,
+    orgName: 'TRƯỜNG ĐẠI HỌC SƯ PHẠM TP.HCM',
+    subtitle: '',
+    badgeTitle: 'THẺ ĐẠI BIỂU',
+    footerNote: '',
+    sizePreset: 'BADGE_92x126',
+    nameFontSize: 20,
+    seatFontSize: 24,
+    showLogo: true,
+    showPhoto: false,
+    showRole: true,
+    showPosition: true,
+    showDepartment: true,
+    showSeat: true,
+    showQr: true,
+    showMeta: true,
+  };
+}
+
+export function resolveBadgeDesign(settings?: Record<string, any> | null): BadgeDesignConfig {
+  const base = getDefaultBadgeDesign(settings?.themeLayout);
+  const raw = settings?.badgeDesign;
+  if (!raw || typeof raw !== 'object') return base;
+  return {
+    ...base,
+    ...raw,
+    themeId: resolveConferenceTheme(raw.themeId || base.themeId).id,
+    sizePreset: raw.sizePreset in BADGE_SIZE_PRESETS ? raw.sizePreset : base.sizePreset,
+    overlayOpacity: Number.isFinite(Number(raw.overlayOpacity)) ? Math.max(0, Math.min(98, Number(raw.overlayOpacity))) : base.overlayOpacity,
+    nameFontSize: Number.isFinite(Number(raw.nameFontSize)) ? Math.max(14, Math.min(32, Number(raw.nameFontSize))) : base.nameFontSize,
+    seatFontSize: Number.isFinite(Number(raw.seatFontSize)) ? Math.max(16, Math.min(40, Number(raw.seatFontSize))) : base.seatFontSize,
+  };
+}
+
