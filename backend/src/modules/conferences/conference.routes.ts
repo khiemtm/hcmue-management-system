@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import multer from 'multer';
 import ExcelJS from 'exceljs';
+import JSZip from 'jszip';
 import { ConferenceStatus } from '@prisma/client';
 import { ConferenceService } from './conference.service';
 import { prisma } from '../../utils/prisma';
@@ -18,7 +19,9 @@ import {
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 30 * 1024 * 1024 } });
 const uploadPhoto = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
-const uploadBulkPhotos = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024, files: 100 } });
+const uploadBulkPhotos = multer({ storage: multer.memoryStorage(), limits: { fileSize: 250 * 1024 * 1024, files: 100 } });
+const MAX_SINGLE_IMAGE_BYTES = 50 * 1024 * 1024;
+const MAX_ZIP_IMAGE_ENTRIES = 500;
 const CONF_PHOTOS_DIR = path.resolve(process.cwd(), 'uploads', 'conference-photos');
 const CONF_HONOR_PHOTOS_DIR = path.resolve(process.cwd(), 'uploads', 'conference-honor-photos');
 const requireConferenceManager = [requireAdmin, requirePermission('canManageAttendance')];
@@ -32,6 +35,24 @@ function detectImageExt(buf: Buffer): { ext: string; mime: string } | null {
     return { ext: 'webp', mime: 'image/webp' };
   }
   return null;
+}
+
+function isZipBuffer(buf: Buffer, name?: string): boolean {
+  if (buf.length >= 4 && buf[0] === 0x50 && buf[1] === 0x4b && (buf[2] === 0x03 || buf[2] === 0x05)) {
+    return true;
+  }
+  return Boolean(name && /\.zip$/i.test(name));
+}
+
+function decodeEntryName(raw: string): string {
+  let out = raw || '';
+  try {
+    const decoded = Buffer.from(out, 'latin1').toString('utf8');
+    if (!decoded.includes('\ufffd')) out = decoded;
+  } catch {
+    // keep original
+  }
+  return out.normalize('NFC');
 }
 
 const scanSchema = (body: any) => ({
@@ -668,9 +689,49 @@ router.post(
   requireConferenceManager,
   uploadBulkPhotos.array('photos', 100),
   async (req: Request, res: Response) => {
-    const files = (req.files as Express.Multer.File[] | undefined) || [];
-    if (files.length === 0) {
-      res.status(400).json({ success: false, message: 'Vui lòng chọn ít nhất 1 tệp ảnh (JPG, PNG, WEBP)' });
+    const rawFiles = (req.files as Express.Multer.File[] | undefined) || [];
+    if (rawFiles.length === 0) {
+      res.status(400).json({ success: false, message: 'Vui lòng chọn ít nhất 1 tệp ảnh (JPG, PNG, WEBP) hoặc tệp .ZIP chứa ảnh' });
+      return;
+    }
+
+    // Expand any uploaded .zip archives into flat image entries (skipping __MACOSX, directories & hidden files)
+    const expandedEntries: Array<{ originalname: string; buffer: Buffer }> = [];
+    const zipErrors: string[] = [];
+    for (const f of rawFiles) {
+      if (!f.buffer) continue;
+      if (isZipBuffer(f.buffer, f.originalname)) {
+        try {
+          const zip = await JSZip.loadAsync(f.buffer);
+          const entryNames = Object.keys(zip.files);
+          for (const entryPath of entryNames) {
+            if (expandedEntries.length >= MAX_ZIP_IMAGE_ENTRIES) {
+              zipErrors.push(`Đã đạt giới hạn tối đa ${MAX_ZIP_IMAGE_ENTRIES} ảnh trong một lần tải ZIP`);
+              break;
+            }
+            const entry = zip.files[entryPath];
+            if (!entry || entry.dir) continue;
+            const normalizedPath = entryPath.replace(/\\/g, '/');
+            if (normalizedPath.startsWith('__MACOSX/') || normalizedPath.includes('/__MACOSX/')) continue;
+            const baseName = path.posix.basename(normalizedPath);
+            if (!baseName || baseName.startsWith('.') || baseName.startsWith('._')) continue;
+            if (!/\.(jpg|jpeg|png|webp)$/i.test(baseName)) continue;
+            const buf = await entry.async('nodebuffer');
+            expandedEntries.push({ originalname: baseName.normalize('NFC'), buffer: buf });
+          }
+        } catch {
+          zipErrors.push(`${decodeEntryName(f.originalname)} (file ZIP không hợp lệ hoặc bị hỏng)`);
+        }
+      } else {
+        expandedEntries.push({ originalname: decodeEntryName(f.originalname || ''), buffer: f.buffer });
+      }
+    }
+
+    if (expandedEntries.length === 0) {
+      res.status(400).json({
+        success: false,
+        message: zipErrors[0] || 'Không tìm thấy tệp ảnh hợp lệ nào (JPG, PNG, WEBP) trong gói tải lên',
+      });
       return;
     }
     const confId = String(req.params.id);
@@ -741,24 +802,22 @@ router.post(
     fs.mkdirSync(dir, { recursive: true });
     const nowTs = Date.now();
     const updates: Array<{ participantId: string; photoUrl: string }> = [];
-    const unmatchedFiles: string[] = [];
+    const unmatchedFiles: string[] = [...zipErrors];
     let invalid = 0;
 
-    for (const file of files) {
+    for (const file of expandedEntries) {
+      if (file.buffer.length > MAX_SINGLE_IMAGE_BYTES) {
+        invalid++;
+        unmatchedFiles.push(`${file.originalname} (vượt quá 50MB)`);
+        continue;
+      }
       const detected = file.buffer ? detectImageExt(file.buffer) : null;
       if (!detected) {
         invalid++;
         unmatchedFiles.push(`${file.originalname} (không phải ảnh hợp lệ)`);
         continue;
       }
-      // Decode UTF-8 filename cleanly (multer sometimes encodes latin1)
-      let origName = file.originalname || '';
-      try {
-        const decoded = Buffer.from(origName, 'latin1').toString('utf8');
-        if (!decoded.includes('\ufffd')) origName = decoded;
-      } catch {
-        // keep original
-      }
+      const origName = file.originalname || '';
       const stem = origName.replace(/\.[^.]+$/, '').trim();
       const normCode = normalizeStudentNo(stem);
       const trailingCardMatch = stem.match(/^(.*)-(\d{6,})$/);
@@ -812,9 +871,9 @@ router.post(
 
     res.json({
       success: true,
-      message: `Đã gắn thành công ${updates.length}/${files.length} ${kind === 'honor' ? 'ảnh tuyên dương' : 'ảnh đại biểu'}`,
+      message: `Đã gắn thành công ${updates.length}/${expandedEntries.length} ${kind === 'honor' ? 'ảnh tuyên dương' : 'ảnh đại biểu'}`,
       summary: {
-        totalFiles: files.length,
+        totalFiles: expandedEntries.length,
         matched: updates.length,
         unmatched: unmatchedFiles.length,
         invalid,

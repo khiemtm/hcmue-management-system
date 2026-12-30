@@ -500,6 +500,8 @@ export default function ConferenceDetailPage() {
     if (bulkPhotoFiles.length === 0 || uploadingBulkPhotos) return;
     setUploadingBulkPhotos(true);
     setBulkPhotoResult(null);
+    const zipFiles = bulkPhotoFiles.filter((f) => /\.zip$/i.test(f.name));
+    const imgFiles = bulkPhotoFiles.filter((f) => !/\.zip$/i.test(f.name));
     const CHUNK_SIZE = 10;
     let totalFiles = 0;
     let matched = 0;
@@ -507,9 +509,22 @@ export default function ConferenceDetailPage() {
     let invalid = 0;
     const unmatchedFiles: string[] = [];
     try {
-      for (let i = 0; i < bulkPhotoFiles.length; i += CHUNK_SIZE) {
-        const chunk = bulkPhotoFiles.slice(i, i + CHUNK_SIZE);
-        setBulkPhotoProgress(`Đang tải ${Math.min(i + chunk.length, bulkPhotoFiles.length)} / ${bulkPhotoFiles.length} ảnh...`);
+      for (let zi = 0; zi < zipFiles.length; zi++) {
+        const zf = zipFiles[zi];
+        setBulkPhotoProgress(`Đang tải & giải nén ${zf.name} (${zi + 1}/${zipFiles.length})...`);
+        const fd = new FormData();
+        fd.append('photos', zf);
+        const res = await api.post(`/conferences/${id}/participants/photos/bulk?kind=${bulkPhotoKind}`, fd);
+        const s = res.summary || {};
+        totalFiles += s.totalFiles || 0;
+        matched += s.matched || 0;
+        unmatched += s.unmatched || 0;
+        invalid += s.invalid || 0;
+        if (Array.isArray(s.unmatchedFiles)) unmatchedFiles.push(...s.unmatchedFiles);
+      }
+      for (let i = 0; i < imgFiles.length; i += CHUNK_SIZE) {
+        const chunk = imgFiles.slice(i, i + CHUNK_SIZE);
+        setBulkPhotoProgress(`Đang tải ${Math.min(i + chunk.length, imgFiles.length)} / ${imgFiles.length} ảnh...`);
         const fd = new FormData();
         for (const f of chunk) fd.append('photos', f);
         const res = await api.post(`/conferences/${id}/participants/photos/bulk?kind=${bulkPhotoKind}`, fd);
@@ -1897,7 +1912,7 @@ export default function ConferenceDetailPage() {
                   Upload ảnh theo lô (tách riêng Ảnh Tuyên dương & Ảnh thẻ điểm danh)
                 </h2>
                 <p className="mt-1 text-slate-500 dark:text-slate-400">
-                  Chọn nhiều ảnh cùng lúc (JPG, PNG, WEBP — tối đa 50MB/ảnh). Hệ thống tự động khớp vào đại biểu theo tên file: <strong>Mã CBNV / MSSV</strong> (<code>K189.jpg</code>, <code>52.01.104.040.png</code>), <strong>Số ghế</strong> (<code>A01.jpg</code>), <strong>Họ và tên</strong> (<code>Nguyễn Văn A.jpg</code>) hoặc <code>Tên-SốThẻ.png</code>.
+                  Chọn nhiều ảnh cùng lúc (JPG, PNG, WEBP — tối đa 50MB/ảnh) <strong>hoặc tải 1 tệp <code>.ZIP</code></strong> (tối đa 250MB, hệ thống tự giải nén kể cả thư mục con). Hệ thống tự động khớp vào đại biểu theo tên file: <strong>Mã CBNV / MSSV</strong> (<code>K189.jpg</code>, <code>52.01.104.040.png</code>), <strong>Số ghế</strong> (<code>A01.jpg</code>), <strong>Họ và tên</strong> (<code>Nguyễn Văn A.jpg</code>) hoặc <code>Tên-SốThẻ.png</code>.
                 </p>
               </div>
               <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-0.5 text-xs shrink-0">
@@ -1936,11 +1951,11 @@ export default function ConferenceDetailPage() {
               <div className="min-w-0">
                 <div className="font-semibold text-slate-900 dark:text-white">
                   {bulkPhotoFiles.length > 0
-                    ? `Đã chọn ${bulkPhotoFiles.length.toLocaleString('vi-VN')} tệp ảnh đại biểu`
-                    : 'Chưa chọn tệp ảnh nào'}
+                    ? `Đã chọn ${bulkPhotoFiles.length.toLocaleString('vi-VN')} tệp (${bulkPhotoFiles.some((f) => /\.zip$/i.test(f.name)) ? 'có tệp .ZIP' : 'ảnh'})`
+                    : 'Chưa chọn tệp ảnh hoặc .ZIP nào'}
                 </div>
                 <div className="text-slate-500">
-                  {bulkPhotoProgress || 'Có thể chọn hàng trăm ảnh cùng lúc (Ctrl+A trong thư mục ảnh)'}
+                  {bulkPhotoProgress || 'Có thể chọn nhiều ảnh cùng lúc (Ctrl+A) hoặc nén thành 1 tệp .ZIP để tải lên'}
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -1949,7 +1964,7 @@ export default function ConferenceDetailPage() {
                     ref={bulkPhotoInputRef}
                     type="file"
                     multiple
-                    accept="image/jpeg,image/png,image/webp"
+                    accept="image/jpeg,image/png,image/webp,.zip,application/zip,application/x-zip-compressed"
                     className="hidden"
                     onChange={(e) => {
                       const list = Array.from(e.target.files || []);
@@ -1957,7 +1972,7 @@ export default function ConferenceDetailPage() {
                       setBulkPhotoResult(null);
                     }}
                   />
-                  <Upload className="h-3.5 w-3.5" /> Chọn nhiều ảnh
+                  <Upload className="h-3.5 w-3.5" /> Chọn ảnh / file .ZIP
                 </label>
                 <button
                   type="button"
@@ -1965,7 +1980,7 @@ export default function ConferenceDetailPage() {
                   onClick={runBulkPhotoUpload}
                   className="rounded-xl bg-[#1e3a5f] hover:bg-[#162d4a] text-white px-4 py-2 font-semibold disabled:opacity-40"
                 >
-                  {uploadingBulkPhotos ? 'Đang tải ảnh...' : `Upload ${bulkPhotoFiles.length > 0 ? bulkPhotoFiles.length : ''} ảnh`}
+                  {uploadingBulkPhotos ? 'Đang xử lý...' : `Tải lên (${bulkPhotoFiles.length || 0})`}
                 </button>
               </div>
             </div>
