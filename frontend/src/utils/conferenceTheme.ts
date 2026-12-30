@@ -478,3 +478,294 @@ export function resolveBadgeDesign(settings?: Record<string, any> | null): Badge
       : base.printMarginMm,
   };
 }
+
+// =========================================================================
+// PER-CONFERENCE PUBLIC PORTAL DESIGN (/conference-seat/:code)
+// =========================================================================
+
+export type PortalPresetId = 'HCMUE_NAVY' | 'DOAN_2026' | 'CEREMONIAL_GOLD' | 'ACADEMIC_LIGHT' | 'GALA_DARK';
+export type PortalHeroStyle = 'centered' | 'banner_card' | 'minimal';
+export type PortalLogoPosition = 'center_top' | 'top_left' | 'split';
+
+export interface PortalAgendaItem {
+  time: string;
+  title: string;
+  detail?: string;
+}
+
+export interface PortalDocumentItem {
+  label: string;
+  url: string;
+}
+
+export interface PortalDesignConfig {
+  presetId: PortalPresetId;
+  customBgUrl: string | null;
+  bgOverlayOpacity: number; // 0..92 (%)
+  bgBlur: number; // 0..12 (px)
+  useCustomColors: boolean;
+  primaryColor: string;
+  accentColor: string;
+  titleColor: string;
+  surfaceMode: 'light' | 'dark';
+  heroStyle: PortalHeroStyle;
+  fontFamily: BadgeFontFamily;
+
+  // Header & Identity
+  showSchoolLogo: boolean;
+  extraLogos: string[]; // up to 3 unit/partner logos
+  logoSize: number; // 32..72 (px)
+  logoPosition: PortalLogoPosition;
+  orgName: string;
+  subtitle: string;
+  welcomeBannerText: string;
+  searchLabel: string;
+  searchPlaceholder: string;
+  footerText: string;
+
+  // Event Content Modules
+  showEventMeta: boolean;
+  showHeroStats: boolean;
+  showDescription: boolean;
+  showAgenda: boolean;
+  agendaTitle: string;
+  agendaItems: PortalAgendaItem[];
+  showNotice: boolean;
+  noticeTitle: string;
+  noticeContent: string;
+  showContact: boolean;
+  contactTitle: string;
+  contactInfo: string;
+  showDocuments: boolean;
+  documentsTitle: string;
+  documents: PortalDocumentItem[];
+
+  // Lookup & Online Card Options
+  showOnlineCard: boolean;
+  showOnlineCardPhoto: boolean;
+  showSeatMap: boolean;
+  allowDownloadPng: boolean;
+  allowShareLink: boolean;
+}
+
+export interface PortalPresetMeta {
+  id: PortalPresetId;
+  name: string;
+  shortName: string;
+  summary: string;
+  swatch: string;
+  surfaceMode: 'light' | 'dark';
+  bgImage?: string;
+  cssBackground: string;
+  primaryColor: string;
+  accentColor: string;
+  titleColor: string;
+  cardHeaderBg: string;
+  defaultOverlay: number;
+  defaultShowSchoolLogo: boolean;
+}
+
+export const PORTAL_PRESETS: Record<PortalPresetId, PortalPresetMeta> = {
+  HCMUE_NAVY: {
+    id: 'HCMUE_NAVY',
+    name: 'Truyền thống HCMUE (Xanh Navy)',
+    shortName: 'HCMUE Navy',
+    summary: 'Trang trọng, chuẩn nhận diện Trường ĐH Sư phạm TP.HCM',
+    swatch: 'linear-gradient(145deg, #0b1f3f 0%, #1e3a5f 60%, #0284c7 100%)',
+    surfaceMode: 'dark',
+    cssBackground: 'linear-gradient(160deg, #091a36 0%, #132e57 48%, #1e3a5f 100%)',
+    primaryColor: '#1e3a5f',
+    accentColor: '#0284c7',
+    titleColor: '#ffffff',
+    cardHeaderBg: 'linear-gradient(135deg, #0f2442 0%, #1e3a5f 100%)',
+    defaultOverlay: 12,
+    defaultShowSchoolLogo: true,
+  },
+  DOAN_2026: {
+    id: 'DOAN_2026',
+    name: 'Đoàn TNCS HCM 2026–2027 (PPT chuẩn)',
+    shortName: 'Đoàn 2026–2027',
+    summary: 'Nền xanh – trắng – cam đào kèm họa tiết hình học Đoàn',
+    swatch: 'linear-gradient(125deg, #7fd4fa, #ffffff, #f5b884)',
+    surfaceMode: 'light',
+    bgImage: '/themes/doan_2026_bg.jpg',
+    cssBackground: 'linear-gradient(125deg, #a8e1fc 0%, #eaf7ff 45%, #ffffff 62%, #fde5cf 88%, #f6ba86 100%)',
+    primaryColor: '#0b67b3',
+    accentColor: '#d92638',
+    titleColor: '#d92638',
+    cardHeaderBg: 'linear-gradient(90deg, #0b67b3 0%, #156082 60%, #e51d2e 100%)',
+    defaultOverlay: 35,
+    defaultShowSchoolLogo: false, // doan_2026_bg.jpg already has logos on top-left unless user toggles on
+  },
+  CEREMONIAL_GOLD: {
+    id: 'CEREMONIAL_GOLD',
+    name: 'Đại hội Trang trọng (Đỏ – Vàng kim)',
+    shortName: 'Đại hội Đỏ – Vàng',
+    summary: 'Tông đỏ thẫm – vàng kim dành cho Đại hội, Lễ kỷ niệm',
+    swatch: 'linear-gradient(135deg, #7f1d1d 0%, #991b1b 55%, #d97706 100%)',
+    surfaceMode: 'dark',
+    cssBackground: 'linear-gradient(155deg, #5c1111 0%, #8b1a1a 52%, #b45309 100%)',
+    primaryColor: '#991b1b',
+    accentColor: '#d97706',
+    titleColor: '#fef3c7',
+    cardHeaderBg: 'linear-gradient(135deg, #7f1d1d 0%, #b91c1c 60%, #d97706 100%)',
+    defaultOverlay: 18,
+    defaultShowSchoolLogo: true,
+  },
+  ACADEMIC_LIGHT: {
+    id: 'ACADEMIC_LIGHT',
+    name: 'Hội thảo Khoa học (Sáng tinh gọn)',
+    shortName: 'Hội thảo Sáng',
+    summary: 'Nền sáng hiện đại, tương phản cao, tối ưu đọc lịch trình',
+    swatch: 'linear-gradient(135deg, #f8fafc 0%, #e0f2fe 65%, #bae6fd 100%)',
+    surfaceMode: 'light',
+    cssBackground: 'linear-gradient(160deg, #f8fafc 0%, #eef6ff 55%, #e2e8f0 100%)',
+    primaryColor: '#1e3a5f',
+    accentColor: '#0284c7',
+    titleColor: '#0f172a',
+    cardHeaderBg: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%)',
+    defaultOverlay: 0,
+    defaultShowSchoolLogo: true,
+  },
+  GALA_DARK: {
+    id: 'GALA_DARK',
+    name: 'Lễ Tuyên dương / Đêm Gala (Tối sang trọng)',
+    shortName: 'Tuyên dương Gala',
+    summary: 'Nền đêm sâu kết hợp ánh vàng kim nổi bật trên di động',
+    swatch: 'linear-gradient(135deg, #090d1a 0%, #172554 65%, #f59e0b 100%)',
+    surfaceMode: 'dark',
+    cssBackground: 'radial-gradient(circle at 20% 0%, #1e3a8a 0%, #0b1120 48%, #050814 100%)',
+    primaryColor: '#1d4ed8',
+    accentColor: '#f59e0b',
+    titleColor: '#fef08a',
+    cardHeaderBg: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 65%, #b45309 100%)',
+    defaultOverlay: 15,
+    defaultShowSchoolLogo: true,
+  },
+};
+
+export const PORTAL_PRESET_LIST: PortalPresetMeta[] = [
+  PORTAL_PRESETS.HCMUE_NAVY,
+  PORTAL_PRESETS.DOAN_2026,
+  PORTAL_PRESETS.CEREMONIAL_GOLD,
+  PORTAL_PRESETS.ACADEMIC_LIGHT,
+  PORTAL_PRESETS.GALA_DARK,
+];
+
+export function resolvePortalPreset(raw?: string | null): PortalPresetMeta {
+  const key = String(raw || '').trim().toUpperCase() as PortalPresetId;
+  if (key && key in PORTAL_PRESETS) return PORTAL_PRESETS[key];
+  return PORTAL_PRESETS.HCMUE_NAVY;
+}
+
+export function getDefaultPortalDesign(presetRaw?: string | null): PortalDesignConfig {
+  const preset = resolvePortalPreset(presetRaw);
+  return {
+    presetId: preset.id,
+    customBgUrl: null,
+    bgOverlayOpacity: preset.defaultOverlay,
+    bgBlur: 0,
+    useCustomColors: false,
+    primaryColor: preset.primaryColor,
+    accentColor: preset.accentColor,
+    titleColor: preset.titleColor,
+    surfaceMode: preset.surfaceMode,
+    heroStyle: 'centered',
+    fontFamily: 'be_vietnam',
+
+    showSchoolLogo: preset.defaultShowSchoolLogo,
+    extraLogos: [],
+    logoSize: 48,
+    logoPosition: 'center_top',
+    orgName: 'TRƯỜNG ĐẠI HỌC SƯ PHẠM TP.HCM',
+    subtitle: '',
+    welcomeBannerText: '',
+    searchLabel: 'Tra cứu vị trí chỗ ngồi & Thẻ đại biểu (nhập MSSV, Mã CB hoặc Họ tên)',
+    searchPlaceholder: 'VD: 52.01.104.040, K189 hoặc Nguyễn Văn...',
+    footerText: 'Hệ thống Quản lý Hoạt động Nhà trường — Trường ĐH Sư phạm TP.HCM',
+
+    showEventMeta: true,
+    showHeroStats: false,
+    showDescription: true,
+    showAgenda: false,
+    agendaTitle: 'Chương trình Hội nghị',
+    agendaItems: [
+      { time: '07:30 – 08:00', title: 'Đón tiếp đại biểu & Check-in', detail: 'Quét thẻ NFC / mã QR tại bàn tiếp đón và ổn định chỗ ngồi' },
+      { time: '08:00 – 08:30', title: 'Khai mạc Hội nghị', detail: 'Chào cờ, tuyên bố lý do, giới thiệu đại biểu' },
+      { time: '08:30 – 11:30', title: 'Nội dung chính & Thảo luận', detail: 'Báo cáo, tham luận và bế mạc' },
+    ],
+    showNotice: false,
+    noticeTitle: 'Lưu ý dành cho Đại biểu',
+    noticeContent:
+      '• Vui lòng có mặt trước giờ khai mạc 15 phút để check-in bằng thẻ hoặc mã QR trên Thẻ đại biểu Online.\n• Ngồi đúng khu vực và số ghế đã phân bổ trên sơ đồ Hội trường.\n• Trang phục lịch sự theo quy định của Ban Tổ chức.',
+    showContact: false,
+    contactTitle: 'Hỗ trợ từ Ban Tổ chức',
+    contactInfo: 'Liên hệ bàn tiếp đón tại sảnh Hội trường nếu cần hỗ trợ tra cứu hoặc điều chỉnh chỗ ngồi.',
+    showDocuments: false,
+    documentsTitle: 'Tài liệu Hội nghị',
+    documents: [],
+
+    showOnlineCard: true,
+    showOnlineCardPhoto: true,
+    showSeatMap: true,
+    allowDownloadPng: true,
+    allowShareLink: true,
+  };
+}
+
+export function resolvePortalDesign(
+  settings?: Record<string, any> | null,
+  layoutOverride?: string | null
+): PortalDesignConfig {
+  const fallbackPreset = layoutOverride || settings?.portalDesign?.presetId || settings?.themeLayout || 'HCMUE_NAVY';
+  const base = getDefaultPortalDesign(fallbackPreset);
+  const raw = settings?.portalDesign;
+  if (!raw || typeof raw !== 'object') {
+    if (layoutOverride) {
+      return getDefaultPortalDesign(layoutOverride);
+    }
+    return base;
+  }
+  const activePreset = layoutOverride
+    ? resolvePortalPreset(layoutOverride)
+    : resolvePortalPreset(raw.presetId || base.presetId);
+  const merged: PortalDesignConfig = {
+    ...base,
+    ...raw,
+    presetId: activePreset.id,
+    extraLogos: Array.isArray(raw.extraLogos)
+      ? raw.extraLogos.filter((x: any) => typeof x === 'string' && x).slice(0, 3)
+      : [],
+    bgOverlayOpacity: Number.isFinite(Number(raw.bgOverlayOpacity))
+      ? Math.max(0, Math.min(92, Number(raw.bgOverlayOpacity)))
+      : base.bgOverlayOpacity,
+    bgBlur: Number.isFinite(Number(raw.bgBlur)) ? Math.max(0, Math.min(12, Number(raw.bgBlur))) : base.bgBlur,
+    logoSize: Number.isFinite(Number(raw.logoSize)) ? Math.max(32, Math.min(72, Number(raw.logoSize))) : base.logoSize,
+    agendaItems: Array.isArray(raw.agendaItems)
+      ? raw.agendaItems
+          .filter((x: any) => x && typeof x === 'object')
+          .map((x: any) => ({
+            time: String(x.time || '').slice(0, 40),
+            title: String(x.title || '').slice(0, 140),
+            detail: x.detail ? String(x.detail).slice(0, 220) : '',
+          }))
+          .slice(0, 20)
+      : base.agendaItems,
+    documents: Array.isArray(raw.documents)
+      ? raw.documents
+          .filter((x: any) => x && typeof x === 'object' && x.url)
+          .map((x: any) => ({
+            label: String(x.label || x.url || '').slice(0, 120),
+            url: String(x.url || '').slice(0, 500),
+          }))
+          .slice(0, 12)
+      : [],
+  };
+  if (layoutOverride && !raw.useCustomColors) {
+    merged.surfaceMode = activePreset.surfaceMode;
+    merged.primaryColor = activePreset.primaryColor;
+    merged.accentColor = activePreset.accentColor;
+    merged.titleColor = activePreset.titleColor;
+  }
+  return merged;
+}

@@ -821,6 +821,15 @@ export default function ConferenceLiveBoardPage() {
   const confSettings = (conference.settings && typeof conference.settings === 'object' ? conference.settings : {}) as Record<string, any>;
   const stageBannerText = hallConfig?.stageLabel || confSettings.stageLabel || 'SÂN KHẤU / ĐOÀN CHỦ TỌA';
   const welcomeTitleText = confSettings.welcomeTitle || 'Chào mừng đại biểu tham dự Hội nghị';
+  const brandOrgName =
+    (typeof confSettings.portalDesign?.orgName === 'string' && confSettings.portalDesign.orgName.trim()) ||
+    (typeof confSettings.badgeDesign?.orgName === 'string' && confSettings.badgeDesign.orgName.trim()) ||
+    'Trường Đại học Sư phạm Thành phố Hồ Chí Minh';
+  const brandExtraLogos: string[] = Array.isArray(confSettings.portalDesign?.extraLogos)
+    ? confSettings.portalDesign.extraLogos.slice(0, 2)
+    : Array.isArray(confSettings.badgeDesign?.extraLogos)
+    ? confSettings.badgeDesign.extraLogos.slice(0, 2)
+    : [];
   const activeSpotlight = spotlight || recentCheckIns[0] || null;
   const spotlightIsStaff = isStaffType(activeSpotlight?.personType);
   const spotlightIsVip = normalizeDelegateRole(activeSpotlight?.delegateRole) === 'VIP';
@@ -982,11 +991,21 @@ export default function ConferenceLiveBoardPage() {
               <ArrowLeft className="w-4 h-4" />
             </Link>
           )}
-          <img
-            src="/logo_hcmue.png"
-            alt="Trường ĐH Sư phạm TP.HCM"
-            className="w-8 h-8 object-contain rounded-lg bg-white p-0.5 shrink-0 border border-slate-200/80"
-          />
+          <div className="flex items-center gap-1.5 shrink-0">
+            <img
+              src="/logo_hcmue.png"
+              alt="Trường ĐH Sư phạm TP.HCM"
+              className="w-8 h-8 object-contain rounded-lg bg-white p-0.5 border border-slate-200/80"
+            />
+            {brandExtraLogos.map((logoUrl, idx) => (
+              <img
+                key={`${logoUrl}-${idx}`}
+                src={logoUrl}
+                alt={`Logo đơn vị ${idx + 1}`}
+                className="w-8 h-8 object-contain rounded-lg bg-white p-0.5 border border-slate-200/80"
+              />
+            ))}
+          </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 min-w-0">
               <h1 className="text-sm sm:text-base lg:text-lg font-extrabold tracking-tight truncate">
@@ -1026,7 +1045,7 @@ export default function ConferenceLiveBoardPage() {
                   {conference.endTime ? ` – ${conference.endTime}` : ''}
                 </span>
               )}
-              <span className="hidden md:inline">Trường Đại học Sư phạm TP.HCM</span>
+              <span className="hidden md:inline truncate max-w-[260px]">{brandOrgName}</span>
             </div>
           </div>
         </div>
@@ -2073,17 +2092,27 @@ export default function ConferenceLiveBoardPage() {
                   : 'border-sky-400/70 bg-[#0f2442]'
               } ${welcomeOverlay.phase === 'EXIT' ? 'animate-hcmue-welcome-out' : 'animate-hcmue-welcome-in'}`}
             >
-              {/* Centered Institutional Header: Logo + School Name + Conference Name + Welcome Title */}
+              {/* Centered Institutional Header: Logos + Org Name + Conference Name + Welcome Title */}
               <div className="flex flex-col items-center text-center gap-2 pb-5 border-b border-white/15">
-                <div className="animate-hcmue-logo-in w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white p-2 ring-2 ring-amber-400/80 shadow-lg flex items-center justify-center">
-                  <img
-                    src="/logo_hcmue.png"
-                    alt="Trường Đại học Sư phạm TP.HCM"
-                    className="w-full h-full object-contain"
-                  />
+                <div className="flex items-center justify-center gap-3">
+                  <div className="animate-hcmue-logo-in w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white p-2 ring-2 ring-amber-400/80 shadow-lg flex items-center justify-center">
+                    <img
+                      src="/logo_hcmue.png"
+                      alt="Trường Đại học Sư phạm TP.HCM"
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                  {brandExtraLogos.map((logoUrl, idx) => (
+                    <div
+                      key={`${logoUrl}-${idx}`}
+                      className="animate-hcmue-logo-in w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white p-2 ring-2 ring-sky-300/70 shadow-lg flex items-center justify-center"
+                    >
+                      <img src={logoUrl} alt={`Logo ${idx + 1}`} className="w-full h-full object-contain" />
+                    </div>
+                  ))}
                 </div>
                 <div className="text-xs sm:text-sm font-bold uppercase tracking-[0.18em] text-sky-200 mt-1">
-                  Trường Đại học Sư phạm Thành phố Hồ Chí Minh
+                  {brandOrgName}
                 </div>
                 <div className="text-lg sm:text-2xl font-extrabold tracking-tight text-white leading-snug max-w-3xl">
                   {conference.name}

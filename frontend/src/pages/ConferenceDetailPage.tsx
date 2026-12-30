@@ -35,10 +35,12 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  Globe,
   QrCode,
 } from 'lucide-react';
 import type { AdminOutletContext } from '../layouts/AdminLayout';
 import ConferenceBadgePrintModal from '../components/ConferenceBadgePrintModal';
+import ConferencePortalDesignModal from '../components/ConferencePortalDesignModal';
 import DateInputVN from '../components/DateInputVN';
 import { appConfirm } from '../components/AppDialog';
 import {
@@ -52,7 +54,7 @@ import {
 } from '../utils/conferenceHall';
 import { api } from '../services/api';
 import { getSocket } from '../services/socket';
-import { CONFERENCE_THEME_LIST, ConferenceThemeId, resolveConferenceTheme } from '../utils/conferenceTheme';
+import { PORTAL_PRESET_LIST, PortalPresetId, resolvePortalPreset } from '../utils/conferenceTheme';
 import { formatDateTimeVN, formatDateVN, vnLabel } from '../utils/format';
 import { toast } from 'sonner';
 
@@ -126,8 +128,9 @@ export default function ConferenceDetailPage() {
     unmatchedFiles: string[];
   } | null>(null);
 
-  // Print Badges Modal
+  // Print Badges Modal & Public Portal Designer Modal
   const [printOpen, setPrintOpen] = useState(false);
+  const [portalDesignOpen, setPortalDesignOpen] = useState(false);
 
   // Import state
   const fileRef = useRef<HTMLInputElement>(null);
@@ -154,7 +157,7 @@ export default function ConferenceDetailPage() {
     status: 'DRAFT',
     welcomeTitle: '',
     stageLabel: 'SÂN KHẤU / ĐOÀN CHỦ TỌA',
-    themeLayout: 'DOAN_2026' as ConferenceThemeId,
+    themeLayout: 'HCMUE_NAVY' as PortalPresetId,
     enablePublicSeatLookup: true,
     trackMaterials: false,
     showLookupQrOnLive: false,
@@ -428,7 +431,7 @@ export default function ConferenceDetailPage() {
       status: conference.status || 'DRAFT',
       welcomeTitle: s.welcomeTitle || '',
       stageLabel: s.stageLabel || 'SÂN KHẤU / ĐOÀN CHỦ TỌA',
-      themeLayout: resolveConferenceTheme(s.themeLayout).id,
+      themeLayout: resolvePortalPreset(s.portalDesign?.presetId || s.themeLayout).id,
       enablePublicSeatLookup: s.enablePublicSeatLookup !== false,
       trackMaterials: Boolean(s.trackMaterials),
       showLookupQrOnLive: Boolean(s.showLookupQrOnLive),
@@ -441,6 +444,8 @@ export default function ConferenceDetailPage() {
     if (savingEdit) return;
     setSavingEdit(true);
     try {
+      const prevPreset = resolvePortalPreset(confSettings.portalDesign?.presetId || confSettings.themeLayout).id;
+      const presetChanged = editForm.themeLayout !== prevPreset;
       await api.patch(`/conferences/${id}`, {
         code: editForm.code,
         name: editForm.name,
@@ -455,6 +460,18 @@ export default function ConferenceDetailPage() {
           welcomeTitle: editForm.welcomeTitle,
           stageLabel: editForm.stageLabel,
           themeLayout: editForm.themeLayout,
+          ...(presetChanged && confSettings.portalDesign
+            ? {
+                portalDesign: {
+                  ...confSettings.portalDesign,
+                  presetId: editForm.themeLayout,
+                  surfaceMode: resolvePortalPreset(editForm.themeLayout).surfaceMode,
+                  primaryColor: resolvePortalPreset(editForm.themeLayout).primaryColor,
+                  accentColor: resolvePortalPreset(editForm.themeLayout).accentColor,
+                  titleColor: resolvePortalPreset(editForm.themeLayout).titleColor,
+                },
+              }
+            : {}),
           enablePublicSeatLookup: editForm.enablePublicSeatLookup,
           trackMaterials: editForm.trackMaterials,
           showLookupQrOnLive: editForm.showLookupQrOnLive,
@@ -653,7 +670,7 @@ export default function ConferenceDetailPage() {
     setPEditForm({
       fullNameSnapshot: p.fullNameSnapshot || p.student?.fullName || '',
       departmentSnapshot: p.departmentSnapshot || p.student?.department || '',
-      positionSnapshot: p.positionSnapshot || (isStaffRecord(p) ? p.student?.position : p.student?.cohort) || '',
+      positionSnapshot: p.positionSnapshot || (isStaffRecord(p) ? p.student?.position : '') || '',
       delegateRole: normalizeDelegateRole(p.delegateRole),
       status: p.checkedInAt ? 'CHECKED_IN' : p.status || 'REGISTERED',
       seatCode: p.seatCode || '',
@@ -991,6 +1008,15 @@ export default function ConferenceDetailPage() {
           >
             <Printer className="h-3.5 w-3.5" /> In thẻ
           </button>
+          {isManager && (
+            <button
+              type="button"
+              onClick={() => setPortalDesignOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-sky-200 dark:border-sky-800 bg-sky-50/70 dark:bg-sky-950/40 hover:bg-sky-100 px-3 py-2 text-xs font-semibold text-[#0b67b3] dark:text-sky-300"
+            >
+              <Globe className="h-3.5 w-3.5" /> Thiết kế Cổng
+            </button>
+          )}
           <Link
             to={`/admin/conferences/${id}/seats`}
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200"
@@ -1411,7 +1437,7 @@ export default function ConferenceDetailPage() {
                           {p.departmentSnapshot || p.student?.department || '—'}
                         </td>
                         <td className="py-2.5 px-3 text-slate-500 dark:text-slate-400">
-                          {p.positionSnapshot || (isStaff ? p.student?.position : p.student?.cohort) || '—'}
+                          {p.positionSnapshot || (isStaff ? p.student?.position : '') || '—'}
                         </td>
                         <td className="py-2.5 px-3 text-center">
                           {isEditingSeat ? (
@@ -2126,6 +2152,15 @@ export default function ConferenceDetailPage() {
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
+                  {isManager && (
+                    <button
+                      type="button"
+                      onClick={() => setPortalDesignOpen(true)}
+                      className="inline-flex items-center gap-1 rounded-xl bg-[#1e3a5f] hover:bg-[#162d4a] text-white px-3 py-1.5 font-semibold"
+                    >
+                      <Globe className="h-3.5 w-3.5" /> Thiết kế trang Cổng riêng
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
@@ -3033,15 +3068,27 @@ export default function ConferenceDetailPage() {
                     />
                   </div>
                   <div className="sm:col-span-2">
-                    <label className="block text-[11px] font-semibold mb-1">
-                      Giao diện / Layout nền (Trang tra cứu &amp; Thẻ Đại biểu Online / In thẻ)
-                    </label>
+                    <div className="flex items-center justify-between gap-2 mb-1">
+                      <label className="block text-[11px] font-semibold">
+                        Giao diện / Layout nền Cổng tra cứu
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditOpen(false);
+                          setPortalDesignOpen(true);
+                        }}
+                        className="text-[11px] font-bold text-[#0b67b3] dark:text-sky-400 hover:underline"
+                      >
+                        Mở Studio Thiết kế Cổng chi tiết →
+                      </button>
+                    </div>
                     <select
                       value={editForm.themeLayout}
-                      onChange={(e) => setEditForm({ ...editForm, themeLayout: e.target.value as ConferenceThemeId })}
+                      onChange={(e) => setEditForm({ ...editForm, themeLayout: e.target.value as PortalPresetId })}
                       className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5"
                     >
-                      {CONFERENCE_THEME_LIST.map((t) => (
+                      {PORTAL_PRESET_LIST.map((t) => (
                         <option key={t.id} value={t.id}>
                           {t.name}
                         </option>
@@ -3096,6 +3143,19 @@ export default function ConferenceDetailPage() {
           participants={filteredParticipants}
           preselectedIds={selectedRowIds}
           onClose={() => setPrintOpen(false)}
+          onSaved={() => void loadAll(true)}
+        />
+      )}
+
+      {/* Per-Conference Public Portal Designer Modal */}
+      {portalDesignOpen && (
+        <ConferencePortalDesignModal
+          conference={{
+            ...conference,
+            totalParticipants: stats.total,
+            checkedInCount: stats.checked,
+          }}
+          onClose={() => setPortalDesignOpen(false)}
           onSaved={() => void loadAll(true)}
         />
       )}

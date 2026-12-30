@@ -28,6 +28,7 @@ import { api } from '../services/api';
 import { getSocket } from '../services/socket';
 import { formatDateVN, vnLabel } from '../utils/format';
 import { getDefaultSeatMapForLocation, HCMUE_HALL_OPTIONS, isHallBLocation } from '../utils/conferenceHall';
+import { PORTAL_PRESET_LIST, PortalPresetId, resolvePortalPreset } from '../utils/conferenceTheme';
 import { toast } from 'sonner';
 
 const STATUS_BADGE: Record<string, string> = {
@@ -55,6 +56,7 @@ interface ConferenceFormState {
   status: string;
   welcomeTitle: string;
   stageLabel: string;
+  themeLayout: PortalPresetId;
   enablePublicSeatLookup: boolean;
   trackMaterials: boolean;
   showLookupQrOnLive: boolean;
@@ -71,6 +73,7 @@ const EMPTY_FORM: ConferenceFormState = {
   status: 'DRAFT',
   welcomeTitle: '',
   stageLabel: 'SÂN KHẤU — HỘI TRƯỜNG B',
+  themeLayout: 'HCMUE_NAVY',
   enablePublicSeatLookup: true,
   trackMaterials: false,
   showLookupQrOnLive: false,
@@ -159,6 +162,7 @@ export default function ConferencesPage() {
       status: item.status || 'DRAFT',
       welcomeTitle: s.welcomeTitle || '',
       stageLabel: s.stageLabel || 'SÂN KHẤU / ĐOÀN CHỦ TỌA',
+      themeLayout: resolvePortalPreset(s.portalDesign?.presetId || s.themeLayout).id,
       enablePublicSeatLookup: s.enablePublicSeatLookup !== false,
       trackMaterials: Boolean(s.trackMaterials),
       showLookupQrOnLive: Boolean(s.showLookupQrOnLive),
@@ -199,6 +203,7 @@ export default function ConferencesPage() {
         settings: {
           welcomeTitle: form.welcomeTitle,
           stageLabel: form.stageLabel,
+          themeLayout: form.themeLayout,
           enablePublicSeatLookup: form.enablePublicSeatLookup,
           trackMaterials: form.trackMaterials,
           showLookupQrOnLive: form.showLookupQrOnLive,
@@ -778,6 +783,22 @@ export default function ConferencesPage() {
                       placeholder="SÂN KHẤU / ĐOÀN CHỦ TỌA"
                       className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs"
                     />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                      Giao diện mặc định (Cổng tra cứu &amp; Thẻ Online — tùy chỉnh sâu hơn ở mục Thiết kế Cổng)
+                    </label>
+                    <select
+                      value={form.themeLayout}
+                      onChange={(e) => setForm({ ...form, themeLayout: e.target.value as PortalPresetId })}
+                      className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs"
+                    >
+                      {PORTAL_PRESET_LIST.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-x-5 gap-y-2 pt-1">

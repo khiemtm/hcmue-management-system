@@ -760,7 +760,92 @@ router.delete('/:id/badge-logo', requireConferenceManager, async (req: Request, 
   const confId = String(req.params.id);
   const rawUrl = String(req.query.url || req.body?.url || '');
   const baseName = path.posix.basename(rawUrl.split('?')[0]);
-  if (!/^badge-logo-\d+\.(jpg|jpeg|png|webp)$/.test(baseName)) {
+  if (!/^(badge|portal)-logo-\d+\.(jpg|jpeg|png|webp)$/.test(baseName)) {
+    res.status(400).json({ success: false, message: 'Tên tệp logo không hợp lệ' });
+    return;
+  }
+  const target = path.join(CONF_PHOTOS_DIR, confId, baseName);
+  if (fs.existsSync(target)) fs.unlinkSync(target);
+  res.json({ success: true, message: 'Đã xóa logo phụ' });
+});
+
+router.post(
+  '/:id/portal-background',
+  requireConferenceManager,
+  uploadPhoto.single('photo'),
+  async (req: Request, res: Response) => {
+    if (!req.file?.buffer) {
+      res.status(400).json({ success: false, message: 'Vui lòng chọn tệp ảnh nền Cổng tra cứu (JPG, PNG, WEBP, tối đa 50MB)' });
+      return;
+    }
+    const detected = detectImageExt(req.file.buffer);
+    if (!detected) {
+      res.status(400).json({ success: false, message: 'Định dạng ảnh không hợp lệ (chỉ hỗ trợ JPG, PNG, WEBP)' });
+      return;
+    }
+    const confId = String(req.params.id);
+    const conf = await prisma.conference.findUnique({ where: { id: confId }, select: { id: true } });
+    if (!conf) {
+      res.status(404).json({ success: false, message: 'Không tìm thấy Hội nghị' });
+      return;
+    }
+    const dir = path.join(CONF_PHOTOS_DIR, confId);
+    fs.mkdirSync(dir, { recursive: true });
+    for (const oldExt of ['jpg', 'jpeg', 'png', 'webp']) {
+      const oldPath = path.join(dir, `portal-bg.${oldExt}`);
+      if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+    }
+    const fileName = `portal-bg.${detected.ext}`;
+    fs.writeFileSync(path.join(dir, fileName), req.file.buffer);
+    const portalBackgroundUrl = `/api/conferences/photos/${confId}/${fileName}?v=${Date.now()}`;
+    res.json({ success: true, message: 'Đã tải ảnh nền riêng cho Cổng tra cứu', data: { portalBackgroundUrl } });
+  }
+);
+
+router.delete('/:id/portal-background', requireConferenceManager, async (req: Request, res: Response) => {
+  const confId = String(req.params.id);
+  const dir = path.join(CONF_PHOTOS_DIR, confId);
+  for (const oldExt of ['jpg', 'jpeg', 'png', 'webp']) {
+    const oldPath = path.join(dir, `portal-bg.${oldExt}`);
+    if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+  }
+  res.json({ success: true, message: 'Đã xóa ảnh nền riêng của Cổng tra cứu' });
+});
+
+router.post(
+  '/:id/portal-logo',
+  requireConferenceManager,
+  uploadPhoto.single('photo'),
+  async (req: Request, res: Response) => {
+    if (!req.file?.buffer) {
+      res.status(400).json({ success: false, message: 'Vui lòng chọn tệp logo (PNG, JPG, WEBP, tối đa 50MB)' });
+      return;
+    }
+    const detected = detectImageExt(req.file.buffer);
+    if (!detected) {
+      res.status(400).json({ success: false, message: 'Định dạng logo không hợp lệ (chỉ hỗ trợ PNG, JPG, WEBP)' });
+      return;
+    }
+    const confId = String(req.params.id);
+    const conf = await prisma.conference.findUnique({ where: { id: confId }, select: { id: true } });
+    if (!conf) {
+      res.status(404).json({ success: false, message: 'Không tìm thấy Hội nghị' });
+      return;
+    }
+    const dir = path.join(CONF_PHOTOS_DIR, confId);
+    fs.mkdirSync(dir, { recursive: true });
+    const fileName = `portal-logo-${Date.now()}.${detected.ext}`;
+    fs.writeFileSync(path.join(dir, fileName), req.file.buffer);
+    const logoUrl = `/api/conferences/photos/${confId}/${fileName}`;
+    res.json({ success: true, message: 'Đã tải lên logo đơn vị cho Cổng tra cứu', data: { logoUrl, fileName } });
+  }
+);
+
+router.delete('/:id/portal-logo', requireConferenceManager, async (req: Request, res: Response) => {
+  const confId = String(req.params.id);
+  const rawUrl = String(req.query.url || req.body?.url || '');
+  const baseName = path.posix.basename(rawUrl.split('?')[0]);
+  if (!/^(badge|portal)-logo-\d+\.(jpg|jpeg|png|webp)$/.test(baseName)) {
     res.status(400).json({ success: false, message: 'Tên tệp logo không hợp lệ' });
     return;
   }

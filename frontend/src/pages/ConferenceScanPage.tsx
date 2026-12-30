@@ -535,10 +535,10 @@ export default function ConferenceScanPage() {
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-4 min-w-0">
-                  {/* Only render student ID card photo for SINH_VIEN (never for staff!) */}
-                  {!isStaffResult && resultPhotoOk && result.participant.personCode && (
+                  {/* Show per-conference custom photo or official ID photo for BOTH staff & students */}
+                  {resultPhotoOk && (result.participant.photoUrl || result.participant.personCode) && (
                     <img
-                      src={`/api/students/photo/${encodeURIComponent(result.participant.personCode)}`}
+                      src={result.participant.photoUrl || `/api/students/photo/${encodeURIComponent(result.participant.personCode)}`}
                       alt={result.participant.fullName}
                       onError={() => setResultPhotoOk(false)}
                       className="w-16 h-20 rounded-xl object-cover border border-black/10 shrink-0 bg-white"
@@ -565,7 +565,7 @@ export default function ConferenceScanPage() {
                     </div>
                     <div className="text-xs opacity-90">
                       {result.participant.department || 'Chưa rõ đơn vị'}
-                      {isStaffResult && result.participant.position ? ` · ${result.participant.position}` : ''}
+                      {result.participant.position ? ` · ${result.participant.position}` : ''}
                     </div>
                     {result.participant.notes && (
                       <div className="text-xs font-semibold text-amber-800 dark:text-amber-300">Ghi chú: {result.participant.notes}</div>

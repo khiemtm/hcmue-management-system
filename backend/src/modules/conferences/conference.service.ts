@@ -356,6 +356,17 @@ function parseConferenceStats(row?: ConferenceStatsRow) {
   };
 }
 
+function sanitizePlainJsonObject(raw: unknown, maxBytes = 64000): Record<string, unknown> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  try {
+    const serialized = JSON.stringify(raw);
+    if (serialized.length > maxBytes) return undefined;
+    return JSON.parse(serialized) as Record<string, unknown>;
+  } catch {
+    return undefined;
+  }
+}
+
 function sanitizeConferenceSettings(raw: unknown): Record<string, unknown> | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
   const src = raw as Record<string, unknown>;
@@ -363,6 +374,7 @@ function sanitizeConferenceSettings(raw: unknown): Record<string, unknown> | und
   if (typeof src.welcomeTitle === 'string') out.welcomeTitle = src.welcomeTitle.trim().slice(0, 160);
   if (typeof src.welcomeSubtitle === 'string') out.welcomeSubtitle = src.welcomeSubtitle.trim().slice(0, 200);
   if (typeof src.stageLabel === 'string') out.stageLabel = src.stageLabel.trim().slice(0, 120);
+  if (typeof src.themeLayout === 'string') out.themeLayout = src.themeLayout.trim().slice(0, 40);
   if (typeof src.honorBackgroundUrl === 'string' || src.honorBackgroundUrl === null) {
     out.honorBackgroundUrl = src.honorBackgroundUrl;
   }
@@ -370,6 +382,18 @@ function sanitizeConferenceSettings(raw: unknown): Record<string, unknown> | und
   if (typeof src.allowWalkIn === 'boolean') out.allowWalkIn = src.allowWalkIn;
   if (typeof src.trackMaterials === 'boolean') out.trackMaterials = src.trackMaterials;
   if (typeof src.showLookupQrOnLive === 'boolean') out.showLookupQrOnLive = src.showLookupQrOnLive;
+  if (src.badgeDesign !== undefined) {
+    const cleanBadge = sanitizePlainJsonObject(src.badgeDesign, 48000);
+    if (cleanBadge) out.badgeDesign = cleanBadge;
+  }
+  if (src.portalDesign !== undefined) {
+    const cleanPortal = sanitizePlainJsonObject(src.portalDesign, 64000);
+    if (cleanPortal) out.portalDesign = cleanPortal;
+  }
+  if (src.liveDesign !== undefined) {
+    const cleanLive = sanitizePlainJsonObject(src.liveDesign, 32000);
+    if (cleanLive) out.liveDesign = cleanLive;
+  }
   return out;
 }
 
@@ -1325,8 +1349,7 @@ export class ConferenceService {
             departmentSnapshot: m.department?.trim() || person.department,
             positionSnapshot:
               m.position?.trim() ||
-              person.position ||
-              (!isStaffPersonType(person.personType) && person.cohort ? `Sinh viên ${person.cohort}` : null),
+              (isStaffPersonType(person.personType) ? person.position || null : null),
             delegateRole: normalizeDelegateRole(m.delegateRole || defaultRole),
             seatCode: m.seatCode?.trim().toUpperCase() || null,
             notes: m.notes?.trim() || null,
@@ -2304,7 +2327,16 @@ export class ConferenceService {
       err.httpStatus = 403;
       throw err;
     }
-    return conf;
+    const statsMap = await this.fetchConferenceStatsMap([conf.id]);
+    const stats = statsMap.get(conf.id) || parseConferenceStats();
+    return {
+      ...conf,
+      publicStats: {
+        totalParticipants: stats.totalParticipants,
+        checkedInCount: stats.checkedInCount,
+        assignedSeatsCount: stats.assignedSeatsCount,
+      },
+    };
   }
 
   static async publicSearchSeat(codeOrId: string, query: string) {

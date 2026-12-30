@@ -295,9 +295,9 @@ export default function ConferenceBadgePrintModal({
   };
 
   const copyOnlinePortalLink = () => {
-    const url = `${window.location.origin}/conference-seat/${encodeURIComponent(conference.code)}?layout=${design.themeId}`;
+    const url = `${window.location.origin}/conference-seat/${encodeURIComponent(conference.code)}`;
     navigator.clipboard?.writeText(url);
-    toast.success(`Đã sao chép link Thẻ Đại biểu Online (${theme.shortName})`);
+    toast.success('Đã sao chép đường dẫn Cổng Tra cứu & Thẻ Đại biểu Online');
   };
 
   const handleExportPresetJson = () => {
