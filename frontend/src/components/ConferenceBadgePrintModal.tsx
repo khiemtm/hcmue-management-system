@@ -794,7 +794,7 @@ export default function ConferenceBadgePrintModal({
 
             {/* TAB 1: TEMPLATES, SIZE & PRINT PRODUCTION */}
             {editorTab === 'TEMPLATE' && (
-              <div className="space-y-3.5">
+              <div key="badge-tab-tpl" className="space-y-3.5 hcmue-tab-enter">
                 <div>
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                   <label className="font-bold text-slate-700 dark:text-slate-200">Mẫu dựng sẵn (1-Click áp dụng nhanh)</label>
@@ -961,7 +961,7 @@ export default function ConferenceBadgePrintModal({
 
             {/* TAB 2: BACKGROUND, MULTI-LOGO & COLORS */}
             {editorTab === 'STYLE' && (
-              <div className="space-y-3.5">
+              <div key="badge-tab-style" className="space-y-3.5 hcmue-tab-enter">
                 {/* Multi-logo manager */}
                 <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-3 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1222,7 +1222,7 @@ export default function ConferenceBadgePrintModal({
 
             {/* TAB 3: TYPOGRAPHY, TEXTS & PORTRAIT STYLE */}
             {editorTab === 'TEXT' && (
-              <div className="space-y-3">
+              <div key="badge-tab-text" className="space-y-3 hcmue-tab-enter">
                 <div>
                   <label className="block font-semibold mb-1">Đơn vị tổ chức (dòng trên cùng)</label>
                   <input
@@ -1399,7 +1399,7 @@ export default function ConferenceBadgePrintModal({
 
             {/* TAB 4: FIELDS, BACK SIDE (2-SIDED) & SCOPE */}
             {editorTab === 'FIELDS' && (
-              <div className="space-y-3.5">
+              <div key="badge-tab-fields" className="space-y-3.5 hcmue-tab-enter">
                 <div>
                   <label className="block font-bold text-slate-700 dark:text-slate-200 mb-1.5">Thành phần hiển thị trên mặt trước</label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
@@ -1558,12 +1558,13 @@ export default function ConferenceBadgePrintModal({
             <div className="flex-1 w-full flex items-center justify-center py-2 overflow-hidden">
               {sample ? (
                 <div
+                  key={previewSide}
                   style={{
                     transform: `scale(${previewZoom / 100})`,
                     transformOrigin: 'center',
                     fontFamily: fontCss,
                   }}
-                  className="transition-transform duration-150 w-full flex justify-center"
+                  className="transition-transform duration-200 w-full flex justify-center hcmue-card-flip"
                 >
                   {previewSide === 'back' ? (
                     <div

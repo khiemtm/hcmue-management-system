@@ -347,7 +347,7 @@ export default function StaffDetailPage() {
         ))}
       </div>
 
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 text-xs">
+      <div key={tab} className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-5 text-xs hcmue-tab-enter">
         {tab === 'INFO' && (
           <form onSubmit={handleSaveInfo} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pb-3 border-b border-slate-100 dark:border-slate-800">

@@ -1146,7 +1146,7 @@ export default function ConferenceDetailPage() {
       {/* TAB 1: PARTICIPANTS (Paginated + Roles + Notes + Materials + Bulk)  */}
       {/* =================================================================== */}
       {activeTab === 'PARTICIPANTS' && (
-        <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+        <section key="tab-participants" className="hcmue-tab-enter rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
           <div className="p-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]">
               <div className="relative flex-1 min-w-[180px] max-w-xs">
@@ -1616,7 +1616,7 @@ export default function ConferenceDetailPage() {
       {/* TAB 2: EXECUTIVE ANALYTICS & DEPARTMENT BREAKDOWN                   */}
       {/* =================================================================== */}
       {activeTab === 'ANALYTICS' && (
-        <section className="space-y-4 text-xs">
+        <section key="tab-analytics" className="hcmue-tab-enter space-y-4 text-xs">
           {!analytics ? (
             <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-12 text-center text-slate-400">
               Đang tổng hợp báo cáo thống kê…
@@ -1797,7 +1797,7 @@ export default function ConferenceDetailPage() {
       {/* TAB 3: IMPORT EXCEL                                                 */}
       {/* =================================================================== */}
       {activeTab === 'IMPORT' && isManager && (
-        <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4 text-xs">
+        <section key="tab-import" className="hcmue-tab-enter rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4 text-xs">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">Import thông tin đại biểu riêng cho Hội nghị từ Excel (.xlsx)</h2>
@@ -2039,7 +2039,7 @@ export default function ConferenceDetailPage() {
       {/* TAB 4: SHARE LINKS (LED DISPLAY + PUBLIC SEAT LOOKUP) & EVENTS LOG  */}
       {/* =================================================================== */}
       {activeTab === 'EVENTS' && (
-        <div className="space-y-4 text-xs">
+        <div key="tab-events" className="hcmue-tab-enter space-y-4 text-xs">
           {/* Share Links & QR Panel */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* 1. Standalone LED / TV Live Display Link */}

@@ -247,7 +247,7 @@ export function AppDialogHost() {
       <form
         onSubmit={handleConfirm}
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden animate-hcmue-welcome-in"
+        className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden"
       >
         <div className="p-5 flex items-start gap-3.5">
           <div className={`w-10 h-10 rounded-xl shrink-0 flex items-center justify-center ${iconBoxCls}`}>

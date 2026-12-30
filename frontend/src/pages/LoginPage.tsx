@@ -37,7 +37,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-4">
-      <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-8">
+      <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-xl shadow-sm border border-slate-200 dark:border-slate-800 p-8 hcmue-page-enter">
         <div className="flex flex-col items-center text-center mb-7">
           <img src="/logo_hcmue.png" alt="Trường ĐH Sư phạm TP.HCM" className="w-12 h-12 object-contain mb-3" />
           <h1 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white">

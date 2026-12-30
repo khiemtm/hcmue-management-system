@@ -274,7 +274,7 @@ export default function ConferenceSeatLookupPage() {
       <div className="relative z-10 flex-1 flex flex-col justify-between pb-10">
         <div>
           {/* Hero Header (3 Customizable Layouts: centered | banner_card | minimal) */}
-          <header className="px-3 sm:px-5 pt-7 sm:pt-9 pb-5 max-w-4xl mx-auto">
+          <header className="px-3 sm:px-5 pt-7 sm:pt-9 pb-5 max-w-4xl mx-auto hcmue-page-enter">
             <div
               className={`${
                 portal.heroStyle === 'banner_card'
@@ -510,7 +510,8 @@ export default function ConferenceSeatLookupPage() {
 
                 return (
                   <div
-                    className="rounded-2xl bg-white/96 backdrop-blur-sm border-2 shadow-2xl overflow-hidden"
+                    key={selected.id}
+                    className="rounded-2xl bg-white/96 backdrop-blur-sm border-2 shadow-2xl overflow-hidden hcmue-tab-enter"
                     style={{ borderColor: isVip ? '#d97706' : effectiveAccent }}
                   >
                     {/* Card Header */}
@@ -818,7 +819,7 @@ export default function ConferenceSeatLookupPage() {
 
             {/* Per-Conference Information Modules (Agenda, Notice, Documents, Contact) */}
             {hasContentModules && (
-              <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+              <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-4 pt-1 hcmue-stagger">
                 {portal.showAgenda && portal.agendaItems.length > 0 && (
                   <section
                     className={`rounded-2xl bg-white/94 backdrop-blur-sm border border-slate-200/90 shadow-lg p-4 sm:p-5 space-y-3 ${

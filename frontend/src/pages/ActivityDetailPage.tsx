@@ -351,7 +351,7 @@ export default function ActivityDetailPage() {
       </div>
 
       {/* Tab Content */}
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6">
+      <div key={tab} className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 hcmue-tab-enter">
         {tab === 'OVERVIEW' && (
           <form onSubmit={handleSaveOverview} className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
             <div className="md:col-span-2">

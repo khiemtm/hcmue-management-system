@@ -333,7 +333,7 @@ export default function ConferencesPage() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 hcmue-stagger">
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
           <div className="flex items-center justify-between text-xs text-slate-500">
             <span>Tổng Hội nghị</span>
@@ -430,7 +430,7 @@ export default function ConferencesPage() {
           )}
         </div>
       ) : (
-        <div className="grid gap-3">
+        <div className="grid gap-3 hcmue-stagger">
           {filtered.map((item) => {
             const totalP = item.totalParticipants ?? item._count?.participants ?? 0;
             const checkedP = item.checkedInCount ?? 0;
@@ -443,7 +443,7 @@ export default function ConferencesPage() {
             return (
               <div
                 key={item.id}
-                className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 hover:border-slate-300 dark:hover:border-slate-700 transition overflow-hidden"
+                className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 hover:border-slate-300 dark:hover:border-slate-700 hcmue-card-interactive overflow-hidden"
               >
                 <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">

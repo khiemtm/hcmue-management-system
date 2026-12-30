@@ -157,14 +157,14 @@ export default function DashboardPage() {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 hcmue-stagger">
         {cards.map((c) => {
           const Icon = c.icon;
           return (
             <Link
               key={c.label}
               to={c.to}
-              className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
+              className="group bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 hover:border-[#1e3a5f]/35 dark:hover:border-sky-500/40 hcmue-card-interactive"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -174,8 +174,8 @@ export default function DashboardPage() {
                   </div>
                   <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-1">{c.sub}</div>
                 </div>
-                <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">
-                  <Icon className="w-4 h-4" />
+                <div className="p-2 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 group-hover:bg-[#1e3a5f] group-hover:text-white dark:group-hover:bg-sky-500/20 dark:group-hover:text-sky-300 transition-all duration-200 shrink-0">
+                  <Icon className="w-4 h-4 transition-transform duration-200 group-hover:scale-110" />
                 </div>
               </div>
             </Link>

@@ -102,7 +102,7 @@ export default function LogsPage() {
         </button>
       </div>
 
-      <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-x-auto">
+      <div key={tab} className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-x-auto hcmue-tab-enter">
         {tab === 'SCAN' ? (
           <table className="w-full text-left text-xs">
             <thead>

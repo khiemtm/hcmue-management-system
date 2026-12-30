@@ -55,7 +55,7 @@ export default function PublicLayout({ title, subtitle, children }: Props) {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-5">
+      <main key={pathname} className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-5 hcmue-page-enter">
         <div className="space-y-1 border-b border-slate-200 dark:border-slate-800 pb-4">
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">{title}</h1>
           {subtitle && <p className="text-xs text-slate-500 dark:text-slate-400">{subtitle}</p>}

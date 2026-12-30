@@ -851,7 +851,7 @@ export default function ConferenceLiveBoardPage() {
       honorPinned || (honoreesList.length > 0 ? honoreesList[honorRotateIdx % honoreesList.length] : null);
 
     return (
-      <div className="relative w-screen h-screen bg-black overflow-hidden select-none flex items-center justify-center">
+      <div data-no-ripple className="relative w-screen h-screen bg-black overflow-hidden select-none flex items-center justify-center">
         {/* Invisible Hover-Only Operator Controls (hidden until cursor hovers top-right corner) */}
         <div className="fixed top-3 right-3 z-50 flex items-center gap-1.5 opacity-0 hover:opacity-100 focus-within:opacity-100 transition-opacity duration-200 bg-slate-900/80 backdrop-blur-xs text-white px-2.5 py-1.5 rounded-xl text-xs shadow-lg">
           <button
@@ -1980,7 +1980,7 @@ export default function ConferenceLiveBoardPage() {
 
             {/* TAB 2: FULL DEPARTMENT LEADERBOARD */}
             {viewTab === 'DEPARTMENTS' && (
-              <div className="flex-1 overflow-y-auto p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 content-start">
+              <div key="live-depts" className="hcmue-tab-enter flex-1 overflow-y-auto p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 content-start">
                 {filteredDepartments.length === 0 ? (
                   <div className={`col-span-full py-12 text-center text-xs ${mutedText}`}>
                     Không tìm thấy đơn vị phù hợp
@@ -2036,7 +2036,7 @@ export default function ConferenceLiveBoardPage() {
 
             {/* TAB 3: CHECK-IN VELOCITY TIMELINE */}
             {viewTab === 'TIMELINE' && (
-              <div className="flex-1 p-5 flex flex-col justify-between">
+              <div key="live-timeline" className="hcmue-tab-enter flex-1 p-5 flex flex-col justify-between">
                 <div className="flex items-center justify-between">
                   <div>
                     <div className="text-sm font-bold">Biểu đồ nhịp độ Check-in theo thời gian</div>

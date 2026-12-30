@@ -523,7 +523,7 @@ export default function RoomBookingPage() {
 
       {/* TAB 1: BOOK */}
       {tab === 'BOOK' && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-5">
+        <div key="rb-book" className="hcmue-tab-enter bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-5">
           <div className="flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
             <CalendarDays className="w-4 h-4 text-[#1e3a5f] dark:text-sky-400" />
             <h2 className="text-sm font-bold text-slate-900 dark:text-white">Thông tin đăng ký mượn phòng</h2>
@@ -650,7 +650,7 @@ export default function RoomBookingPage() {
 
       {/* TAB 2: LOOKUP */}
       {tab === 'LOOKUP' && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+        <div key="rb-lookup" className="hcmue-tab-enter bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 text-xs print:hidden">
             <div>
               <label className="block font-semibold text-slate-600 dark:text-slate-300 mb-1">Từ ngày</label>
@@ -790,7 +790,7 @@ export default function RoomBookingPage() {
 
       {/* TAB 3: MINE */}
       {tab === 'MINE' && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4 text-xs">
+        <div key="rb-mine" className="hcmue-tab-enter bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4 text-xs">
           <form onSubmit={loadMyBookings} className="flex flex-wrap gap-2">
             <input
               value={myMssv}
@@ -836,7 +836,7 @@ export default function RoomBookingPage() {
 
       {/* TAB 4: MANAGE CAMPUSES & ROOMS */}
       {tab === 'MANAGE' && canManageRooms && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 text-xs">
+        <div key="rb-manage" className="hcmue-tab-enter grid grid-cols-1 lg:grid-cols-2 gap-5 text-xs">
           {/* Add Campus & Add Room forms */}
           <div className="space-y-4">
             <form

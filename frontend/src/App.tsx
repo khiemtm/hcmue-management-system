@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { Toaster } from 'sonner';
 import { AppDialogHost } from './components/AppDialog';
+import GlobalMotionEngine from './components/GlobalMotionEngine';
 
 class AppErrorBoundary extends React.Component<
   { children: React.ReactNode },
@@ -124,6 +125,7 @@ export default function App() {
   return (
     <AppErrorBoundary>
       <BrowserRouter>
+        <GlobalMotionEngine />
         <Toaster position="top-right" richColors />
         <AppDialogHost />
         <Routes>

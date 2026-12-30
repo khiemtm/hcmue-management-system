@@ -116,7 +116,7 @@ export default function SettingsPage() {
       </div>
 
       {tab === 'SECURITY' && (
-        <form onSubmit={handleChangePassword} className="max-w-lg bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+        <form key="st-sec" onSubmit={handleChangePassword} className="hcmue-tab-enter max-w-lg bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
           <h2 className="text-sm font-bold text-slate-900 dark:text-white">Đổi mật khẩu tài khoản quản trị</h2>
           <div>
             <label htmlFor="settings-current-password" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
@@ -173,7 +173,7 @@ export default function SettingsPage() {
       )}
 
       {tab === 'DISPLAY' && (
-        <form onSubmit={saveSettings} className="max-w-2xl bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-5 text-xs">
+        <form key="st-disp" onSubmit={saveSettings} className="hcmue-tab-enter max-w-2xl bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-5 text-xs">
           <div className="flex items-center justify-between gap-4">
             <div>
               <div className="font-bold text-slate-900 dark:text-white">Âm thanh phản hồi khi quét</div>
@@ -182,9 +182,9 @@ export default function SettingsPage() {
             <button
               type="button"
               onClick={() => toggleBool('SCAN_SOUND_ENABLED')}
-              className={`w-11 h-6 rounded-full transition relative shrink-0 ${isTrue('SCAN_SOUND_ENABLED') ? 'bg-[#1e3a5f]' : 'bg-slate-300 dark:bg-slate-700'}`}
+              className={`w-11 h-6 rounded-full transition-colors duration-200 relative shrink-0 ${isTrue('SCAN_SOUND_ENABLED') ? 'bg-[#1e3a5f]' : 'bg-slate-300 dark:bg-slate-700'}`}
             >
-              <span className={`block w-4 h-4 rounded-full bg-white absolute top-1 transition ${isTrue('SCAN_SOUND_ENABLED') ? 'left-6' : 'left-1'}`} />
+              <span className={`block w-4 h-4 rounded-full bg-white shadow-xs absolute top-1 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${isTrue('SCAN_SOUND_ENABLED') ? 'left-6' : 'left-1'}`} />
             </button>
           </div>
 
@@ -242,7 +242,7 @@ export default function SettingsPage() {
       )}
 
       {tab === 'ATTENDANCE' && (
-        <form onSubmit={saveSettings} className="max-w-2xl bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4 text-xs">
+        <form key="st-att" onSubmit={saveSettings} className="hcmue-tab-enter max-w-2xl bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4 text-xs">
           <label className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-700 pb-4 font-semibold text-slate-800 dark:text-slate-200">
             <input
               type="checkbox"
@@ -304,7 +304,7 @@ export default function SettingsPage() {
       )}
 
       {tab === 'INTEGRATION' && (
-        <div className="max-w-2xl bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4 text-xs">
+        <div key="st-int" className="hcmue-tab-enter max-w-2xl bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 space-y-4 text-xs">
           {health ? (
             <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 flex items-center gap-2.5">
               <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />

@@ -134,7 +134,7 @@ export default function StaffConferencesPage() {
           </p>
         </div>
       ) : (
-        <div className="space-y-3.5">
+        <div className="space-y-3.5 hcmue-stagger">
           {items.map((conf) => {
             const mp = conf.myParticipant;
             const isOpen = conf.status === 'OPEN';
@@ -146,7 +146,7 @@ export default function StaffConferencesPage() {
             return (
               <div
                 key={conf.id}
-                className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-xs space-y-3.5"
+                className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-xs hcmue-card-interactive space-y-3.5"
               >
                 <div className="flex flex-wrap items-start justify-between gap-2.5">
                   <div className="min-w-0 flex-1 space-y-1">

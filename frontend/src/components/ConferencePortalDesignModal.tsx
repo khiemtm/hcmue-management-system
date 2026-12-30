@@ -325,7 +325,7 @@ export default function ConferencePortalDesignModal({
 
             {/* TAB 1: THEME & BACKGROUND */}
             {tab === 'THEME' && (
-              <div className="space-y-3.5">
+              <div key="portal-tab-theme" className="space-y-3.5 hcmue-tab-enter">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-bold text-slate-700 dark:text-slate-200">Giao diện dựng sẵn (chọn riêng cho từng hội nghị)</span>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -546,7 +546,7 @@ export default function ConferencePortalDesignModal({
 
             {/* TAB 2: LOGOS & HEADER TEXTS */}
             {tab === 'HEADER' && (
-              <div className="space-y-3.5">
+              <div key="portal-tab-header" className="space-y-3.5 hcmue-tab-enter">
                 <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-3 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-bold text-slate-800 dark:text-slate-200">
@@ -711,7 +711,7 @@ export default function ConferencePortalDesignModal({
 
             {/* TAB 3: AGENDA, NOTICE, DOCUMENTS & CONTACT */}
             {tab === 'CONTENT' && (
-              <div className="space-y-3">
+              <div key="portal-tab-content" className="space-y-3 hcmue-tab-enter">
                 {/* 1. Agenda */}
                 <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-3 space-y-2">
                   <div className="flex items-center justify-between gap-2">
@@ -899,7 +899,7 @@ export default function ConferencePortalDesignModal({
 
             {/* TAB 4: ONLINE CARD & PORTAL PERMISSIONS */}
             {tab === 'FEATURES' && (
-              <div className="space-y-3">
+              <div key="portal-tab-features" className="space-y-3 hcmue-tab-enter">
                 <div className="rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50/50 dark:bg-emerald-950/20 p-3">
                   <label className="flex items-start gap-2.5 cursor-pointer">
                     <input
@@ -1151,7 +1151,7 @@ export default function ConferencePortalDesignModal({
 
                     {/* Preview Switch: Home Content Modules vs Result Online Card */}
                     {previewView === 'home' ? (
-                      <div className="space-y-2 text-slate-900">
+                      <div key="pv-home" className="space-y-2 text-slate-900 hcmue-tab-enter">
                         {portal.showAgenda && portal.agendaItems.length > 0 && (
                           <div className="rounded-xl bg-white/94 p-2.5 border border-slate-200/80 space-y-1.5">
                             <div className="text-[10.5px] font-bold flex items-center gap-1" style={{ color: effectivePrimary }}>
@@ -1205,7 +1205,8 @@ export default function ConferencePortalDesignModal({
                       </div>
                     ) : (
                       <div
-                        className="rounded-xl bg-white/95 border-2 shadow-md overflow-hidden text-slate-900"
+                        key="pv-result"
+                        className="rounded-xl bg-white/95 border-2 shadow-md overflow-hidden text-slate-900 hcmue-tab-enter"
                         style={{ borderColor: effectiveAccent }}
                       >
                         <div

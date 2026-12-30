@@ -216,7 +216,7 @@ export default function ToolsPage() {
     return (
       <div
         key={tool.id}
-        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between"
+        className="group bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col justify-between hcmue-card-interactive"
       >
         <div>
           <div className="flex items-start justify-between gap-3 mb-3">

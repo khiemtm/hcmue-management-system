@@ -9,6 +9,9 @@
     --hcmue-surface: #ffffff;
     --hcmue-canvas: #f8fafc;
     --hcmue-border: #e2e8f0;
+    --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-snappy: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-press: cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   html {
@@ -24,6 +27,7 @@
     -moz-osx-font-smoothing: grayscale;
     touch-action: manipulation;
     overflow-x: hidden;
+    transition: background-color 220ms var(--ease-spring), color 220ms var(--ease-spring);
   }
 
   @media (max-width: 640px) {
@@ -52,7 +56,10 @@
   select,
   textarea {
     border-color: #cbd5e1;
-    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+    transition:
+      border-color 180ms var(--ease-spring),
+      box-shadow 200ms var(--ease-spring),
+      background-color 180ms ease;
   }
 
   .dark input,
@@ -66,20 +73,63 @@
   textarea:focus {
     outline: none;
     border-color: var(--hcmue-primary);
-    box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.12);
+    box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.14);
   }
 
   .dark input:focus,
   .dark select:focus,
   .dark textarea:focus {
     border-color: #38bdf8;
-    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+  }
+
+  /* Tactile press physics using standalone CSS `scale` (NEVER conflicts with `-translate-y-1/2`!) */
+  button:not(:disabled),
+  a[href],
+  [role="button"] {
+    transition:
+      scale 160ms var(--ease-spring),
+      translate 180ms var(--ease-spring),
+      background-color 180ms ease,
+      border-color 180ms ease,
+      color 160ms ease,
+      box-shadow 200ms var(--ease-spring),
+      opacity 160ms ease;
   }
 
   button:not(:disabled) {
     cursor: pointer;
   }
 
+  button:not(:disabled):active:not([data-no-press]),
+  a[href]:active:not([data-no-press]),
+  [role="button"]:active:not([data-no-press]) {
+    scale: 0.965;
+  }
+
+  /* Checkbox & radio tactile bounce */
+  input[type="checkbox"],
+  input[type="radio"] {
+    cursor: pointer;
+    transition: scale 160ms var(--ease-spring), accent-color 160ms ease;
+  }
+
+  input[type="checkbox"]:active,
+  input[type="radio"]:active {
+    scale: 0.88;
+  }
+
+  input[type="checkbox"]:checked,
+  input[type="radio"]:checked {
+    animation: hcmue-check-pop 240ms var(--ease-spring);
+  }
+
+  /* Smooth table row hover glide across all data tables */
+  tbody tr {
+    transition: background-color 160ms ease, color 160ms ease;
+  }
+
+  /* Smooth scrollbar */
   ::-webkit-scrollbar {
     width: 7px;
     height: 7px;
@@ -92,10 +142,154 @@
   ::-webkit-scrollbar-thumb {
     background: #cbd5e1;
     border-radius: 9999px;
+    transition: background-color 180ms ease;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
   }
 
   .dark ::-webkit-scrollbar-thumb {
     background: #334155;
+  }
+
+  .dark ::-webkit-scrollbar-thumb:hover {
+    background: #475569;
+  }
+}
+
+/* ========================================================================= */
+/* SYSTEM-WIDE MOTION KEYFRAMES (GPU-ONLY: transform & opacity)              */
+/* ========================================================================= */
+
+@keyframes hcmue-page-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hcmue-tab-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(7px) scale(0.995);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes hcmue-backdrop-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes hcmue-modal-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.955) translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes hcmue-drawer-left-in {
+  0% {
+    opacity: 0.4;
+    transform: translateX(-100%);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes hcmue-ripple-expand {
+  0% {
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0.42;
+  }
+  65% {
+    opacity: 0.2;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes hcmue-check-pop {
+  0% {
+    scale: 0.84;
+  }
+  55% {
+    scale: 1.14;
+  }
+  100% {
+    scale: 1;
+  }
+}
+
+@keyframes hcmue-theme-spin {
+  0% {
+    opacity: 0.25;
+    transform: rotate(-110deg) scale(0.7);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+@keyframes hcmue-route-bar {
+  0% {
+    transform: scaleX(0.08);
+    opacity: 1;
+  }
+  55% {
+    transform: scaleX(0.78);
+    opacity: 1;
+  }
+  85% {
+    transform: scaleX(0.96);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+@keyframes hcmue-stagger-in {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes hcmue-card-flip-in {
+  0% {
+    opacity: 0;
+    transform: perspective(900px) rotateY(-12deg) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(900px) rotateY(0deg) scale(1);
   }
 }
 
@@ -141,6 +335,90 @@
   }
 }
 
+/* ========================================================================= */
+/* UTILITY CLASSES & AUTOMATIC SYSTEM-WIDE MODAL CHOREOGRAPHY                */
+/* ========================================================================= */
+
+.hcmue-page-enter {
+  animation: hcmue-page-enter 260ms var(--ease-spring) both;
+}
+
+.hcmue-tab-enter {
+  animation: hcmue-tab-enter 220ms var(--ease-spring) both;
+}
+
+.hcmue-card-flip {
+  animation: hcmue-card-flip-in 320ms var(--ease-spring) both;
+}
+
+.hcmue-drawer-backdrop {
+  animation: hcmue-backdrop-in 200ms ease-out both;
+}
+
+.hcmue-drawer-left {
+  animation: hcmue-drawer-left-in 280ms var(--ease-spring) both;
+}
+
+.hcmue-theme-spin {
+  animation: hcmue-theme-spin 340ms var(--ease-spring) both;
+}
+
+.hcmue-route-progress {
+  transform-origin: left center;
+  animation: hcmue-route-bar 480ms var(--ease-spring) forwards;
+}
+
+.hcmue-ripple-wave {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: hcmue-ripple-expand 460ms var(--ease-spring) forwards;
+}
+
+/* Interactive Card Elevation & Hover Physics */
+.hcmue-card-interactive {
+  transition:
+    translate 220ms var(--ease-spring),
+    box-shadow 240ms var(--ease-spring),
+    border-color 200ms ease,
+    background-color 180ms ease;
+}
+
+.hcmue-card-interactive:hover {
+  translate: 0 -2px;
+  box-shadow: 0 10px 24px -10px rgba(15, 23, 42, 0.14), 0 4px 10px -4px rgba(30, 58, 95, 0.08);
+}
+
+.dark .hcmue-card-interactive:hover {
+  box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(56, 189, 248, 0.18);
+}
+
+/* Staggered list/grid entrance */
+.hcmue-stagger > * {
+  animation: hcmue-stagger-in 280ms var(--ease-spring) both;
+}
+.hcmue-stagger > *:nth-child(1) { animation-delay: 0ms; }
+.hcmue-stagger > *:nth-child(2) { animation-delay: 30ms; }
+.hcmue-stagger > *:nth-child(3) { animation-delay: 60ms; }
+.hcmue-stagger > *:nth-child(4) { animation-delay: 90ms; }
+.hcmue-stagger > *:nth-child(5) { animation-delay: 120ms; }
+.hcmue-stagger > *:nth-child(6) { animation-delay: 150ms; }
+.hcmue-stagger > *:nth-child(7) { animation-delay: 180ms; }
+.hcmue-stagger > *:nth-child(8) { animation-delay: 210ms; }
+.hcmue-stagger > *:nth-child(9) { animation-delay: 240ms; }
+.hcmue-stagger > *:nth-child(n + 10) { animation-delay: 260ms; }
+
+/* Auto-choreograph ALL modal backdrops & dialog panels across the entire app */
+.fixed.inset-0.items-center.justify-center:not(.pointer-events-none):not([data-no-modal-anim]) {
+  animation: hcmue-backdrop-in 180ms ease-out both;
+}
+
+.fixed.inset-0.items-center.justify-center:not(.pointer-events-none):not([data-no-modal-anim]) > * {
+  animation: hcmue-modal-pop 260ms var(--ease-spring) both;
+}
+
+/* Existing Live Board welcome choreography */
 .animate-hcmue-welcome-in {
   will-change: transform, opacity;
   animation: hcmue-welcome-in 380ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
@@ -160,4 +438,16 @@
   transform-origin: left;
   will-change: transform;
   animation: hcmue-welcome-progress 5000ms linear forwards;
+}
+
+/* Respect OS reduced-motion preference cleanly */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

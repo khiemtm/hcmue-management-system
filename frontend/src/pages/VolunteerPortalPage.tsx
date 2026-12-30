@@ -105,7 +105,7 @@ export default function VolunteerPortalPage() {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-stretch">
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-stretch hcmue-stagger">
               {activities.map((a) => {
                 const desc = String(a.description || '').trim();
                 const isLong = desc.length > 180 || desc.split('\n').length > 3;
@@ -113,7 +113,7 @@ export default function VolunteerPortalPage() {
                 return (
                 <div
                   key={a.id}
-                  className="h-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs hover:border-[#1e3a5f]/40 dark:hover:border-sky-700/60 transition flex flex-col justify-between gap-4"
+                  className="h-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-xs hover:border-[#1e3a5f]/40 dark:hover:border-sky-700/60 hcmue-card-interactive flex flex-col justify-between gap-4"
                 >
                   <div className="space-y-3 min-w-0">
                     <div className="flex items-start justify-between gap-3">

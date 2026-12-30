@@ -1,5 +1,5 @@
 import { useVolunteerLookupEnabled } from '../hooks/useVolunteerLookupEnabled';
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -140,6 +140,12 @@ export default function AdminLayout() {
   const [admin, setAdmin] = useState<(AdminProfile & { role?: string; permissions?: Record<string, boolean> | null }) | null>(null);
   const volunteerLookupEnabled = useVolunteerLookupEnabled();
   const [globalSearch, setGlobalSearch] = useState('');
+  const mainScrollRef = useRef<HTMLElement | null>(null);
+
+  // Smooth scroll content container to top whenever switching features/routes
+  useEffect(() => {
+    mainScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+  }, [location.pathname]);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
@@ -352,15 +358,15 @@ export default function AdminLayout() {
                       }}
                       title={isCollapsed ? item.label : undefined}
                       aria-label={item.label}
-                      className={`w-full flex items-center ${
+                      className={`group relative w-full flex items-center ${
                         isCollapsed ? 'justify-center px-2' : 'gap-3 px-3'
-                      } py-2 rounded-lg text-sm font-medium transition-colors ${
+                      } py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                         active
-                          ? 'bg-[#1e3a5f] text-white'
-                          : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                          ? 'bg-[#1e3a5f] text-white shadow-xs shadow-[#1e3a5f]/25'
+                          : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:translate-x-0.5'
                       }`}
                     >
-                      <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-slate-500 dark:text-slate-400'}`} />
+                      <Icon className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${active ? 'text-white' : 'text-slate-500 dark:text-slate-400'}`} />
                       {!isCollapsed && <span className="truncate">{item.label}</span>}
                     </button>
                   );
@@ -372,15 +378,15 @@ export default function AdminLayout() {
                     onClick={() => setMobileOpen(false)}
                     title={isCollapsed ? item.label : undefined}
                     aria-label={item.label}
-                    className={`flex items-center ${
+                    className={`group relative flex items-center ${
                       isCollapsed ? 'justify-center px-2' : 'gap-3 px-3'
-                    } py-2 rounded-lg text-sm font-medium transition-colors ${
+                    } py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                       active
-                        ? 'bg-[#1e3a5f] text-white'
-                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        ? 'bg-[#1e3a5f] text-white shadow-xs shadow-[#1e3a5f]/25'
+                        : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:translate-x-0.5'
                     }`}
                   >
-                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-slate-500 dark:text-slate-400'}`} />
+                    <Icon className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${active ? 'text-white' : 'text-slate-500 dark:text-slate-400'}`} />
                     {!isCollapsed && <span className="truncate">{item.label}</span>}
                   </Link>
                 );
@@ -396,7 +402,7 @@ export default function AdminLayout() {
     <div className="h-screen overflow-hidden flex bg-slate-50 dark:bg-slate-950">
       {/* Desktop Sidebar */}
       <aside
-        className={`hidden lg:flex flex-col shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 transition-all duration-200 ${
+        className={`hidden lg:flex flex-col shrink-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           collapsed ? 'w-[76px]' : 'w-[260px]'
         }`}
       >
@@ -452,8 +458,8 @@ export default function AdminLayout() {
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="fixed inset-0 bg-slate-900/50" onClick={() => setMobileOpen(false)} />
-          <div className="relative w-72 max-w-[85vw] bg-white dark:bg-slate-900 h-full flex flex-col shadow-xl">
+          <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] hcmue-drawer-backdrop" onClick={() => setMobileOpen(false)} />
+          <div className="relative w-72 max-w-[85vw] bg-white dark:bg-slate-900 h-full flex flex-col shadow-2xl hcmue-drawer-left">
             <div className="h-14 shrink-0 flex items-center justify-between px-4 border-b border-slate-200 dark:border-slate-800">
               <Link
                 to={homePath}
@@ -540,7 +546,9 @@ export default function AdminLayout() {
               title="Chuyển giao diện Sáng/Tối"
               aria-label="Chuyển giao diện Sáng/Tối"
             >
-              {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              <span key={darkMode ? 'sun' : 'moon'} className="hcmue-theme-spin inline-flex">
+                {darkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
+              </span>
             </button>
             <button
               type="button"
@@ -578,14 +586,16 @@ export default function AdminLayout() {
           </div>
         )}
 
-        <main className="flex-1 overflow-y-auto w-full px-3.5 sm:px-5 lg:px-6 py-4 pb-20 lg:pb-6">
+        <main ref={mainScrollRef} className="flex-1 overflow-y-auto w-full px-3.5 sm:px-5 lg:px-6 py-4 pb-20 lg:pb-6">
           {!admin || routeDenial ? (
             <div className="min-h-[45vh] flex flex-col items-center justify-center gap-2 text-slate-500 dark:text-slate-400 text-xs">
               <Loader2 className="w-5 h-5 animate-spin text-[#1e3a5f] dark:text-sky-400" />
               <span>Đang tải phiên làm việc...</span>
             </div>
           ) : (
-            <Outlet context={{ admin, isSuperAdmin, isDelegatedStudent: isStudentAccount } satisfies AdminOutletContext} />
+            <div key={location.pathname} className="hcmue-page-enter">
+              <Outlet context={{ admin, isSuperAdmin, isDelegatedStudent: isStudentAccount } satisfies AdminOutletContext} />
+            </div>
           )}
           <footer className="mt-6 pt-3 border-t border-slate-200 dark:border-slate-800 text-center text-[11px] text-slate-400 print:hidden">
             © Copyright 2026 by Truong Minh Khiem
@@ -605,11 +615,14 @@ export default function AdminLayout() {
                 <Link
                   key={item.path}
                   to={item.path}
-                  className={`flex-1 flex flex-col items-center justify-center py-1 rounded-lg text-[10px] font-semibold transition-colors ${
+                  className={`relative flex-1 flex flex-col items-center justify-center py-1 rounded-lg text-[10px] font-semibold transition-all duration-200 ${
                     active ? 'text-[#1e3a5f] dark:text-sky-400' : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
-                  <Icon className="w-5 h-5 mb-0.5" />
+                  {active && (
+                    <span className="absolute -top-1.5 w-7 h-0.5 rounded-full bg-[#1e3a5f] dark:bg-sky-400 hcmue-tab-enter" />
+                  )}
+                  <Icon className={`w-5 h-5 mb-0.5 transition-transform duration-200 ${active ? '-translate-y-0.5 scale-105' : ''}`} />
                   <span className="truncate max-w-full">{item.label}</span>
                 </Link>
               );
