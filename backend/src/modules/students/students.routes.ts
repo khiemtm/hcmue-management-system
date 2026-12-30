@@ -28,7 +28,7 @@ import { recordAuditLog } from '../../services/audit.service';
 const router = Router();
 
 const PHOTO_DIR = process.env.STUDENT_PHOTO_DIR || '/opt/hcmue-management/student-photos';
-const uploadIdPhoto = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
+const uploadIdPhoto = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
 
 function detectPhotoExt(buf: Buffer): '.jpg' | '.png' | '.webp' | null {
   if (buf.length < 12) return null;
@@ -40,7 +40,7 @@ function detectPhotoExt(buf: Buffer): '.jpg' | '.png' | '.webp' | null {
 
 router.post('/photo/:studentNo', requireAdmin, requirePermission('canManageAttendance'), uploadIdPhoto.single('photo'), async (req, res) => {
   if (!req.file?.buffer) {
-    res.status(400).json({ success: false, message: 'Vui lòng chọn tệp ảnh thẻ (JPG, PNG, WEBP, tối đa 5MB)' });
+    res.status(400).json({ success: false, message: 'Vui lòng chọn tệp ảnh thẻ (JPG, PNG, WEBP, tối đa 50MB)' });
     return;
   }
   const ext = detectPhotoExt(req.file.buffer);

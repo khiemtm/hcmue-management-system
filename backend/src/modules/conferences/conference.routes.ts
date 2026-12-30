@@ -17,8 +17,8 @@ import {
 
 const router = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 30 * 1024 * 1024 } });
-const uploadPhoto = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
-const uploadBulkPhotos = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 100 } });
+const uploadPhoto = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
+const uploadBulkPhotos = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024, files: 100 } });
 const CONF_PHOTOS_DIR = path.resolve(process.cwd(), 'uploads', 'conference-photos');
 const CONF_HONOR_PHOTOS_DIR = path.resolve(process.cwd(), 'uploads', 'conference-honor-photos');
 const requireConferenceManager = [requireAdmin, requirePermission('canManageAttendance')];
@@ -621,7 +621,7 @@ router.post(
   uploadPhoto.single('photo'),
   async (req: Request, res: Response) => {
     if (!req.file?.buffer) {
-      res.status(400).json({ success: false, message: 'Vui lòng chọn tệp ảnh nền (JPG, PNG, WEBP, tối đa 5MB)' });
+      res.status(400).json({ success: false, message: 'Vui lòng chọn tệp ảnh nền (JPG, PNG, WEBP, tối đa 50MB)' });
       return;
     }
     const detected = detectImageExt(req.file.buffer);
@@ -830,7 +830,7 @@ router.post(
   uploadPhoto.single('photo'),
   async (req: Request, res: Response) => {
     if (!req.file?.buffer) {
-      res.status(400).json({ success: false, message: 'Vui lòng chọn tệp ảnh (JPG, PNG, WEBP, tối đa 5MB)' });
+      res.status(400).json({ success: false, message: 'Vui lòng chọn tệp ảnh (JPG, PNG, WEBP, tối đa 50MB)' });
       return;
     }
     const detected = detectImageExt(req.file.buffer);
@@ -881,7 +881,7 @@ router.post(
   uploadPhoto.single('photo'),
   async (req: Request, res: Response) => {
     if (!req.file?.buffer) {
-      res.status(400).json({ success: false, message: 'Vui lòng chọn tệp ảnh tuyên dương (JPG, PNG, WEBP, tối đa 5MB)' });
+      res.status(400).json({ success: false, message: 'Vui lòng chọn tệp ảnh tuyên dương (JPG, PNG, WEBP, tối đa 50MB)' });
       return;
     }
     const detected = detectImageExt(req.file.buffer);

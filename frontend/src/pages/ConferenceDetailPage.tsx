@@ -500,7 +500,7 @@ export default function ConferenceDetailPage() {
     if (bulkPhotoFiles.length === 0 || uploadingBulkPhotos) return;
     setUploadingBulkPhotos(true);
     setBulkPhotoResult(null);
-    const CHUNK_SIZE = 40;
+    const CHUNK_SIZE = 10;
     let totalFiles = 0;
     let matched = 0;
     let unmatched = 0;
@@ -1897,7 +1897,7 @@ export default function ConferenceDetailPage() {
                   Upload ảnh theo lô (tách riêng Ảnh Tuyên dương & Ảnh thẻ điểm danh)
                 </h2>
                 <p className="mt-1 text-slate-500 dark:text-slate-400">
-                  Chọn nhiều ảnh cùng lúc (JPG, PNG, WEBP — tối đa 5MB/ảnh). Hệ thống tự động khớp vào đại biểu theo tên file: <strong>Mã CBNV / MSSV</strong> (<code>K189.jpg</code>, <code>52.01.104.040.png</code>), <strong>Số ghế</strong> (<code>A01.jpg</code>), <strong>Họ và tên</strong> (<code>Nguyễn Văn A.jpg</code>) hoặc <code>Tên-SốThẻ.png</code>.
+                  Chọn nhiều ảnh cùng lúc (JPG, PNG, WEBP — tối đa 50MB/ảnh). Hệ thống tự động khớp vào đại biểu theo tên file: <strong>Mã CBNV / MSSV</strong> (<code>K189.jpg</code>, <code>52.01.104.040.png</code>), <strong>Số ghế</strong> (<code>A01.jpg</code>), <strong>Họ và tên</strong> (<code>Nguyễn Văn A.jpg</code>) hoặc <code>Tên-SốThẻ.png</code>.
                 </p>
               </div>
               <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 p-0.5 text-xs shrink-0">
@@ -2243,7 +2243,7 @@ export default function ConferenceDetailPage() {
                   Ảnh đại biểu khi điểm danh (mặc định dùng ảnh thẻ SV/CB)
                 </div>
                 <div className="text-[11px] text-slate-500">
-                  Chỉ thay đổi ảnh chân dung trên Popup chào mừng ở màn hình sơ đồ ghế (JPG/PNG/WEBP, tối đa 5MB).
+                  Chỉ thay đổi ảnh chân dung trên Popup chào mừng ở màn hình sơ đồ ghế (JPG/PNG/WEBP, tối đa 50MB).
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pt-0.5">
                   <input
