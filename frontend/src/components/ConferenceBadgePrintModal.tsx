@@ -826,10 +826,10 @@ export default function ConferenceBadgePrintModal({
           <div className="min-w-0">
             <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <Printer className="h-4 w-4 text-[#1e3a5f] dark:text-sky-400 shrink-0" />
-              Studio Thiết kế &amp; In Thẻ Đại biểu — <span className="truncate text-sky-700 dark:text-sky-400">{conference.name}</span>
+              Thiết kế &amp; In Thẻ Đại biểu — <span className="truncate text-sky-700 dark:text-sky-400">{conference.name}</span>
             </h2>
             <p className="text-[11px] text-slate-500 mt-0.5">
-              Tùy biến toàn diện (đa logo, ảnh nền, màu theo vai trò, in 2 mặt, vạch cắt, xuất PNG 300 DPI) và lưu riêng cho Hội nghị này.
+              Tùy chỉnh logo, ảnh nền, màu vai trò, in 2 mặt và xuất ảnh PNG riêng cho hội nghị này.
             </p>
           </div>
           <button type="button" onClick={onClose} className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
@@ -869,7 +869,7 @@ export default function ConferenceBadgePrintModal({
               <div key="badge-tab-tpl" className="space-y-3.5 hcmue-tab-enter">
                 <div>
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                  <label className="font-bold text-slate-700 dark:text-slate-200">Mẫu dựng sẵn (1-Click áp dụng nhanh)</label>
+                  <label className="font-bold text-slate-700 dark:text-slate-200">Mẫu thẻ dựng sẵn</label>
                   <div className="flex items-center gap-1.5">
                     <input
                       ref={jsonInputRef}
@@ -985,7 +985,7 @@ export default function ConferenceBadgePrintModal({
                 {/* Print Production Controls */}
                 <div className="rounded-xl border border-slate-200 dark:border-slate-700 p-3 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="font-bold text-slate-800 dark:text-slate-200">Cài đặt xuất bản in A4 (chuẩn nhà in)</div>
+                    <div className="font-bold text-slate-800 dark:text-slate-200">Cài đặt trang in A4</div>
                     <span className="px-2 py-0.5 rounded-full bg-sky-50 dark:bg-sky-950/50 text-[#0b67b3] dark:text-sky-300 font-semibold text-[10.5px]">
                       {dims.cols} cột × {rowsPerPagePreview} hàng = {cardsPerA4Preview} thẻ/A4 · {totalPagesPreview} trang{design.enableBackSide ? ' (2 mặt)' : ''}
                     </span>
@@ -1021,7 +1021,7 @@ export default function ConferenceBadgePrintModal({
                         checked={design.showCropMarks}
                         onChange={(e) => patchDesign({ showCropMarks: e.target.checked })}
                       />
-                      <span>Hiện vạch cắt 4 góc (Crop Marks)</span>
+                      <span>Hiện vạch cắt 4 góc</span>
                     </label>
                     <label className="inline-flex items-center gap-2 cursor-pointer">
                       <input
@@ -1029,7 +1029,7 @@ export default function ConferenceBadgePrintModal({
                         checked={design.showLanyardSlot}
                         onChange={(e) => patchDesign({ showLanyardSlot: e.target.checked })}
                       />
-                      <span>Chừa khe lỗ bấm dây đeo phía trên</span>
+                      <span>Chừa khe bấm lỗ dây đeo</span>
                     </label>
                   </div>
                 </div>
@@ -1528,7 +1528,7 @@ export default function ConferenceBadgePrintModal({
                           else setPreviewSide('front');
                         }}
                       />
-                      <span>Bật Mặt sau thẻ (In 2 mặt A4 tự động khớp đối xứng)</span>
+                      <span>In thêm mặt sau thẻ (tự đảo cột khi in 2 mặt A4)</span>
                     </label>
                   </div>
                   {design.enableBackSide && (
@@ -1945,7 +1945,7 @@ export default function ConferenceBadgePrintModal({
               onClick={copyOnlinePortalLink}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-sky-300 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 text-[#0b67b3] dark:text-sky-300 font-semibold hover:bg-sky-100"
             >
-              <Copy className="h-3.5 w-3.5" /> Link Thẻ Online
+              <Copy className="h-3.5 w-3.5" /> Link thẻ điện tử
             </button>
             <button
               type="button"
@@ -1954,7 +1954,7 @@ export default function ConferenceBadgePrintModal({
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-indigo-300 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-semibold hover:bg-indigo-100 disabled:opacity-50"
             >
               <FolderArchive className="h-3.5 w-3.5" />{' '}
-              {exportingZip ? `Đang đóng gói (${zipProgress})...` : `Xuất ${targetList.length} PNG (.ZIP)`}
+              {exportingZip ? `Đang đóng gói (${zipProgress})...` : `Tải ${targetList.length} ảnh (.ZIP)`}
             </button>
             <button
               type="button"

@@ -422,10 +422,10 @@ class LoginPage(QWidget):
         # Username Field with leading Lucide `user` icon
         u_col = QVBoxLayout()
         u_col.setSpacing(5)
-        u_lbl = QLabel("Tên đăng nhập / MSSV")
+        u_lbl = QLabel("Tên đăng nhập")
         u_lbl.setStyleSheet("font-size: 12px; font-weight: 600; color: #334155;")
         self.in_user = QLineEdit(self.api.saved_username)
-        self.in_user.setPlaceholderText("Nhập tên đăng nhập hoặc MSSV")
+        self.in_user.setPlaceholderText("Nhập MSSV, Mã cán bộ hoặc tên đăng nhập")
         self.in_user.setMinimumHeight(38)
         self.in_user.addAction(svg_icon("user", color="#94A3B8", size=15), QLineEdit.ActionPosition.LeadingPosition)
         u_col.addWidget(u_lbl)
@@ -463,10 +463,15 @@ class LoginPage(QWidget):
         il.addWidget(svg_label("info", color="#0369A1", size=16), 0, Qt.AlignmentFlag.AlignTop)
 
         info_text = QLabel(
-            "<div style='font-weight:700;color:#0C4A6E;margin-bottom:3px;'>Đối với sinh viên đăng nhập lần đầu</div>"
-            "<div style='color:#0369A1;line-height:1.45;'>"
+            "<div style='font-weight:700;color:#0C4A6E;margin-bottom:3px;'>Sinh viên đăng nhập lần đầu</div>"
+            "<div style='color:#0369A1;line-height:1.45;margin-bottom:7px;'>"
             "<b>Tên đăng nhập:</b> Mã số sinh viên<br>"
             "<b>Mật khẩu:</b> Mã số sinh viên"
+            "</div>"
+            "<div style='font-weight:700;color:#312E81;margin-bottom:3px;'>Cán bộ, giảng viên đăng nhập lần đầu</div>"
+            "<div style='color:#4338CA;line-height:1.45;'>"
+            "<b>Tên đăng nhập:</b> Tên + chữ cái đầu họ đệm (không dấu, phần trước @hcmue.edu.vn; VD: <i>Nguyễn Văn An</i> → <b>annv</b>)<br>"
+            "<b>Mật khẩu:</b> Giống tên đăng nhập (hoặc Mã cán bộ)"
             "</div>"
         )
         info_text.setTextFormat(Qt.TextFormat.RichText)

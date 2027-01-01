@@ -650,7 +650,7 @@ class MainActivity : AppCompatActivity(), AppHost, NfcAdapter.ReaderCallback {
         card.addView(UiKit.divider(this))
         card.addView(UiKit.spacer(this, 6))
 
-        val userIn = UiKit.input(this, "Tên đăng nhập / MSSV", api.savedUsername).apply {
+        val userIn = UiKit.input(this, "MSSV, Mã cán bộ hoặc tên đăng nhập", api.savedUsername).apply {
             imeOptions = EditorInfo.IME_ACTION_NEXT
             setSingleLine(true)
         }
@@ -745,7 +745,7 @@ class MainActivity : AppCompatActivity(), AppHost, NfcAdapter.ReaderCallback {
         }
         card.addView(loginBtn)
 
-        // Compact student first-login info card directly below Login button (verbatim copy)
+        // Compact Student & Staff first-login guide card directly below Login button
         val guideCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = UiKit.roundedBg(UiKit.SKY_BG, 12, this@MainActivity, UiKit.SKY_BORDER, 1)
@@ -759,10 +759,15 @@ class MainActivity : AppCompatActivity(), AppHost, NfcAdapter.ReaderCallback {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = UiKit.dp(this@MainActivity, 12) }
-            addView(UiKit.titleText(this@MainActivity, "Đối với sinh viên đăng nhập lần đầu", 12.5f, UiKit.ACCENT_TEXT))
-            addView(UiKit.spacer(this@MainActivity, 4))
+            addView(UiKit.titleText(this@MainActivity, "Sinh viên đăng nhập lần đầu", 12.5f, UiKit.ACCENT_TEXT))
+            addView(UiKit.spacer(this@MainActivity, 3))
             addView(boldLabelLine("Tên đăng nhập:", "Mã số sinh viên"))
             addView(boldLabelLine("Mật khẩu:", "Mã số sinh viên"))
+            addView(UiKit.spacer(this@MainActivity, 8))
+            addView(UiKit.titleText(this@MainActivity, "Cán bộ, giảng viên đăng nhập lần đầu", 12.5f, UiKit.ACCENT_TEXT))
+            addView(UiKit.spacer(this@MainActivity, 3))
+            addView(boldLabelLine("Tên đăng nhập:", "Tên + chữ cái đầu họ đệm (VD: Nguyễn Văn An → annv)"))
+            addView(boldLabelLine("Mật khẩu:", "Giống tên đăng nhập (hoặc Mã cán bộ)"))
         }
         card.addView(guideCard)
 

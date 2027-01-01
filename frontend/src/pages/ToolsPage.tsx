@@ -192,7 +192,7 @@ export default function ToolsPage() {
       description:
         'Phiên bản gọn nhẹ chạy trong Terminal/CMD, không cần giao diện đồ họa.',
       highlights: [
-        'Tệp chạy độc lập (~3 MB), không cần cài thêm môi trường phụ trợ',
+        'Tệp gọn nhẹ (~3 MB), chạy trực tiếp không cần cài đặt',
         'Hỗ trợ đầu đọc NFC ACR1252U, máy quét QR cổng COM/USB và nhập mã',
         'Chọn phiên làm việc trực tiếp hoặc truyền tham số (--mode, --id, --serial)',
       ],

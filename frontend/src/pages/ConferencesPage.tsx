@@ -760,7 +760,7 @@ export default function ConferencesPage() {
 
               {/* Advanced Conference Display Settings */}
               <div className="sm:col-span-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3.5 space-y-2.5">
-                <div className="font-bold text-slate-700 dark:text-slate-200">Cài đặt trình chiếu &amp; vận hành</div>
+                <div className="font-bold text-slate-700 dark:text-slate-200">Cài đặt trình chiếu &amp; điểm danh</div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">

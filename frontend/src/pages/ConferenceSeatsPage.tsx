@@ -854,7 +854,7 @@ export default function ConferenceSeatsPage() {
               onClick={() => setViewMode('MAP')}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md font-semibold ${viewMode === 'MAP' ? 'bg-[#1e3a5f] text-white' : 'text-slate-600 dark:text-slate-300'}`}
             >
-              <Grid2x2 className="h-3.5 w-3.5" /> Sơ đồ trực quan
+              <Grid2x2 className="h-3.5 w-3.5" /> Sơ đồ ghế
             </button>
             <button
               type="button"

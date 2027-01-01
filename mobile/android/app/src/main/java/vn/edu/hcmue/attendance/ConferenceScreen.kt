@@ -79,7 +79,7 @@ class ConferenceScreen(private val host: AppHost) : FeatureScreen {
 
     private var bannerState = ConfBannerState(
         title = "Sẵn sàng điểm danh Hội nghị",
-        subtitle = "Chạm thẻ NFC, quét mã QR liên tục hoặc nhập MSSV / Mã CB (áp dụng chung SV & Cán bộ).",
+        subtitle = "Chạm thẻ NFC, quét mã QR hoặc nhập MSSV / Mã cán bộ.",
     )
 
     private val listSeq = AtomicLong(0)
@@ -471,7 +471,7 @@ class ConferenceScreen(private val host: AppHost) : FeatureScreen {
             )
         )
         bRow.addView(View(ctx).apply { layoutParams = LinearLayout.LayoutParams(UiKit.dp(ctx, 6), 1) })
-        bRow.addView(UiKit.badge(ctx, "Chung SV & Cán bộ", UiKit.SKY_BG, UiKit.ACCENT_TEXT))
+        bRow.addView(UiKit.badge(ctx, "SV & Cán bộ", UiKit.SKY_BG, UiKit.ACCENT_TEXT))
         hdrCard.addView(bRow)
         rootList.addView(hdrCard)
 
@@ -534,7 +534,7 @@ class ConferenceScreen(private val host: AppHost) : FeatureScreen {
         scanCard.addView(bBox)
 
         // Primary Continuous QR Button
-        scanCard.addView(UiKit.primaryBtn(ctx, "Quét mã QR liên tục (Hội nghị)") {
+        scanCard.addView(UiKit.primaryBtn(ctx, "Mở camera quét QR") {
             host.launchConferenceQrScanner(cid, cName) { count -> onQrScannerResult(count) }
         }.apply {
             layoutParams = LinearLayout.LayoutParams(

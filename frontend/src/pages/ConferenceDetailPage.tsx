@@ -886,7 +886,7 @@ export default function ConferenceDetailPage() {
     setTokenBusy(true);
     try {
       await api.post(`/conferences/${id}/live-token`);
-      toast.success('Đã tạo liên kết trình chiếu Màn hình Live độc lập');
+      toast.success('Đã tạo liên kết mở Màn hình Live');
       await loadAll(true);
     } catch (e: any) {
       toast.error(e.message || 'Không thể tạo liên kết trình chiếu');
@@ -1111,7 +1111,7 @@ export default function ConferenceDetailPage() {
           <div className="mt-1 text-2xl font-bold text-amber-600 dark:text-amber-400 tabular-nums">
             {stats.vipChecked} <span className="text-xs font-medium text-slate-400">/ {stats.vipTotal}</span>
           </div>
-          <div className="mt-1 text-[11px] text-slate-400">Hiệu ứng chào mừng VIP vàng kim</div>
+          <div className="mt-1 text-[11px] text-slate-400">Chào mừng nổi bật cho đại biểu VIP</div>
         </div>
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5">
           <div className="flex items-center justify-between text-xs text-slate-500">
@@ -1131,7 +1131,7 @@ export default function ConferenceDetailPage() {
       {isManager && (conference.status === 'DRAFT' || conference.status === 'OPEN') && (
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-2.5 flex flex-wrap items-center gap-2 text-[11px]">
           <span className="font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider mr-1">
-            Sẵn sàng tổ chức:
+            Chuẩn bị:
           </span>
           {[
             {
@@ -1156,7 +1156,7 @@ export default function ConferenceDetailPage() {
             },
             {
               done: Boolean(conference.liveDisplayToken),
-              label: conference.liveDisplayToken ? 'Link Live sẵn sàng' : 'Tạo link Màn hình Live',
+              label: conference.liveDisplayToken ? 'Link Live sẵn sàng' : 'Link Màn hình Live',
               onClick: () => setActiveTab('EVENTS'),
             },
             {
@@ -1598,18 +1598,7 @@ export default function ConferenceDetailPage() {
                             </button>
                           )}
                         </td>
-                        <select
-                value={assetFilter}
-                onChange={(e) => setAssetFilter(e.target.value as any)}
-                className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-200"
-              >
-                <option value="ALL">Ghế &amp; Ảnh: Tất cả</option>
-                <option value="NO_SEAT">Chưa gán ghế ({Math.max(0, stats.total - stats.seats)})</option>
-                <option value="HAS_SEAT">Đã gán ghế ({stats.seats})</option>
-                <option value="HAS_HONOR">Có ảnh Tuyên dương ({stats.honorPhotos})</option>
-                <option value="NO_HONOR">Chưa có ảnh Tuyên dương ({Math.max(0, stats.total - stats.honorPhotos)})</option>
-              </select>
-              {confSettings.trackMaterials && (
+                        {confSettings.trackMaterials && (
                           <td className="py-2.5 px-2 text-center">
                             <button
                               type="button"
@@ -2194,10 +2183,10 @@ export default function ConferenceDetailPage() {
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                    <Radio className="h-4 w-4 text-indigo-600" /> Liên kết Màn hình Live độc lập (TV / LED Hội trường)
+                    <Radio className="h-4 w-4 text-indigo-600" /> Liên kết Màn hình Live (TV / màn hình LED)
                   </h3>
                   <p className="text-slate-500 mt-0.5">
-                    Mở thẳng màn hình trình chiếu Live trên máy kỹ thuật sân khấu <strong>không cần đăng nhập tài khoản Admin</strong> (chỉ xem, có thể thu hồi ngay bất cứ lúc nào).
+                    Mở màn hình điểm danh trực tiếp trên máy trình chiếu mà <strong>không cần đăng nhập</strong> (chỉ xem, có thể thu hồi bất cứ lúc nào).
                   </p>
                 </div>
               </div>
@@ -2272,7 +2261,7 @@ export default function ConferenceDetailPage() {
                 </div>
               ) : (
                 <div className="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3.5 flex items-center justify-between gap-3">
-                  <span className="text-slate-500">Chưa kích hoạt liên kết trình chiếu không cần đăng nhập.</span>
+                  <span className="text-slate-500">Chưa tạo liên kết trình chiếu.</span>
                   {isManager && (
                     <button
                       type="button"
@@ -2292,10 +2281,10 @@ export default function ConferenceDetailPage() {
               <div className="space-y-2.5 min-w-0 flex-1">
                 <div>
                   <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                    <QrCode className="h-4 w-4 text-emerald-600" /> Cổng Đại biểu Tự Tra cứu Chỗ ngồi
+                    <QrCode className="h-4 w-4 text-emerald-600" /> Cổng tra cứu chỗ ngồi đại biểu
                   </h3>
                   <p className="text-slate-500 mt-0.5">
-                    Đặt mã QR này tại sảnh hội trường — đại biểu quét bằng điện thoại, nhập MSSV / Mã CB hoặc họ tên để biết ngay số ghế và vị trí trên sơ đồ.
+                    Đặt mã QR này tại sảnh hội trường để đại biểu quét bằng điện thoại và tra cứu vị trí chỗ ngồi.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -2305,7 +2294,7 @@ export default function ConferenceDetailPage() {
                       onClick={() => setPortalDesignOpen(true)}
                       className="inline-flex items-center gap-1 rounded-xl bg-[#1e3a5f] hover:bg-[#162d4a] text-white px-3 py-1.5 font-semibold"
                     >
-                      <Globe className="h-3.5 w-3.5" /> Thiết kế trang Cổng riêng
+                      <Globe className="h-3.5 w-3.5" /> Thiết kế cổng tra cứu
                     </button>
                   )}
                   <button
@@ -2350,7 +2339,7 @@ export default function ConferenceDetailPage() {
           {/* Attendance Events Table */}
           <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2 font-semibold text-slate-700 dark:text-slate-200">
-              <History className="h-4 w-4" /> Nhật ký điểm danh Hội nghị (150 sự kiện gần nhất)
+              <History className="h-4 w-4" /> Nhật ký điểm danh gần đây (tối đa 150 lượt)
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
@@ -3195,7 +3184,7 @@ export default function ConferenceDetailPage() {
                 />
               </div>
               <div className="sm:col-span-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3 space-y-2.5">
-                <div className="font-bold">Cài đặt trình chiếu &amp; vận hành</div>
+                <div className="font-bold">Cài đặt trình chiếu &amp; điểm danh</div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
                     <label className="block text-[11px] font-semibold mb-1">Lời chào Màn hình Live</label>
@@ -3227,7 +3216,7 @@ export default function ConferenceDetailPage() {
                         }}
                         className="text-[11px] font-bold text-[#0b67b3] dark:text-sky-400 hover:underline"
                       >
-                        Mở Studio Thiết kế Cổng chi tiết →
+                        Mở giao diện thiết kế cổng tra cứu →
                       </button>
                     </div>
                     <select

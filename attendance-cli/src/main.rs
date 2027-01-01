@@ -77,7 +77,7 @@ fn print_help() {
           hcmue-diemdanh-cli [TÙY CHỌN]\n\n\
         {BOLD}TÙY CHỌN:{RESET}\n\
           --server <URL>            Địa chỉ máy chủ (mặc định: {DEFAULT_SERVER})\n\
-          --user <TAI_KHOAN>        Tên đăng nhập / MSSV\n\
+          --user <TAI_KHOAN>        Tên đăng nhập (MSSV, Mã cán bộ hoặc tài khoản)\n\
           --pass <MAT_KHAU>         Mật khẩu\n\
           --mode <attendance|conference>  Chọn thẳng chế độ Buổi điểm danh hoặc Hội nghị\n\
           --id <ID>                 ID Buổi điểm danh hoặc Hội nghị cần mở ngay\n\
@@ -205,7 +205,7 @@ fn print_banner(user: &UserSession, server: &str) {
         "{DIM}Máy chủ:{RESET} {CYAN}{}{RESET}  |  {DIM}Tài khoản:{RESET} {BOLD}{}{RESET} ({})",
         server, user.full_name, user.username
     );
-    println!("{DIM}Hỗ trợ thống nhất thẻ Sinh viên & Cán bộ (NFC ACR1252U • QR KAW USB/Serial • Nhập mã){RESET}");
+    println!("{DIM}Hỗ trợ quét thẻ Sinh viên & Cán bộ (NFC ACR1252U • QR USB/Serial • Nhập mã){RESET}");
 }
 
 fn ensure_login(client: &mut ApiClient, args: &CliArgs) -> Option<UserSession> {
@@ -229,14 +229,15 @@ fn ensure_login(client: &mut ApiClient, args: &CliArgs) -> Option<UserSession> {
     }
 
     println!("\n{BOLD}{CYAN}=== ĐĂNG NHẬP HỆ THỐNG HCMUE ==={RESET}");
-    println!("{DIM}Sinh viên đăng nhập lần đầu: Tên đăng nhập = MSSV, Mật khẩu = MSSV{RESET}");
+    println!("{DIM}Sinh viên lần đầu : Tên đăng nhập = MSSV, Mật khẩu = MSSV{RESET}");
+    println!("{DIM}Cán bộ / GV lần đầu: Tên + chữ cái đầu họ đệm (VD: Nguyễn Văn An -> annv), Mật khẩu giống tên đăng nhập hoặc Mã CB{RESET}");
     loop {
         let default_hint = if !client.saved_username.is_empty() {
             format!(" [{}]", client.saved_username)
         } else {
             String::new()
         };
-        let mut u = prompt_line(&format!("Tên đăng nhập / MSSV{}: ", default_hint));
+        let mut u = prompt_line(&format!("Tên đăng nhập{}: ", default_hint));
         if u.is_empty() && !client.saved_username.is_empty() {
             u = client.saved_username.clone();
         }

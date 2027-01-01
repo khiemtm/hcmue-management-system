@@ -396,7 +396,7 @@ class ConferencePage(QWidget):
         # 2. Single Unified Scan Box + Hardware Card
         scard, slay = make_card(11)
         slay.setSpacing(8)
-        st = QLabel("Quét điểm danh (Chung SV & Cán bộ)")
+        st = QLabel("Quét điểm danh")
         st.setObjectName("SectionTitle")
         slay.addWidget(st)
 
@@ -861,7 +861,7 @@ class ConferencePage(QWidget):
             parts.append(f"Địa điểm: {c['location']}")
         if c.get("eventDate"):
             parts.append(f"Ngày: {fmt_datetime(c['eventDate'])[:10]}")
-        self.lbl_conf_meta.setText(" • ".join(parts) if parts else "Hội nghị áp dụng chung cho Cán bộ & Sinh viên")
+        self.lbl_conf_meta.setText(" • ".join(parts) if parts else "Hội nghị dành cho Cán bộ và Sinh viên")
         self.btn_toggle_status.setText("Đóng Hội nghị" if is_open else "Mở Hội nghị")
         if is_open and self.isVisible():
             self._auto_timer.start()

@@ -39,9 +39,9 @@ export const CONFERENCE_THEMES: Record<ConferenceThemeId, ConferenceThemeMeta> =
   },
   CEREMONIAL_GOLD: {
     id: 'CEREMONIAL_GOLD',
-    name: 'Trang trọng Đại hội (Đỏ – Vàng kim)',
+    name: 'Đại hội (Đỏ – Vàng)',
     shortName: 'Đại hội Đỏ – Vàng',
-    description: 'Tông đỏ thẫm – vàng kim dành cho Đại hội, Lễ tuyên dương trọng thể.',
+    description: 'Tông đỏ – vàng dùng cho Đại hội và Lễ tuyên dương.',
     isLight: false,
     cssBackground: 'linear-gradient(160deg, #7f1d1d 0%, #991b1b 45%, #fffbeb 100%)',
     primaryHex: '#991b1b',
@@ -139,7 +139,7 @@ export interface BadgeDesignConfig {
 }
 
 export const BADGE_FONT_OPTIONS: Record<BadgeFontFamily, { label: string; css: string }> = {
-  be_vietnam: { label: 'Be Vietnam Pro (Hiện đại)', css: "'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" },
+  be_vietnam: { label: 'Be Vietnam Pro', css: "'Be Vietnam Pro', 'Segoe UI', Arial, sans-serif" },
   sans: { label: 'Segoe UI / Arial (Chuẩn hành chính)', css: "'Segoe UI', Roboto, Arial, sans-serif" },
   serif: { label: 'Times New Roman (Trang trọng Đại hội)', css: "'Times New Roman', Georgia, serif" },
   mono: { label: 'Consolas / Mono (Kỹ thuật)', css: "'Consolas', 'Courier New', monospace" },
@@ -308,8 +308,8 @@ export const BADGE_DESIGN_TEMPLATES: BadgeTemplateItem[] = [
   },
   {
     id: 'dai-hoi-a6',
-    name: 'Đại hội Trang trọng (A6)',
-    summary: 'Đỏ – Vàng kim, có ảnh tròn, A6',
+    name: 'Đại hội (A6)',
+    summary: 'Đỏ – Vàng, ảnh tròn, khổ A6',
     swatch: 'linear-gradient(135deg, #7f1d1d, #b91c1c, #d97706)',
     patch: {
       themeId: 'CEREMONIAL_GOLD',
@@ -357,7 +357,7 @@ export const BADGE_DESIGN_TEMPLATES: BadgeTemplateItem[] = [
   {
     id: 'hoi-thao-ngang',
     name: 'Hội thảo Khoa học (Ngang)',
-    summary: 'Thẻ đeo ngang 105×74mm gọn đẹp',
+    summary: 'Thẻ đeo ngang 105×74mm',
     swatch: 'linear-gradient(90deg, #1e3a5f, #38bdf8)',
     patch: {
       themeId: 'HCMUE_NAVY',
@@ -599,9 +599,9 @@ export const PORTAL_PRESETS: Record<PortalPresetId, PortalPresetMeta> = {
   },
   CEREMONIAL_GOLD: {
     id: 'CEREMONIAL_GOLD',
-    name: 'Đại hội Trang trọng (Đỏ – Vàng kim)',
+    name: 'Đại hội (Đỏ – Vàng)',
     shortName: 'Đại hội Đỏ – Vàng',
-    summary: 'Tông đỏ thẫm – vàng kim dành cho Đại hội, Lễ kỷ niệm',
+    summary: 'Tông đỏ – vàng dùng cho Đại hội, Lễ kỷ niệm',
     swatch: 'linear-gradient(135deg, #7f1d1d 0%, #991b1b 55%, #d97706 100%)',
     surfaceMode: 'dark',
     cssBackground: 'linear-gradient(155deg, #5c1111 0%, #8b1a1a 52%, #b45309 100%)',
@@ -614,9 +614,9 @@ export const PORTAL_PRESETS: Record<PortalPresetId, PortalPresetMeta> = {
   },
   ACADEMIC_LIGHT: {
     id: 'ACADEMIC_LIGHT',
-    name: 'Hội thảo Khoa học (Sáng tinh gọn)',
+    name: 'Hội thảo Khoa học (Nền sáng)',
     shortName: 'Hội thảo Sáng',
-    summary: 'Nền sáng hiện đại, tương phản cao, tối ưu đọc lịch trình',
+    summary: 'Nền sáng rõ chữ, dễ đọc chương trình và lịch trình',
     swatch: 'linear-gradient(135deg, #f8fafc 0%, #e0f2fe 65%, #bae6fd 100%)',
     surfaceMode: 'light',
     cssBackground: 'linear-gradient(160deg, #f8fafc 0%, #eef6ff 55%, #e2e8f0 100%)',
@@ -629,9 +629,9 @@ export const PORTAL_PRESETS: Record<PortalPresetId, PortalPresetMeta> = {
   },
   GALA_DARK: {
     id: 'GALA_DARK',
-    name: 'Lễ Tuyên dương / Đêm Gala (Tối sang trọng)',
-    shortName: 'Tuyên dương Gala',
-    summary: 'Nền đêm sâu kết hợp ánh vàng kim nổi bật trên di động',
+    name: 'Lễ Tuyên dương (Nền tối)',
+    shortName: 'Lễ Tuyên dương',
+    summary: 'Nền xanh đậm chữ sáng, dễ nhìn trên màn hình điện thoại',
     swatch: 'linear-gradient(135deg, #090d1a 0%, #172554 65%, #f59e0b 100%)',
     surfaceMode: 'dark',
     cssBackground: 'radial-gradient(circle at 20% 0%, #1e3a8a 0%, #0b1120 48%, #050814 100%)',

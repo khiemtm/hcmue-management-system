@@ -281,11 +281,11 @@ export default function ConferencePortalDesignModal({
           <div className="min-w-0">
             <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <Globe className="h-4 w-4 text-[#0b67b3] dark:text-sky-400 shrink-0" />
-              Studio Thiết kế Cổng Tra cứu &amp; Thẻ Online —{' '}
+              Thiết kế Cổng Tra cứu Hội nghị —{' '}
               <span className="truncate text-[#0b67b3] dark:text-sky-400">{conference.name}</span>
             </h2>
             <p className="text-[11px] text-slate-500 mt-0.5">
-              Thiết kế trang tra cứu riêng cho từng hội nghị: nền, đa logo, màu sắc, chương trình hội nghị, thông báo, tài liệu và thẻ điện tử.
+              Tùy chỉnh giao diện, logo, chương trình, thông báo và thẻ đại biểu điện tử cho hội nghị này.
             </p>
           </div>
           <button
