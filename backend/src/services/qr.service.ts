@@ -54,7 +54,7 @@ export async function parseQrContent(
   }
 
   // 1.5. Embedded Base64-encoded HCMUE MSSV or Staff code (e.g. NTIuMDEuMTA0LjA0MA -> 52.01.104.040, SzE4OQ -> K189, MDYzNg -> 0636)
-  // Handles both clean mycitypay QR URLs AND Unikey/IME-mangled KAW scanner output (e.g. ino.htmlq...A63DA63D)
+  // Handles both clean mycitypay QR URLs AND Unikey/IME-mangled KAW scanner output (e.g. ino.htmlq...A63DA63D or http...3D)
   const b64Matches = input.match(/(?:ND|NT)[A-Za-z0-9+/]{14,20}/g);
   if (b64Matches) {
     for (const candidate of b64Matches) {
@@ -74,6 +74,28 @@ export async function parseQrContent(
         } catch {
           // try next slice
         }
+      }
+    }
+  }
+
+  // 1.6. Unikey/IME-mangled URL fallback for Staff & Student Base64 codes (e.g. http...info.htmlq...-<b64>...3D without '?q=')
+  if ((lower.startsWith('http') || lower.includes('vinaid') || lower.includes('mycitypay') || lower.includes('info.html')) && !lower.includes('?q=') && !lower.includes('&q=')) {
+    const cleanedUrl = input.replace(/(?:%3D|A63D|3D)+$/i, '');
+    const segs = cleanedUrl.split(/[-/&=?]+/).filter((s) => /^[A-Za-z0-9+/_]{4,24}$/.test(s));
+    for (let i = segs.length - 1; i >= 0; i--) {
+      try {
+        let seg = segs[i].replace(/_/g, '/');
+        while (seg.length % 4 !== 0) seg += '=';
+        const decoded = Buffer.from(seg, 'base64').toString('utf-8').trim();
+        if (/^(?:\d{2}\.\d{2}\.\d{3}\.\d{3}|[A-Za-z]\d{2,6}|\d{4,6})$/.test(decoded)) {
+          return {
+            type: 'BASE64_MSSV',
+            studentNo: decoded,
+            source: 'QR_BASE64',
+          };
+        }
+      } catch {
+        // try next segment
       }
     }
   }

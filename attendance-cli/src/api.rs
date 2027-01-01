@@ -11,7 +11,7 @@ use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 use ureq::config::Config;
 use ureq::Agent;
 
-pub const APP_VERSION: &str = "2.5.1";
+pub const APP_VERSION: &str = "2.5.2";
 pub const DEFAULT_SERVER: &str = "https://tinhnguyen.tmkhiem.id.vn";
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]

@@ -1,6 +1,6 @@
 [package]
 name = "hcmue-diemdanh-cli"
-version = "2.5.1"
+version = "2.5.2"
 edition = "2021"
 description = "HCMUE Attendance & Conference CLI Scanner (Windows & Linux)"
 
