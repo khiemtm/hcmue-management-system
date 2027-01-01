@@ -53,7 +53,7 @@ export async function parseQrContent(
     }
   }
 
-  // 1.5. Embedded Base64-encoded HCMUE MSSV (e.g. NTIuMDEuMTA0LjA0MA -> 52.01.104.040)
+  // 1.5. Embedded Base64-encoded HCMUE MSSV or Staff code (e.g. NTIuMDEuMTA0LjA0MA -> 52.01.104.040, SzE4OQ -> K189, MDYzNg -> 0636)
   // Handles both clean mycitypay QR URLs AND Unikey/IME-mangled KAW scanner output (e.g. ino.htmlq...A63DA63D)
   const b64Matches = input.match(/(?:ND|NT)[A-Za-z0-9+/]{14,20}/g);
   if (b64Matches) {
@@ -86,10 +86,44 @@ export async function parseQrContent(
           ? input
           : `https://placeholder.local/${input.replace(/^\//, '')}`
       );
-      const qParam = url.searchParams.get('q') || url.searchParams.get('Q');
-      if (!qParam || qParam.trim() === '') {
+      const qParam = (url.searchParams.get('q') || url.searchParams.get('Q') || '').trim();
+      if (!qParam) {
         return { type: 'INVALID', error: 'Tham số q trong QR không hợp lệ' };
       }
+
+      // 2a. Direct HCMUE portal/badge URL (e.g. /conference-seat/CODE?q=K189 or ?q=52.01.104.040)
+      if (
+        lower.includes('/conference-seat/') ||
+        /^(?:[0-9]{2}\.[0-9]{2}\.[0-9]{3}\.[0-9]{3}|[0-9]{10}|[A-Za-z]\d{2,6}|\d{3,6})$/.test(qParam)
+      ) {
+        return {
+          type: 'DIRECT_MSSV',
+          studentNo: qParam,
+          source: 'QR_DIRECT',
+          rawParam: qParam,
+        };
+      }
+
+      // 2b. Check if qParam itself contains dash-separated Base64 segment (works for both Student & Staff VinaID QR)
+      const qDashParts = qParam.split('-');
+      if (qDashParts.length >= 5) {
+        try {
+          let p4 = qDashParts[4].replace(/-/g, '+').replace(/_/g, '/');
+          while (p4.length % 4 !== 0) p4 += '=';
+          const decoded = Buffer.from(p4, 'base64').toString('utf-8').trim();
+          if (decoded && /^(?:[0-9]{2}\.[0-9]{2}\.[0-9]{3}\.[0-9]{3}|[A-Za-z0-9]{3,16})$/.test(decoded)) {
+            return {
+              type: 'BASE64_MSSV',
+              studentNo: decoded,
+              source: 'QR_BASE64',
+              rawParam: qParam,
+            };
+          }
+        } catch {
+          // fall through to VinaID API
+        }
+      }
+
       if (options?.skipVinaId) {
         return { type: 'VINAID_URL', rawParam: qParam, source: 'VINAID_API' };
       }
@@ -112,8 +146,15 @@ export async function parseQrContent(
     }
   }
 
-  // 3. Direct or embedded HCMUE MSSV (e.g. 50.01.104.093 or 5001104093)
+  // 3. Direct or embedded HCMUE MSSV (e.g. 50.01.104.093 or 5001104093) or Staff code (e.g. K189, 0636)
   if (/^[0-9]{2}(\.[0-9]{2}\.[0-9]{3}\.[0-9]{3}|[0-9]{8,10})$/.test(input)) {
+    return {
+      type: 'DIRECT_MSSV',
+      studentNo: input,
+      source: 'QR_DIRECT',
+    };
+  }
+  if (/^(?:[A-Za-z]\d{2,6}|\d{3,6})$/.test(input)) {
     return {
       type: 'DIRECT_MSSV',
       studentNo: input,

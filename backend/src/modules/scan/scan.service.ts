@@ -1,6 +1,7 @@
 import { Prisma, RfidUpdateType } from '@prisma/client';
 import { prisma } from '../../utils/prisma';
 import {
+  buildCodeLookupCandidates,
   isValidRfidUid,
   maskIdentifier,
   normalizeRfidUid,
@@ -801,13 +802,13 @@ export class ScanService {
           student = qrCard.student;
           source = 'QR_FIXED';
         } else {
-          // Also check students.qrBarcode, direct studentNoNormalized (supports staff code QR), cardNumber, and CCCD fallback
-          const normRaw = normalizeStudentNo(parsed.rawParam);
+          // Also check students.qrBarcode, direct studentNoNormalized (with leading-zero staff code variants), cardNumber, and CCCD fallback
+          const codeCandidates = buildCodeLookupCandidates(parsed.rawParam);
           student = await prisma.student.findFirst({
             where: {
               OR: [
                 { qrBarcode: parsed.rawParam },
-                ...(normRaw ? [{ studentNoNormalized: normRaw }] : []),
+                ...(codeCandidates.length > 0 ? [{ studentNoNormalized: { in: codeCandidates } }] : []),
                 { cardNumber: parsed.rawParam },
                 ...(parsed.source === 'QR_CCCD' ? [{ cccd: parsed.rawParam }] : []),
               ],
@@ -816,10 +817,12 @@ export class ScanService {
           if (student) source = parsed.source === 'QR_CCCD' ? 'QR_CCCD' : 'DATABASE';
         }
       } else if (parsed.studentNo) {
-        const normalized = normalizeStudentNo(parsed.studentNo);
-        student = await prisma.student.findUnique({
-          where: { studentNoNormalized: normalized },
-        });
+        const codeCandidates = buildCodeLookupCandidates(parsed.studentNo);
+        student = codeCandidates.length
+          ? await prisma.student.findFirst({
+              where: { studentNoNormalized: { in: codeCandidates } },
+            })
+          : null;
       }
     }
 
@@ -836,14 +839,14 @@ export class ScanService {
           source,
           status: 'NOT_FOUND',
           responseTime: Date.now() - startMs,
-          message: parsed?.error || 'Không tìm thấy sinh viên từ mã QR',
+          message: parsed?.error || 'Không tìm thấy cán bộ hoặc sinh viên từ mã QR',
         },
       }).catch(() => {});
 
       return {
         success: false,
         status: 'NOT_FOUND',
-        message: parsed?.error || 'Không tìm thấy sinh viên từ mã QR',
+        message: parsed?.error || 'Không tìm thấy cán bộ hoặc sinh viên từ mã QR',
         source,
         rfidUpdated: false,
       };
@@ -918,10 +921,12 @@ export class ScanService {
    */
   static async processStudentNoScan(studentNoInput: string, ctx: ScanContext): Promise<ScanResultPayload> {
     const startMs = Date.now();
-    const normalized = normalizeStudentNo(studentNoInput);
-    const student = await prisma.student.findUnique({
-      where: { studentNoNormalized: normalized },
-    });
+    const candidates = buildCodeLookupCandidates(studentNoInput);
+    const student = candidates.length
+      ? await prisma.student.findFirst({
+          where: { studentNoNormalized: { in: candidates } },
+        })
+      : null;
 
     if (!student) {
       await prisma.scanLog.create({

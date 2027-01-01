@@ -3,6 +3,7 @@ import ExcelJS from 'exceljs';
 import { ConferenceStatus, Prisma, RfidUpdateType } from '@prisma/client';
 import { prisma } from '../../utils/prisma';
 import {
+  buildCodeLookupCandidates,
   formatDateTimeVN,
   formatDateVN,
   isValidRfidUid,
@@ -2804,9 +2805,12 @@ export class ConferenceService {
     if (!conference) return { success: false, status: 'CONFERENCE_NOT_FOUND', message: 'Không tìm thấy Hội nghị' };
     if (conference.status !== 'OPEN') return { success: false, status: 'CONFERENCE_CLOSED', message: 'Hội nghị chưa mở hoặc đã đóng' };
 
-    let person = await prisma.student.findUnique({
-      where: { studentNoNormalized: normalizeStudentNo(trimmed) },
-    });
+    const directCandidates = buildCodeLookupCandidates(trimmed);
+    let person = directCandidates.length
+      ? await prisma.student.findFirst({
+          where: { studentNoNormalized: { in: directCandidates } },
+        })
+      : null;
     let resolvedSource: 'QR' | 'CODE' = ctx.mode === 'QR' ? 'QR' : 'CODE';
     let matchedFromDbQrCache = false;
     let parsedQr: Awaited<ReturnType<typeof parseQrContent>> | null = null;
@@ -2835,9 +2839,12 @@ export class ConferenceService {
       parsedQr = await parseQrContent(trimmed);
       if (parsedQr.studentNo) {
         resolvedSource = 'QR';
-        person = await prisma.student.findUnique({
-          where: { studentNoNormalized: normalizeStudentNo(parsedQr.studentNo) },
-        });
+        const qrCandidates = buildCodeLookupCandidates(parsedQr.studentNo);
+        person = qrCandidates.length
+          ? await prisma.student.findFirst({
+              where: { studentNoNormalized: { in: qrCandidates } },
+            })
+          : null;
       } else if (parsedQr.source === 'QR_CCCD' && parsedQr.rawParam) {
         resolvedSource = 'QR';
         person = await prisma.student.findFirst({ where: { cccd: parsedQr.rawParam } });
@@ -2851,9 +2858,15 @@ export class ConferenceService {
           person = qrCard.student;
           matchedFromDbQrCache = true;
         } else {
+          const rawCandidates = buildCodeLookupCandidates(parsedQr.rawParam);
           person = await prisma.student.findFirst({
             where: {
-              OR: [{ qrBarcode: parsedQr.rawParam }, { cardNumber: parsedQr.rawParam }, { cccd: parsedQr.rawParam }],
+              OR: [
+                { qrBarcode: parsedQr.rawParam },
+                { cardNumber: parsedQr.rawParam },
+                { cccd: parsedQr.rawParam },
+                ...(rawCandidates.length > 0 ? [{ studentNoNormalized: { in: rawCandidates } }] : []),
+              ],
             },
           });
           if (person) resolvedSource = 'QR';

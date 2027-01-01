@@ -141,7 +141,7 @@ router.post('/auto', requireScopedAccountOrDevice, requireAttendanceScan, async 
         result = await ScanService.processNfcScan(normUid, ctx);
       } else if (/^[0-9A-Za-z.\s-]{2,32}$/.test(raw)) {
         result = await ScanService.processStudentNoScan(raw, { ...ctx, canUpdateRfid: false });
-        if (!result.success && raw.length >= 6) {
+        if (!result.success && raw.length >= 3) {
           const qrTry = await ScanService.processQrScan(raw, { ...ctx, canUpdateRfid: false });
           if (qrTry.success) result = qrTry;
         }

@@ -26,6 +26,28 @@ export function normalizeStudentNo(studentNo: string): string {
 }
 
 /**
+ * Build candidate normalized codes for flexible Student/Staff lookup
+ * (handles leading-zero stripping on 4-digit staff codes like 636 -> 0636, and CB prefix like CB0636 -> 0636).
+ */
+export function buildCodeLookupCandidates(rawCode: string): string[] {
+  const norm = normalizeStudentNo(rawCode);
+  if (!norm) return [];
+  const set = new Set<string>([norm]);
+  if (/^\d{1,3}$/.test(norm)) {
+    set.add(norm.padStart(4, '0'));
+  }
+  if (/^0+\d+$/.test(norm)) {
+    set.add(norm.replace(/^0+/, ''));
+  }
+  if (/^CB\d{2,6}$/.test(norm)) {
+    const num = norm.slice(2);
+    set.add(num);
+    if (num.length < 4) set.add(num.padStart(4, '0'));
+  }
+  return Array.from(set);
+}
+
+/**
  * Normalize NFC/RFID UID according to read_nfc.py:
  * - Hexadecimal uppercase
  * - Remove spaces and colons
