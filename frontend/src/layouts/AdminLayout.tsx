@@ -131,6 +131,7 @@ export default function AdminLayout() {
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('hcmue_sidebar_collapsed') === 'true');
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileClosing, setMobileClosing] = useState(false);
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('hcmue_theme') === 'dark');
   const [sessionModalOpen, setSessionModalOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
@@ -138,6 +139,41 @@ export default function AdminLayout() {
   const volunteerLookupEnabled = useVolunteerLookupEnabled();
   const [globalSearch, setGlobalSearch] = useState('');
   const mainScrollRef = useRef<HTMLElement | null>(null);
+  const prevPathRef = useRef<string>(location.pathname);
+
+  // Direction-aware route transition: forward drill-down vs back vs peer feature switch
+  const pageAnimClass = useMemo(() => {
+    const prev = prevPathRef.current;
+    const curr = location.pathname;
+    if (prev === curr) return 'hcmue-page-enter';
+    const prevSegs = prev.split('/').filter(Boolean);
+    const currSegs = curr.split('/').filter(Boolean);
+    const sameSection = prevSegs[1] && prevSegs[1] === currSegs[1];
+    if (sameSection && currSegs.length > prevSegs.length) return 'hcmue-page-forward';
+    if (sameSection && currSegs.length < prevSegs.length) return 'hcmue-page-back';
+    return 'hcmue-page-enter';
+  }, [location.pathname]);
+
+  useEffect(() => {
+    prevPathRef.current = location.pathname;
+  }, [location.pathname]);
+
+  const closeMobileDrawer = () => {
+    if (!mobileOpen || mobileClosing) return;
+    setMobileClosing(true);
+    window.setTimeout(() => {
+      setMobileOpen(false);
+      setMobileClosing(false);
+    }, 190);
+  };
+
+  const toggleDarkModeSmooth = () => {
+    document.documentElement.classList.add('hcmue-theme-transitioning');
+    setDarkMode((d) => !d);
+    window.setTimeout(() => {
+      document.documentElement.classList.remove('hcmue-theme-transitioning');
+    }, 280);
+  };
 
   // Smooth scroll content container to top whenever switching features/routes
   useEffect(() => {
@@ -364,6 +400,9 @@ export default function AdminLayout() {
                     >
                       <Icon className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${active ? 'text-white' : 'text-slate-500 dark:text-slate-400'}`} />
                       {!isCollapsed && <span className="truncate">{item.label}</span>}
+                      {active && !isCollapsed && (
+                        <span aria-hidden="true" className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-sky-300 hcmue-nav-pill-in" />
+                      )}
                     </button>
                   );
                 }
@@ -371,7 +410,7 @@ export default function AdminLayout() {
                   <Link
                     key={item.path}
                     to={item.path}
-                    onClick={() => setMobileOpen(false)}
+                    onClick={() => closeMobileDrawer()}
                     title={isCollapsed ? item.label : undefined}
                     aria-label={item.label}
                     className={`group relative flex items-center ${
@@ -384,6 +423,9 @@ export default function AdminLayout() {
                   >
                     <Icon className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${active ? 'text-white' : 'text-slate-500 dark:text-slate-400'}`} />
                     {!isCollapsed && <span className="truncate">{item.label}</span>}
+                    {active && !isCollapsed && (
+                      <span aria-hidden="true" className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-sky-300 hcmue-nav-pill-in" />
+                    )}
                   </Link>
                 );
               })}
@@ -454,19 +496,22 @@ export default function AdminLayout() {
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] hcmue-drawer-backdrop" onClick={() => setMobileOpen(false)} />
-          <div className="relative w-72 max-w-[85vw] bg-white dark:bg-slate-900 h-full flex flex-col shadow-2xl hcmue-drawer-left">
+          <div
+            className={`fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] ${mobileClosing ? 'hcmue-drawer-backdrop-out' : 'hcmue-drawer-backdrop'}`}
+            onClick={closeMobileDrawer}
+          />
+          <div className={`relative w-72 max-w-[85vw] bg-white dark:bg-slate-900 h-full flex flex-col shadow-2xl ${mobileClosing ? 'hcmue-drawer-left-out' : 'hcmue-drawer-left'}`}>
             <div className="h-14 shrink-0 flex items-center justify-between px-4 border-b border-slate-200 dark:border-slate-800">
               <Link
                 to={homePath}
-                onClick={() => setMobileOpen(false)}
+                onClick={closeMobileDrawer}
                 className="font-bold text-[#1e3a5f] dark:text-white text-sm truncate"
               >
                 HCMUE • Quản lý Hoạt động Nhà trường
               </Link>
               <button
                 type="button"
-                onClick={() => setMobileOpen(false)}
+                onClick={closeMobileDrawer}
                 className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
                 aria-label="Đóng danh mục"
               >
@@ -537,7 +582,7 @@ export default function AdminLayout() {
             )}
             <button
               type="button"
-              onClick={() => setDarkMode((d) => !d)}
+              onClick={toggleDarkModeSmooth}
               className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
               title="Chuyển giao diện Sáng/Tối"
               aria-label="Chuyển giao diện Sáng/Tối"
@@ -589,7 +634,7 @@ export default function AdminLayout() {
               <span>Đang tải phiên làm việc...</span>
             </div>
           ) : (
-            <div key={location.pathname} className="hcmue-page-enter">
+            <div key={location.pathname} className={pageAnimClass}>
               <Outlet context={{ admin, isSuperAdmin, isDelegatedStudent: isStudentAccount } satisfies AdminOutletContext} />
             </div>
           )}

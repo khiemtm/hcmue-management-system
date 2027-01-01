@@ -252,7 +252,7 @@ export default function VolunteerPortalPage() {
                         Bạn chưa đăng ký ca tình nguyện nào.
                       </div>
                     ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2 gap-3 text-xs">
+                      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2 gap-3 text-xs hcmue-stagger">
                         {[...myData.shiftRegistrations]
                           .sort((a: any, b: any) => {
                             const da = new Date(a.shiftDate).getTime();
@@ -271,7 +271,7 @@ export default function VolunteerPortalPage() {
                             return (
                               <div
                                 key={s.id}
-                                className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 p-3.5 flex flex-col justify-between gap-2.5 hover:border-[#1e3a5f]/40 transition"
+                                className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 p-3.5 flex flex-col justify-between gap-2.5 hover:border-[#1e3a5f]/40 hcmue-card-interactive"
                               >
                                 <div className="space-y-1.5">
                                   <div className="flex items-start justify-between gap-2">

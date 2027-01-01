@@ -131,7 +131,7 @@ export default function GlobalMotionEngine() {
         <div
           key={routeKey}
           aria-hidden="true"
-          className="pointer-events-none fixed top-0 left-0 right-0 z-[10001] h-[2.5px] bg-gradient-to-r from-[#1e3a5f] via-sky-400 to-emerald-400 hcmue-route-progress print:hidden"
+          className="pointer-events-none fixed top-0 left-0 right-0 z-[10001] h-[2.5px] bg-gradient-to-r from-[#1e3a5f] via-sky-400 to-emerald-400 shadow-[0_0_10px_rgba(56,189,248,0.55)] hcmue-route-progress print:hidden"
         />
       )}
 
@@ -156,7 +156,7 @@ export default function GlobalMotionEngine() {
               top: `${r.y}px`,
               width: `${r.diameter}px`,
               height: `${r.diameter}px`,
-              backgroundColor: r.color,
+              background: `radial-gradient(circle, ${r.color} 0%, transparent 72%)`,
             }}
           />
         </div>

@@ -244,7 +244,7 @@ export default function ActivitiesPage() {
       </div>
 
       {showCreate && (
-        <form onSubmit={handleCreate} className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 text-xs">
+        <form onSubmit={handleCreate} className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4 text-xs hcmue-tab-enter">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
             <div className="md:col-span-2">
               <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">Tên hoạt động tình nguyện *</label>

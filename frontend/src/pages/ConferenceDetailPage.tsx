@@ -1062,7 +1062,7 @@ export default function ConferenceDetailPage() {
       </div>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 hcmue-stagger">
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5">
           <div className="flex items-center justify-between text-xs text-slate-500">
             <span>Tổng đại biểu</span>

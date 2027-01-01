@@ -120,6 +120,15 @@ function VolunteerLookupGate() {
   return enabled ? <VolunteerLookupPage /> : <Navigate to="/admin/portal" replace />;
 }
 
+function StandalonePageFrame({ children }: { children: React.ReactNode }) {
+  const { pathname } = useLocation();
+  return (
+    <div key={pathname} className="hcmue-page-enter">
+      {children}
+    </div>
+  );
+}
+
 export default function App() {
   return (
     <AppErrorBoundary>
@@ -131,18 +140,18 @@ export default function App() {
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/admin/login" element={<LoginPage />} />
-        <Route path="/scan" element={<ScanKioskPage />} />
-        <Route path="/mobile-scan" element={<MobileScanPage />} />
+        <Route path="/scan" element={<StandalonePageFrame><ScanKioskPage /></StandalonePageFrame>} />
+        <Route path="/mobile-scan" element={<StandalonePageFrame><MobileScanPage /></StandalonePageFrame>} />
         <Route path="/conference-live/:token" element={<ConferenceLiveBoardPage />} />
-        <Route path="/conference-seat/:code" element={<ConferenceSeatLookupPage />} />
+        <Route path="/conference-seat/:code" element={<StandalonePageFrame><ConferenceSeatLookupPage /></StandalonePageFrame>} />
         <Route element={<SessionGate />}>
           <Route path="/volunteer-lookup" element={<Navigate to="/admin/volunteer-lookup" replace />} />
         </Route>
         <Route element={<SessionGate studentOnly />}>
           <Route path="/portal" element={<Navigate to="/admin/portal" replace />} />
-          <Route path="/student" element={<StudentPortalAuthPage />} />
-          <Route path="/register/:id" element={<ActivityRegisterPage />} />
-          <Route path="/shift-register/:id" element={<ShiftRegisterPage />} />
+          <Route path="/student" element={<StandalonePageFrame><StudentPortalAuthPage /></StandalonePageFrame>} />
+          <Route path="/register/:id" element={<StandalonePageFrame><ActivityRegisterPage /></StandalonePageFrame>} />
+          <Route path="/shift-register/:id" element={<StandalonePageFrame><ShiftRegisterPage /></StandalonePageFrame>} />
         </Route>
 
         <Route element={<SessionGate />}>

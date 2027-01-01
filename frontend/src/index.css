@@ -9,9 +9,24 @@
     --hcmue-surface: #ffffff;
     --hcmue-canvas: #f8fafc;
     --hcmue-border: #e2e8f0;
-    --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
-    --ease-snappy: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
     --ease-press: cubic-bezier(0.4, 0, 0.2, 1);
+    --ease-out-expo: cubic-bezier(0.19, 1, 0.22, 1);
+  }
+
+  /* Smooth global cross-fade when switching Dark / Light mode */
+  html.hcmue-theme-transitioning,
+  html.hcmue-theme-transitioning *,
+  html.hcmue-theme-transitioning *::before,
+  html.hcmue-theme-transitioning *::after {
+    transition:
+      background-color 260ms var(--ease-snappy) !important,
+      border-color 260ms var(--ease-snappy) !important,
+      color 220ms var(--ease-snappy) !important,
+      fill 220ms var(--ease-snappy) !important,
+      stroke 220ms var(--ease-snappy) !important,
+      box-shadow 260ms var(--ease-snappy) !important;
   }
 
   html {
@@ -165,18 +180,40 @@
 @keyframes hcmue-page-enter {
   0% {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(12px) scale(0.993);
   }
   100% {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes hcmue-page-forward {
+  0% {
+    opacity: 0;
+    transform: translateX(18px) scale(0.994);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes hcmue-page-back {
+  0% {
+    opacity: 0;
+    transform: translateX(-18px) scale(0.994);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
   }
 }
 
 @keyframes hcmue-tab-enter {
   0% {
     opacity: 0;
-    transform: translateY(7px) scale(0.995);
+    transform: translateY(8px) scale(0.994);
   }
   100% {
     opacity: 1;
@@ -193,14 +230,45 @@
   }
 }
 
+@keyframes hcmue-backdrop-out {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 @keyframes hcmue-modal-pop {
   0% {
     opacity: 0;
-    transform: scale(0.955) translateY(12px);
+    transform: scale(0.945) translateY(14px);
   }
   100% {
     opacity: 1;
     transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes hcmue-sheet-up {
+  0% {
+    opacity: 0.4;
+    transform: translateY(36px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hcmue-drawer-right-in {
+  0% {
+    opacity: 0.5;
+    transform: translateX(100%);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
   }
 }
 
@@ -212,6 +280,28 @@
   100% {
     opacity: 1;
     transform: translateX(0);
+  }
+}
+
+@keyframes hcmue-drawer-left-out {
+  0% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  100% {
+    opacity: 0.4;
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes hcmue-nav-pill {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.35);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleY(1);
   }
 }
 
@@ -340,32 +430,52 @@
 /* ========================================================================= */
 
 .hcmue-page-enter {
-  animation: hcmue-page-enter 260ms var(--ease-spring) backwards;
+  animation: hcmue-page-enter 320ms var(--ease-spring) backwards;
+}
+
+.hcmue-page-forward {
+  animation: hcmue-page-forward 320ms var(--ease-spring) backwards;
+}
+
+.hcmue-page-back {
+  animation: hcmue-page-back 290ms var(--ease-spring) backwards;
 }
 
 .hcmue-tab-enter {
-  animation: hcmue-tab-enter 220ms var(--ease-spring) backwards;
+  animation: hcmue-tab-enter 250ms var(--ease-spring) backwards;
 }
 
 .hcmue-card-flip {
-  animation: hcmue-card-flip-in 320ms var(--ease-spring) backwards;
+  animation: hcmue-card-flip-in 340ms var(--ease-spring) backwards;
+}
+
+.hcmue-nav-pill-in {
+  animation: hcmue-nav-pill 260ms var(--ease-spring) backwards;
 }
 
 .hcmue-drawer-backdrop {
-  animation: hcmue-backdrop-in 200ms ease-out backwards;
+  animation: hcmue-backdrop-in 220ms ease-out backwards;
+}
+
+.hcmue-drawer-backdrop-out {
+  animation: hcmue-backdrop-out 200ms ease-in forwards;
 }
 
 .hcmue-drawer-left {
-  animation: hcmue-drawer-left-in 280ms var(--ease-spring) backwards;
+  animation: hcmue-drawer-left-in 300ms var(--ease-spring) backwards;
+}
+
+.hcmue-drawer-left-out {
+  animation: hcmue-drawer-left-out 200ms ease-in forwards;
 }
 
 .hcmue-theme-spin {
-  animation: hcmue-theme-spin 340ms var(--ease-spring) backwards;
+  animation: hcmue-theme-spin 360ms var(--ease-spring) backwards;
 }
 
 .hcmue-route-progress {
   transform-origin: left center;
-  animation: hcmue-route-bar 480ms var(--ease-spring) forwards;
+  animation: hcmue-route-bar 500ms var(--ease-spring) forwards;
 }
 
 .hcmue-ripple-wave {
@@ -373,49 +483,65 @@
   border-radius: 9999px;
   pointer-events: none;
   will-change: transform, opacity;
-  animation: hcmue-ripple-expand 460ms var(--ease-spring) forwards;
+  animation: hcmue-ripple-expand 480ms var(--ease-spring) forwards;
 }
 
 /* Interactive Card Elevation & Hover Physics */
 .hcmue-card-interactive {
   transition:
-    translate 220ms var(--ease-spring),
-    box-shadow 240ms var(--ease-spring),
+    translate 240ms var(--ease-spring),
+    box-shadow 260ms var(--ease-spring),
     border-color 200ms ease,
     background-color 180ms ease;
 }
 
 .hcmue-card-interactive:hover {
-  translate: 0 -2px;
-  box-shadow: 0 10px 24px -10px rgba(15, 23, 42, 0.14), 0 4px 10px -4px rgba(30, 58, 95, 0.08);
+  translate: 0 -2.5px;
+  box-shadow: 0 12px 26px -10px rgba(15, 23, 42, 0.14), 0 4px 12px -4px rgba(30, 58, 95, 0.08);
 }
 
 .dark .hcmue-card-interactive:hover {
-  box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(56, 189, 248, 0.18);
+  box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(56, 189, 248, 0.2);
 }
 
 /* Staggered list/grid entrance */
 .hcmue-stagger > * {
-  animation: hcmue-stagger-in 280ms var(--ease-spring) backwards;
+  animation: hcmue-stagger-in 320ms var(--ease-spring) backwards;
 }
 .hcmue-stagger > *:nth-child(1) { animation-delay: 0ms; }
-.hcmue-stagger > *:nth-child(2) { animation-delay: 30ms; }
-.hcmue-stagger > *:nth-child(3) { animation-delay: 60ms; }
-.hcmue-stagger > *:nth-child(4) { animation-delay: 90ms; }
-.hcmue-stagger > *:nth-child(5) { animation-delay: 120ms; }
-.hcmue-stagger > *:nth-child(6) { animation-delay: 150ms; }
-.hcmue-stagger > *:nth-child(7) { animation-delay: 180ms; }
-.hcmue-stagger > *:nth-child(8) { animation-delay: 210ms; }
-.hcmue-stagger > *:nth-child(9) { animation-delay: 240ms; }
-.hcmue-stagger > *:nth-child(n + 10) { animation-delay: 260ms; }
+.hcmue-stagger > *:nth-child(2) { animation-delay: 28ms; }
+.hcmue-stagger > *:nth-child(3) { animation-delay: 56ms; }
+.hcmue-stagger > *:nth-child(4) { animation-delay: 84ms; }
+.hcmue-stagger > *:nth-child(5) { animation-delay: 112ms; }
+.hcmue-stagger > *:nth-child(6) { animation-delay: 140ms; }
+.hcmue-stagger > *:nth-child(7) { animation-delay: 168ms; }
+.hcmue-stagger > *:nth-child(8) { animation-delay: 196ms; }
+.hcmue-stagger > *:nth-child(9) { animation-delay: 224ms; }
+.hcmue-stagger > *:nth-child(n + 10) { animation-delay: 248ms; }
 
-/* Auto-choreograph ALL modal backdrops & dialog panels across the entire app */
+/* Auto-choreograph ALL modal backdrops, bottom sheets & side drawers across the entire app */
 .fixed.inset-0.items-center.justify-center:not(.pointer-events-none):not([data-no-modal-anim]) {
-  animation: hcmue-backdrop-in 180ms ease-out backwards;
+  animation: hcmue-backdrop-in 210ms ease-out backwards;
 }
 
 .fixed.inset-0.items-center.justify-center:not(.pointer-events-none):not([data-no-modal-anim]) > * {
-  animation: hcmue-modal-pop 260ms var(--ease-spring) backwards;
+  animation: hcmue-modal-pop 300ms var(--ease-spring) backwards;
+}
+
+.fixed.inset-0.items-end:not(.pointer-events-none):not([data-no-modal-anim]) {
+  animation: hcmue-backdrop-in 210ms ease-out backwards;
+}
+
+.fixed.inset-0.items-end:not(.pointer-events-none):not([data-no-modal-anim]) > * {
+  animation: hcmue-sheet-up 300ms var(--ease-spring) backwards;
+}
+
+.fixed.inset-0.justify-end:not(.items-center):not(.pointer-events-none):not([data-no-modal-anim]) {
+  animation: hcmue-backdrop-in 210ms ease-out backwards;
+}
+
+.fixed.inset-0.justify-end:not(.items-center):not(.pointer-events-none):not([data-no-modal-anim]) > * {
+  animation: hcmue-drawer-right-in 300ms var(--ease-spring) backwards;
 }
 
 /* Existing Live Board welcome choreography */
