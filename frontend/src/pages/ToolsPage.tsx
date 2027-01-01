@@ -132,15 +132,15 @@ export default function ToolsPage() {
   const tools: ToolItem[] = [
     {
       id: 'nfc-portable',
-      name: 'Ứng dụng Máy tính',
+      name: 'HCMUE Portal — Máy tính',
       platform: 'Windows • macOS • Linux',
       icon: Monitor,
       description:
-        'Dùng trên máy tính để điểm danh buổi hoạt động và hội nghị cho cả sinh viên lẫn cán bộ.',
+        'Ứng dụng máy tính tích hợp đầy đủ tính năng Cổng Web cùng bộ công cụ quét thẻ NFC/QR cho buổi điểm danh và hội nghị.',
       highlights: [
+        'Tích hợp toàn bộ tính năng của hệ thống Web ngay trong ứng dụng (tự đồng bộ đăng nhập)',
         'Quét thẻ NFC (ACR1252U), máy quét QR cầm tay hoặc nhập MSSV / Mã CB',
-        'Hiển thị số ghế hội nghị, thêm đại biểu phát sinh và gán thẻ trực tiếp',
-        'Xuất danh sách Excel và tự kiểm tra bản cập nhật mới',
+        'Hiển thị số ghế hội nghị, thêm đại biểu phát sinh, gán thẻ và xuất Excel',
       ],
       downloads: [
         {
@@ -165,15 +165,15 @@ export default function ToolsPage() {
     },
     {
       id: 'android-apk',
-      name: 'Ứng dụng Android',
-      platform: 'Android (.apk)',
+      name: 'HCMUE Portal — Android',
+      platform: 'Android (.apk / Play Store)',
       icon: Smartphone,
       description:
-        'Dùng trên điện thoại Android để chạm thẻ NFC và quét mã QR trực tiếp tại bàn tiếp đón.',
+        'Ứng dụng di động HCMUE Portal có đầy đủ tính năng Cổng Web cùng chức năng chạm thẻ NFC và quét mã QR trực tiếp.',
       highlights: [
-        'Chuyển nhanh giữa Buổi điểm danh và Hội nghị cho cả sinh viên lẫn cán bộ',
-        'Đọc thẻ NFC bằng điện thoại và quét QR qua camera, hiện ngay vị trí ghế',
-        'Gán thẻ nhanh, thêm đại biểu phát sinh và xuất Excel',
+        'Đủ toàn bộ tính năng Web cho sinh viên, cán bộ và quản trị viên (đăng ký tình nguyện, tra cứu ghế, quản trị hội nghị...)',
+        'Chạm thẻ NFC và quét QR trực tiếp bằng điện thoại, hiện ngay vị trí ghế ngồi',
+        'Gán thẻ nhanh, thêm đại biểu phát sinh và xuất danh sách Excel',
       ],
       downloads: [
         {

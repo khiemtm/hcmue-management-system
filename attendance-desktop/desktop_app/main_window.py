@@ -35,9 +35,10 @@ from .hardware import NfcReaderWorker, retire_thread
 from .icons import svg_icon, svg_label
 from .pages_attendance import AttendancePage
 from .pages_conference import ConferencePage
+from .pages_web import WebPortalPage
 from .theme import LoadingBar, apply_light_theme, confirm_dialog, make_badge, make_btn, show_toast
 
-WINDOW_TITLE = "Điểm danh HCMUE — Trường ĐH Sư phạm TP.HCM"
+WINDOW_TITLE = "HCMUE Portal — Hệ thống Hoạt động Nhà trường"
 
 
 def _load_logo_pixmap(height_px: int) -> Optional[QPixmap]:
@@ -395,10 +396,10 @@ class LoginPage(QWidget):
             head.addWidget(img)
             head.addSpacing(4)
 
-        title = QLabel("Điểm danh HCMUE")
+        title = QLabel("HCMUE Portal")
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         title.setStyleSheet("font-size: 18px; font-weight: 800; color: #1E3A5F;")
-        sub = QLabel("Trường Đại học Sư phạm TP.HCM")
+        sub = QLabel("Hệ thống Hoạt động Nhà trường")
         sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
         sub.setStyleSheet("font-size: 12px; color: #64748B;")
         head.addWidget(title)
@@ -486,7 +487,7 @@ class LoginPage(QWidget):
         lay.addSpacing(2)
         lay.addWidget(sep)
 
-        foot = QLabel(f"Điểm danh HCMUE v{APP_VERSION} • © Copyright 2026 by Truong Minh Khiem")
+        foot = QLabel(f"HCMUE Portal v{APP_VERSION} • © Copyright 2026 by Truong Minh Khiem")
         foot.setAlignment(Qt.AlignmentFlag.AlignCenter)
         foot.setStyleSheet("color: #64748B; font-size: 11px;")
         lay.addWidget(foot)
@@ -567,11 +568,14 @@ class MainWindow(QMainWindow):
         self.last_nfc_status = "Đang khởi tạo..."
         self.last_nfc_connected = False
 
+        self.web_page: Optional[WebPortalPage] = None
         self.attendance_page: Optional[AttendancePage] = None
         self.conference_page: Optional[ConferencePage] = None
         self.mode_stack: Optional[QStackedWidget] = None
+        self.btn_mode_web: Optional[QPushButton] = None
         self.btn_mode_att: Optional[QPushButton] = None
         self.btn_mode_conf: Optional[QPushButton] = None
+        self._att_loaded_once = False
         self._conf_loaded_once = False
         self.user_menu: Optional[QMenu] = None
         self._user_menu_btn: Optional[_UserMenuButton] = None
@@ -652,6 +656,11 @@ class MainWindow(QMainWindow):
         super().closeEvent(event)
 
     def _teardown_shell(self) -> None:
+        if self.web_page is not None and not sip.isdeleted(self.web_page):
+            try:
+                self.web_page.cleanup()
+            except Exception:
+                pass
         if self.attendance_page is not None and not sip.isdeleted(self.attendance_page):
             try:
                 self.attendance_page.cleanup()
@@ -669,11 +678,14 @@ class MainWindow(QMainWindow):
                 self.user_menu.deleteLater()
             except Exception:
                 pass
+        self.web_page = None
         self.attendance_page = None
         self.conference_page = None
         self.mode_stack = None
+        self.btn_mode_web = None
         self.btn_mode_att = None
         self.btn_mode_conf = None
+        self._att_loaded_once = False
         self._conf_loaded_once = False
         self.user_menu = None
         self._user_menu_btn = None
@@ -729,7 +741,7 @@ class MainWindow(QMainWindow):
             img.setAlignment(Qt.AlignmentFlag.AlignCenter)
             lay.addWidget(img)
 
-        lbl = QLabel("Điểm danh HCMUE")
+        lbl = QLabel("HCMUE Portal")
         lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
         lbl.setStyleSheet("font-size: 18px; font-weight: 800; color: #1E3A5F;")
         sub = QLabel("Đang kiểm tra phiên đăng nhập...")
@@ -748,10 +760,6 @@ class MainWindow(QMainWindow):
         if self._closing or sip.isdeleted(self):
             return
         if isinstance(sess, UserSession):
-            if not sess.can_manage_attendance:
-                self.api.revoke_and_clear_session()
-                self._build_login_view(notice=UNAUTHORIZED_ATTENDANCE_MSG)
-                return
             self._build_main_shell()
         elif self.api.session is None:
             self._build_login_view()
@@ -768,9 +776,8 @@ class MainWindow(QMainWindow):
         if self._closing or sip.isdeleted(self):
             return
         sess = self.api.session
-        if sess is None or not sess.can_manage_attendance:
-            self.api.revoke_and_clear_session()
-            self._build_login_view(notice=UNAUTHORIZED_ATTENDANCE_MSG if sess is not None else "")
+        if sess is None:
+            self._build_login_view()
             return
 
         self._teardown_shell()
@@ -796,7 +803,7 @@ class MainWindow(QMainWindow):
             logo_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
             tb_lay.addWidget(logo_lbl)
 
-        brand_title = QLabel("Điểm danh HCMUE")
+        brand_title = QLabel("HCMUE Portal")
         brand_title.setStyleSheet("font-size: 15px; font-weight: 800; color: #1E3A5F;")
         tb_lay.addWidget(brand_title)
 
@@ -804,18 +811,24 @@ class MainWindow(QMainWindow):
         ver_pill.setObjectName("VersionPill")
         tb_lay.addWidget(ver_pill)
 
-        # Mode Switcher: Buổi điểm danh | Hội nghị
+        # Mode Switcher: Cổng Web | Buổi điểm danh | Hội nghị
         nav_sep = QFrame()
         nav_sep.setFixedSize(1, 22)
         nav_sep.setStyleSheet("background-color: #E2E8F0;")
         tb_lay.addWidget(nav_sep)
 
-        self.btn_mode_att = make_btn("Buổi điểm danh", "PillBtn", lambda: self._switch_mode(0), icon_name="calendar-check")
-        self.btn_mode_conf = make_btn("Hội nghị", "PillBtn", lambda: self._switch_mode(1), icon_name="users")
-        self.btn_mode_att.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.btn_mode_conf.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        tb_lay.addWidget(self.btn_mode_att)
-        tb_lay.addWidget(self.btn_mode_conf)
+        can_attend = bool(sess.can_manage_attendance)
+        self.btn_mode_web = make_btn("Cổng Web", "PillBtn", lambda: self._switch_mode(0), icon_name="globe")
+        self.btn_mode_web.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        tb_lay.addWidget(self.btn_mode_web)
+
+        if can_attend:
+            self.btn_mode_att = make_btn("Buổi điểm danh", "PillBtn", lambda: self._switch_mode(1), icon_name="calendar-check")
+            self.btn_mode_conf = make_btn("Hội nghị", "PillBtn", lambda: self._switch_mode(2), icon_name="users")
+            self.btn_mode_att.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            self.btn_mode_conf.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            tb_lay.addWidget(self.btn_mode_att)
+            tb_lay.addWidget(self.btn_mode_conf)
 
         tb_lay.addStretch()
 
@@ -861,16 +874,19 @@ class MainWindow(QMainWindow):
 
         root_v.addWidget(topbar)
 
-        # Body (100% width & height): Stacked AttendancePage & ConferencePage
+        # Body (100% width & height): Stacked WebPortalPage + AttendancePage + ConferencePage
         self.mode_stack = QStackedWidget()
-        self.attendance_page = AttendancePage(self.api, self)
-        self.attendance_page.on_nfc_status(self.last_nfc_status)
-        self.attendance_page.on_nfc_connected(self.last_nfc_connected)
-        self.conference_page = ConferencePage(self.api, self)
-        self.conference_page.on_nfc_status(self.last_nfc_status)
-        self.conference_page.on_nfc_connected(self.last_nfc_connected)
-        self.mode_stack.addWidget(self.attendance_page)
-        self.mode_stack.addWidget(self.conference_page)
+        self.web_page = WebPortalPage(self.api, self)
+        self.mode_stack.addWidget(self.web_page)
+        if can_attend:
+            self.attendance_page = AttendancePage(self.api, self)
+            self.attendance_page.on_nfc_status(self.last_nfc_status)
+            self.attendance_page.on_nfc_connected(self.last_nfc_connected)
+            self.conference_page = ConferencePage(self.api, self)
+            self.conference_page.on_nfc_status(self.last_nfc_status)
+            self.conference_page.on_nfc_connected(self.last_nfc_connected)
+            self.mode_stack.addWidget(self.attendance_page)
+            self.mode_stack.addWidget(self.conference_page)
         root_v.addWidget(self.mode_stack, 1)
         self._sync_mode_buttons(0)
 
@@ -886,8 +902,9 @@ class MainWindow(QMainWindow):
                 ),
             )
         else:
-            self._start_nfc_worker()
-            self.attendance_page.refresh()
+            if can_attend:
+                self._start_nfc_worker()
+            self.web_page.ensure_loaded()
 
     def _build_user_menu(self) -> QMenu:
         menu = QMenu(self)
@@ -956,27 +973,32 @@ class MainWindow(QMainWindow):
             self.api.revoke_and_clear_session()
             self._build_login_view()
         elif changed_ok and self.api.session:
-            self._start_nfc_worker()
-            if self.attendance_page is not None and not sip.isdeleted(self.attendance_page):
-                self.attendance_page.refresh()
+            if self.api.session.can_manage_attendance:
+                self._start_nfc_worker()
+            if self.web_page is not None and not sip.isdeleted(self.web_page):
+                self.web_page.ensure_loaded()
             show_toast(self, "Đã đổi mật khẩu lần đầu thành công!", "success")
 
     def _sync_mode_buttons(self, idx: int) -> None:
-        if self.btn_mode_att is not None and not sip.isdeleted(self.btn_mode_att):
-            self.btn_mode_att.setProperty("active", idx == 0)
-            self.btn_mode_att.style().unpolish(self.btn_mode_att)
-            self.btn_mode_att.style().polish(self.btn_mode_att)
-        if self.btn_mode_conf is not None and not sip.isdeleted(self.btn_mode_conf):
-            self.btn_mode_conf.setProperty("active", idx == 1)
-            self.btn_mode_conf.style().unpolish(self.btn_mode_conf)
-            self.btn_mode_conf.style().polish(self.btn_mode_conf)
+        for b_idx, btn in ((0, self.btn_mode_web), (1, self.btn_mode_att), (2, self.btn_mode_conf)):
+            if btn is not None and not sip.isdeleted(btn):
+                btn.setProperty("active", idx == b_idx)
+                btn.style().unpolish(btn)
+                btn.style().polish(btn)
 
     def _switch_mode(self, idx: int) -> None:
         if self.mode_stack is None or sip.isdeleted(self.mode_stack):
             return
+        if idx < 0 or idx >= self.mode_stack.count():
+            return
         self.mode_stack.setCurrentIndex(idx)
         self._sync_mode_buttons(idx)
-        if idx == 1 and not self._conf_loaded_once and self.conference_page is not None:
+        if idx == 0 and self.web_page is not None:
+            self.web_page.ensure_loaded()
+        elif idx == 1 and not self._att_loaded_once and self.attendance_page is not None:
+            self._att_loaded_once = True
+            self.attendance_page.refresh()
+        elif idx == 2 and not self._conf_loaded_once and self.conference_page is not None:
             self._conf_loaded_once = True
             self.conference_page.refresh()
 
@@ -1017,7 +1039,7 @@ class MainWindow(QMainWindow):
         if not confirm_dialog(
             self,
             "Đăng xuất",
-            "Bạn muốn đăng xuất khỏi ứng dụng Điểm danh HCMUE?",
+            "Bạn muốn đăng xuất khỏi ứng dụng HCMUE Portal?",
             confirm_label="Đăng xuất",
             cancel_label="Hủy",
             destructive=True,

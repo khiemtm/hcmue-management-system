@@ -79,6 +79,7 @@ import ConferenceSeatsPage from './pages/ConferenceSeatsPage';
 import ConferenceLiveBoardPage from './pages/ConferenceLiveBoardPage';
 import ConferenceSeatLookupPage from './pages/ConferenceSeatLookupPage';
 import StaffConferencesPage from './pages/StaffConferencesPage';
+import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 
 import { api } from './services/api';
 import { useVolunteerLookupEnabled } from './hooks/useVolunteerLookupEnabled';
@@ -140,6 +141,7 @@ export default function App() {
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/admin/login" element={<LoginPage />} />
+        <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
         <Route path="/scan" element={<StandalonePageFrame><ScanKioskPage /></StandalonePageFrame>} />
         <Route path="/mobile-scan" element={<StandalonePageFrame><MobileScanPage /></StandalonePageFrame>} />
         <Route path="/conference-live/:token" element={<ConferenceLiveBoardPage />} />

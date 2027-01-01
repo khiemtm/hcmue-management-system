@@ -497,6 +497,10 @@ class ApiClient:
         except Exception as exc:
             return None, friendly_error(exc)
 
+    def get_cookies_snapshot(self) -> dict[tuple[str, str, str], tuple[str, bool]]:
+        with self._lock:
+            return dict(self._cookies)
+
     def restore_session(self) -> Optional[UserSession]:
         try:
             with self._lock:
@@ -507,6 +511,16 @@ class ApiClient:
                     if self.auth_generation != start_gen:
                         return self.session
                     self.session = UserSession(r.data["admin"])
+                    self.auth_generation += 1
+                return self.session
+            rs = self.get("/auth/student/me")
+            if rs.ok and isinstance(rs.data.get("student"), dict):
+                stu_raw = dict(rs.data["student"])
+                stu_raw.setdefault("role", "SINH_VIEN")
+                with self._lock:
+                    if self.auth_generation != start_gen:
+                        return self.session
+                    self.session = UserSession(stu_raw)
                     self.auth_generation += 1
                 return self.session
             with self._lock:
@@ -520,9 +534,9 @@ class ApiClient:
         self,
         username: str,
         password: str,
-        require_attendance: bool = True,
+        require_attendance: bool = False,
     ) -> tuple[Optional[UserSession], str]:
-        """Authenticate Admin/Staff or Delegated Student via POST /auth/login -> GET /auth/me."""
+        """Authenticate Admin, Staff, or Student via POST /auth/login -> GET /auth/me or /auth/student/me."""
         try:
             u = username.strip()
             self.clear_cookies()
@@ -533,16 +547,21 @@ class ApiClient:
             me = self.get("/auth/me")
             if me.ok and isinstance(me.data.get("admin"), dict):
                 sess = UserSession(me.data["admin"])
-            elif isinstance(r.data.get("admin"), dict):
-                sess = UserSession(r.data["admin"])
-            elif isinstance(r.data.get("student"), dict):
-                stu_raw = dict(r.data["student"])
-                stu_raw.setdefault("role", "SINH_VIEN")
-                stu_raw.setdefault("isDelegatedStudent", True)
-                sess = UserSession(stu_raw)
             else:
-                self.revoke_and_clear_session()
-                return None, "Máy chủ trả về dữ liệu phiên đăng nhập không hợp lệ."
+                ms = self.get("/auth/student/me")
+                if ms.ok and isinstance(ms.data.get("student"), dict):
+                    stu_raw = dict(ms.data["student"])
+                    stu_raw.setdefault("role", "SINH_VIEN")
+                    sess = UserSession(stu_raw)
+                elif isinstance(r.data.get("admin"), dict):
+                    sess = UserSession(r.data["admin"])
+                elif isinstance(r.data.get("student"), dict):
+                    stu_raw = dict(r.data["student"])
+                    stu_raw.setdefault("role", "SINH_VIEN")
+                    sess = UserSession(stu_raw)
+                else:
+                    self.revoke_and_clear_session()
+                    return None, "Máy chủ trả về dữ liệu phiên đăng nhập không hợp lệ."
 
             if require_attendance and not sess.can_manage_attendance:
                 self.revoke_and_clear_session()

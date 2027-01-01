@@ -76,11 +76,7 @@ class ApiClient private constructor(context: Context) {
             }
         }
 
-        private val AUTH_PROBE_PATHS = setOf(
-            "/auth/me",
-            "/auth/login",
-            "/auth/logout",
-        )
+        private const val AUTH_PROBE_PATHS = "/auth/me,/auth/student/me,/auth/login,/auth/logout"
     }
 
     private val appContext: Context = context.applicationContext
@@ -132,9 +128,13 @@ class ApiClient private constructor(context: Context) {
         }
 
     var lastAppMode: String
-        get() = prefs.getString("last_app_mode", "ATTENDANCE")?.takeIf { it == "ATTENDANCE" || it == "CONFERENCE" } ?: "ATTENDANCE"
+        get() = prefs.getString("last_app_mode", "WEB")?.takeIf { it == "WEB" || it == "ATTENDANCE" || it == "CONFERENCE" } ?: "WEB"
         set(value) {
-            val safe = if (value == "CONFERENCE") "CONFERENCE" else "ATTENDANCE"
+            val safe = when (value) {
+                "CONFERENCE" -> "CONFERENCE"
+                "ATTENDANCE" -> "ATTENDANCE"
+                else -> "WEB"
+            }
             prefs.edit().putString("last_app_mode", safe).apply()
         }
 
@@ -315,10 +315,33 @@ class ApiClient private constructor(context: Context) {
         }
     }
 
+    fun syncCookiesToWebView() {
+        try {
+            val cm = android.webkit.CookieManager.getInstance()
+            cm.setAcceptCookie(true)
+            val snapshot = synchronized(cookieList) { cookieList.toList() }
+            for (c in snapshot) {
+                val sb = StringBuilder()
+                sb.append("${c.name}=${c.value}; Path=${c.path}")
+                if (c.secure) sb.append("; Secure")
+                if (c.httpOnly) sb.append("; HttpOnly")
+                cm.setCookie(serverUrl, sb.toString())
+            }
+            cm.flush()
+        } catch (_: Exception) {
+        }
+    }
+
     fun clearSession() {
         session = null
         synchronized(cookieList) {
             cookieList.clear()
+        }
+        try {
+            val cm = android.webkit.CookieManager.getInstance()
+            cm.removeAllCookies(null)
+            cm.flush()
+        } catch (_: Exception) {
         }
         prefs.edit()
             .remove("saved_cookies")
@@ -370,7 +393,7 @@ class ApiClient private constructor(context: Context) {
 
     private fun isAuthProbePath(path: String): Boolean {
         val clean = path.substringBefore("?").trim()
-        return clean in AUTH_PROBE_PATHS
+        return clean == "/auth/me" || clean == "/auth/student/me" || clean == "/auth/login" || clean == "/auth/logout"
     }
 
     private fun handleUnauthorizedIfNeeded(path: String) {
@@ -578,7 +601,7 @@ class ApiClient private constructor(context: Context) {
         )
     }
 
-    /** Check existing hcmue_session cookie via GET /auth/me (short-circuit when offline or transient 5xx) */
+    /** Check existing hcmue_session cookie via GET /auth/me or GET /auth/student/me */
     fun restoreSession(): UserSession? {
         val adminRes = get("/auth/me")
         if (adminRes.code == 0 || adminRes.code >= 500) {
@@ -590,6 +613,26 @@ class ApiClient private constructor(context: Context) {
                 val s = parseAdminSession(a)
                 session = s
                 unauthorizedFired.set(false)
+                syncCookiesToWebView()
+                return s
+            }
+        }
+        val stuRes = get("/auth/student/me")
+        if (stuRes.ok) {
+            val st = stuRes.json.optJSONObject("student")
+            if (st != null) {
+                val s = UserSession(
+                    username = st.optStr("studentNo").ifBlank { st.optStr("username") },
+                    fullName = st.optStr("fullName").ifBlank { st.optStr("studentNo") },
+                    role = "SINH_VIEN",
+                    mustChangePassword = st.optBoolean("mustChangePassword", false),
+                    isStudent = true,
+                    isDelegatedStudent = false,
+                    permissions = parsePerms(st.optJSONObject("permissions")),
+                )
+                session = s
+                unauthorizedFired.set(false)
+                syncCookiesToWebView()
                 return s
             }
         }
@@ -598,8 +641,8 @@ class ApiClient private constructor(context: Context) {
     }
 
     /**
-     * Unified login: POST /auth/login then GET /auth/me.
-     * Enforces canManageAttendance gate and only persists savedUsername after gate passes.
+     * Unified login: POST /auth/login then GET /auth/me (or /auth/student/me).
+     * Supports ALL HCMUE accounts (Admin, Staff, Attendance Managers, Students).
      */
     fun loginUnified(username: String, password: String): Pair<UserSession?, String> {
         val cleanUser = username.trim()
@@ -613,12 +656,9 @@ class ApiClient private constructor(context: Context) {
             clearSession()
             return null to "Không thể tải thông tin phiên đăng nhập"
         }
-        if (!canonical.canManageAttendance) {
-            logout()
-            return null to NO_ATTENDANCE_PERM_MSG
-        }
         savedUsername = cleanUser
         unauthorizedFired.set(false)
+        syncCookiesToWebView()
         return canonical to "Đăng nhập thành công"
     }
 

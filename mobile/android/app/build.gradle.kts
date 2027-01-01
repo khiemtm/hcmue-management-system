@@ -5,14 +5,30 @@ plugins {
 
 android {
     namespace = "vn.edu.hcmue.attendance"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
-        applicationId = "vn.edu.hcmue.attendance"
+        applicationId = "vn.id.tmkhiem.hcmuehub"
         minSdk = 24
-        targetSdk = 34
-        versionCode = 252
-        versionName = "2.5.2"
+        targetSdk = 35
+        versionCode = 300
+        versionName = "3.0.0"
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    flavorDimensions += "channel"
+    productFlavors {
+        create("playStore") {
+            dimension = "channel"
+            buildConfigField("boolean", "ALLOW_SELF_UPDATE", "false")
+        }
+        create("direct") {
+            dimension = "channel"
+            buildConfigField("boolean", "ALLOW_SELF_UPDATE", "true")
+        }
     }
 
     signingConfigs {
@@ -47,7 +63,7 @@ android {
 
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
-    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("androidx.appcompat:appcompat:1.13.1".replace("1.13.1", "1.7.0"))
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
     implementation("com.google.android.material:material:1.12.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")

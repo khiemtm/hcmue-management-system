@@ -81,11 +81,30 @@ class MainActivity : AppCompatActivity(), AppHost, NfcAdapter.ReaderCallback {
 
     private var contentContainer: FrameLayout? = null
     private var currentScreen: FeatureScreen? = null
+    private var modeWebBtn: Button? = null
     private var modeAttBtn: Button? = null
     private var modeConfBtn: Button? = null
-    private var currentMode: String = "ATTENDANCE"
+    private var currentMode: String = "WEB"
+    private var pendingFileCallback: android.webkit.ValueCallback<Array<android.net.Uri>>? = null
     private val activeDialogs = mutableListOf<AlertDialog>()
     private var activePopup: PopupMenu? = null
+
+    private val fileChooserLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+            val cb = pendingFileCallback
+            pendingFileCallback = null
+            if (cb == null) return@registerForActivityResult
+            val uris = if (res.resultCode == RESULT_OK) {
+                val data = res.data
+                val clip = data?.clipData
+                when {
+                    clip != null && clip.itemCount > 0 -> Array(clip.itemCount) { i -> clip.getItemAt(i).uri }
+                    data?.data != null -> arrayOf(data.data!!)
+                    else -> null
+                }
+            } else null
+            cb.onReceiveValue(uris)
+        }
 
     private val nfcStateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -163,6 +182,10 @@ class MainActivity : AppCompatActivity(), AppHost, NfcAdapter.ReaderCallback {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                val web = currentScreen as? WebPortalScreen
+                if (web != null && web.handleBackPress()) {
+                    return
+                }
                 val now = System.currentTimeMillis()
                 if (now - lastBackPressTime < 2000L) {
                     finish()
@@ -176,13 +199,7 @@ class MainActivity : AppCompatActivity(), AppHost, NfcAdapter.ReaderCallback {
         // Reuse live in-memory session (e.g. after Light/Dark recreate) without redundant network fetch
         val live = api.session
         if (live != null) {
-            if (live.canManageAttendance) {
-                buildMainShell()
-            } else {
-                api.logout()
-                toast(ApiClient.NO_ATTENDANCE_PERM_MSG)
-                buildLoginScreen(initialError = ApiClient.NO_ATTENDANCE_PERM_MSG)
-            }
+            buildMainShell()
             return
         }
 
@@ -195,14 +212,6 @@ class MainActivity : AppCompatActivity(), AppHost, NfcAdapter.ReaderCallback {
         showSplashLoading()
         api.runAsync {
             val restored = api.restoreSession()
-            if (restored != null && !restored.canManageAttendance) {
-                api.logout()
-                runOnUiAlive {
-                    toast(ApiClient.NO_ATTENDANCE_PERM_MSG)
-                    buildLoginScreen(initialError = ApiClient.NO_ATTENDANCE_PERM_MSG)
-                }
-                return@runAsync
-            }
             runOnUiAlive {
                 if (restored != null) {
                     buildMainShell()
@@ -642,9 +651,9 @@ class MainActivity : AppCompatActivity(), AppHost, NfcAdapter.ReaderCallback {
                     UiKit.dp(this@MainActivity, 64)
                 ).apply { bottomMargin = UiKit.dp(this@MainActivity, 10) }
             })
-            addView(UiKit.titleText(this@MainActivity, "Điểm danh HCMUE", 20f, UiKit.ACCENT_TEXT))
+            addView(UiKit.titleText(this@MainActivity, "HCMUE Portal", 20f, UiKit.ACCENT_TEXT))
             addView(UiKit.spacer(this@MainActivity, 2))
-            addView(UiKit.mutedText(this@MainActivity, "Trường Đại học Sư phạm TP.HCM", 13f))
+            addView(UiKit.mutedText(this@MainActivity, "Hệ thống Hoạt động Nhà trường", 13f))
         }
         card.addView(headerBox)
         card.addView(UiKit.divider(this))
@@ -788,27 +797,47 @@ class MainActivity : AppCompatActivity(), AppHost, NfcAdapter.ReaderCallback {
     }
 
     private fun updateModeTabsUi() {
-        val isAtt = currentMode == "ATTENDANCE"
-        modeAttBtn?.let {
-            it.background = UiKit.roundedBg(if (isAtt) UiKit.PRIMARY_FILL else UiKit.SURFACE, 10, this, if (isAtt) UiKit.PRIMARY_FILL else UiKit.SLATE_200, 1)
-            it.setTextColor(if (isAtt) UiKit.WHITE else UiKit.SLATE_700)
+        fun styleTab(btn: Button?, active: Boolean) {
+            btn?.let {
+                it.background = UiKit.roundedBg(if (active) UiKit.PRIMARY_FILL else UiKit.SURFACE, 10, this, if (active) UiKit.PRIMARY_FILL else UiKit.SLATE_200, 1)
+                it.setTextColor(if (active) UiKit.WHITE else UiKit.SLATE_700)
+            }
         }
-        modeConfBtn?.let {
-            it.background = UiKit.roundedBg(if (!isAtt) UiKit.PRIMARY_FILL else UiKit.SURFACE, 10, this, if (!isAtt) UiKit.PRIMARY_FILL else UiKit.SLATE_200, 1)
-            it.setTextColor(if (!isAtt) UiKit.WHITE else UiKit.SLATE_700)
-        }
+        styleTab(modeWebBtn, currentMode == "WEB")
+        styleTab(modeAttBtn, currentMode == "ATTENDANCE")
+        styleTab(modeConfBtn, currentMode == "CONFERENCE")
     }
 
     private fun mountActiveMode(mode: String = api.lastAppMode) {
         val container = contentContainer ?: return
-        currentMode = if (mode == "CONFERENCE") "CONFERENCE" else "ATTENDANCE"
+        val canAttend = api.session?.canManageAttendance == true
+        val resolvedMode = when {
+            !canAttend -> "WEB"
+            mode == "CONFERENCE" -> "CONFERENCE"
+            mode == "ATTENDANCE" -> "ATTENDANCE"
+            else -> "WEB"
+        }
+        currentMode = resolvedMode
         api.lastAppMode = currentMode
         updateModeTabsUi()
         currentScreen?.onDestroy()
         currentScreen = null
         setNfcHandler(null)
         container.removeAllViews()
-        val screen: FeatureScreen = if (currentMode == "CONFERENCE") ConferenceScreen(this) else AttendanceScreen(this)
+        val screen: FeatureScreen = when (currentMode) {
+            "CONFERENCE" -> ConferenceScreen(this)
+            "ATTENDANCE" -> AttendanceScreen(this)
+            else -> WebPortalScreen(this) { cb, intent ->
+                pendingFileCallback?.onReceiveValue(null)
+                pendingFileCallback = cb
+                try {
+                    fileChooserLauncher.launch(intent)
+                } catch (_: Exception) {
+                    pendingFileCallback = null
+                    cb.onReceiveValue(null)
+                }
+            }
+        }
         currentScreen = screen
         container.addView(screen.buildView())
     }
@@ -864,7 +893,7 @@ class MainActivity : AppCompatActivity(), AppHost, NfcAdapter.ReaderCallback {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
-        titleCol.addView(UiKit.titleText(this, "Điểm danh", 16.5f, UiKit.WHITE).apply {
+        titleCol.addView(UiKit.titleText(this, "HCMUE Portal", 16.5f, UiKit.WHITE).apply {
             setSingleLine(true)
         })
         titleCol.addView(TextView(this).apply {
@@ -907,41 +936,65 @@ class MainActivity : AppCompatActivity(), AppHost, NfcAdapter.ReaderCallback {
         topBar.addView(overflowBtn)
         root.addView(topBar)
 
-        // Compact Mode Bar: Buổi điểm danh | Hội nghị
-        val modeBar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setBackgroundColor(UiKit.SURFACE)
-            val px = UiKit.dp(this@MainActivity, 14)
-            val py = UiKit.dp(this@MainActivity, 8)
-            setPadding(px, py, px, py)
-        }
-        val btnAtt = UiKit.outlineBtn(this, "Buổi điểm danh") {
-            if (currentMode != "ATTENDANCE" && api.session?.mustChangePassword != true) {
-                mountActiveMode("ATTENDANCE")
+        // Mode Bar: Cổng Web | Điểm danh | Hội nghị (only show scanner tabs for accounts with canManageAttendance)
+        val canAttend = api.session?.canManageAttendance == true
+        modeWebBtn = null
+        modeAttBtn = null
+        modeConfBtn = null
+        if (canAttend) {
+            val modeBar = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                setBackgroundColor(UiKit.SURFACE)
+                val px = UiKit.dp(this@MainActivity, 10)
+                val py = UiKit.dp(this@MainActivity, 7)
+                setPadding(px, py, px, py)
             }
-        }.apply {
-            minHeight = UiKit.dp(this@MainActivity, 40)
-            minimumHeight = UiKit.dp(this@MainActivity, 40)
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginEnd = UiKit.dp(this@MainActivity, 8)
+            val btnWeb = UiKit.outlineBtn(this, "Cổng Web") {
+                if (currentMode != "WEB" && api.session?.mustChangePassword != true) {
+                    mountActiveMode("WEB")
+                }
+            }.apply {
+                textSize = 12.5f
+                minHeight = UiKit.dp(this@MainActivity, 38)
+                minimumHeight = UiKit.dp(this@MainActivity, 38)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = UiKit.dp(this@MainActivity, 6)
+                }
             }
-        }
-        val btnConf = UiKit.outlineBtn(this, "Hội nghị") {
-            if (currentMode != "CONFERENCE" && api.session?.mustChangePassword != true) {
-                mountActiveMode("CONFERENCE")
+            val btnAtt = UiKit.outlineBtn(this, "Điểm danh") {
+                if (currentMode != "ATTENDANCE" && api.session?.mustChangePassword != true) {
+                    mountActiveMode("ATTENDANCE")
+                }
+            }.apply {
+                textSize = 12.5f
+                minHeight = UiKit.dp(this@MainActivity, 38)
+                minimumHeight = UiKit.dp(this@MainActivity, 38)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginEnd = UiKit.dp(this@MainActivity, 6)
+                }
             }
-        }.apply {
-            minHeight = UiKit.dp(this@MainActivity, 40)
-            minimumHeight = UiKit.dp(this@MainActivity, 40)
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            val btnConf = UiKit.outlineBtn(this, "Hội nghị") {
+                if (currentMode != "CONFERENCE" && api.session?.mustChangePassword != true) {
+                    mountActiveMode("CONFERENCE")
+                }
+            }.apply {
+                textSize = 12.5f
+                minHeight = UiKit.dp(this@MainActivity, 38)
+                minimumHeight = UiKit.dp(this@MainActivity, 38)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            modeWebBtn = btnWeb
+            modeAttBtn = btnAtt
+            modeConfBtn = btnConf
+            modeBar.addView(btnWeb)
+            modeBar.addView(btnAtt)
+            modeBar.addView(btnConf)
+            currentMode = api.lastAppMode
+            updateModeTabsUi()
+            root.addView(modeBar)
+        } else {
+            currentMode = "WEB"
         }
-        modeAttBtn = btnAtt
-        modeConfBtn = btnConf
-        modeBar.addView(btnAtt)
-        modeBar.addView(btnConf)
-        currentMode = api.lastAppMode
-        updateModeTabsUi()
-        root.addView(modeBar)
 
         val container = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(
@@ -990,7 +1043,7 @@ class MainActivity : AppCompatActivity(), AppHost, NfcAdapter.ReaderCallback {
             mountAttendanceScreen()
         }
 
-        if (!updateChecked) {
+        if (!updateChecked && BuildConfig.ALLOW_SELF_UPDATE) {
             updateChecked = true
             AppUpdater.checkForUpdates(this, api, silent = true)
         }
@@ -1004,8 +1057,11 @@ class MainActivity : AppCompatActivity(), AppHost, NfcAdapter.ReaderCallback {
         val popup = PopupMenu(this, anchor)
         activePopup = popup
         popup.menu.add(0, 1, 0, "Đổi mật khẩu")
-        popup.menu.add(0, 2, 1, "Kiểm tra cập nhật (v${api.appVersion})")
-        popup.menu.add(0, 3, 2, "Đăng xuất")
+        if (BuildConfig.ALLOW_SELF_UPDATE) {
+            popup.menu.add(0, 2, 1, "Kiểm tra cập nhật (v${api.appVersion})")
+        }
+        popup.menu.add(0, 4, 2, "Chính sách bảo mật")
+        popup.menu.add(0, 3, 3, "Đăng xuất")
         popup.setOnDismissListener {
             if (activePopup === popup) activePopup = null
         }
@@ -1016,7 +1072,16 @@ class MainActivity : AppCompatActivity(), AppHost, NfcAdapter.ReaderCallback {
                     true
                 }
                 2 -> {
-                    AppUpdater.checkForUpdates(this, api, silent = false)
+                    if (BuildConfig.ALLOW_SELF_UPDATE) {
+                        AppUpdater.checkForUpdates(this, api, silent = false)
+                    }
+                    true
+                }
+                4 -> {
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("${api.serverUrl}/privacy-policy")))
+                    } catch (_: Exception) {
+                    }
                     true
                 }
                 3 -> {

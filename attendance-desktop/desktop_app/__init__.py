@@ -1,4 +1,4 @@
 """HCMUE Native Attendance & Conference Desktop Application (PyQt6) — 100% Light-Mode."""
 
-APP_VERSION = "2.5.2"
+APP_VERSION = "3.0.0"
 DEFAULT_SERVER = "https://tinhnguyen.tmkhiem.id.vn"
